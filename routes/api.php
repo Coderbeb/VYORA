@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\HotelServiceController;
 use App\Http\Controllers\Api\HotelPartnerController;
 use App\Http\Controllers\Api\PublicRoomPortalController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\PlanUpgradeController;
 
 // Public Auth Endpoints
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1');
@@ -111,6 +112,11 @@ Route::middleware(['jwt.auth'])->group(function () {
 
     // File uploads
     Route::post('/upload', [UploadController::class, 'store']);
+
+    // Plan Upgrade & Razorpay Payment
+    Route::get('/plans/available', [PlanUpgradeController::class, 'available']);
+    Route::post('/plans/create-order', [PlanUpgradeController::class, 'createOrder']);
+    Route::post('/plans/verify-payment', [PlanUpgradeController::class, 'verifyPayment']);
 
     // Super Admin Area
     Route::middleware(['superadmin'])->prefix('superadmin')->group(function () {
