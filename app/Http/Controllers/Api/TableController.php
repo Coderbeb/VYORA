@@ -18,9 +18,9 @@ class TableController extends Controller
             ->orderBy('table_number', 'asc')
             ->get();
 
-        $requestHost = $request->header('host');
+        $requestHost = $request->getSchemeAndHttpHost();
 
-        // Auto-repair missing or invalid QR data
+        // Auto-repair missing or invalid QR data without touching updated_at (preserves active dining sessions)
         foreach ($tables as $table) {
             $isJson = str_starts_with($table->qr_code_data ?? '', '{') || str_starts_with($table->qr_code_data ?? '', '[');
             $hasValidSig = false;
@@ -28,7 +28,7 @@ class TableController extends Controller
             if ($table->qr_code_data && !$isJson) {
                 $query = parse_url($table->qr_code_data, PHP_URL_QUERY);
                 parse_str($query ?? '', $params);
-                if (isset($params['code']) && $params['code'] === SecurityService::getTableSignature($user->id, $table->table_number)) {
+                if (isset($params['code']) && hash_equals(SecurityService::getTableSignature($user->id, $table->table_number), (string) $params['code'])) {
                     $hasValidSig = true;
                 }
             }
@@ -37,9 +37,11 @@ class TableController extends Controller
                 $orderUrl = QRService::buildOrderUrl($user->id, $table->table_number, $requestHost);
                 $qrDataUrl = QRService::generateQRCodeDataURL($orderUrl);
 
+                $table->timestamps = false;
                 $table->qr_code_data = $orderUrl;
                 $table->qr_code_image_url = $qrDataUrl;
                 $table->save();
+                $table->timestamps = true;
             }
         }
 
@@ -73,12 +75,15 @@ class TableController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'DUPLICATE', 'message' => 'Table number already exists']], 409);
         }
 
-        // Check subscription tier limit
+        // Check subscription tier limit (0 = Unlimited)
         $owner = Owner::with('plan')->find($user->id);
+        if (!$owner) {
+            return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Owner not found']], 404);
+        }
         $currentCount = Table::where('owner_id', $user->id)->count();
-        $maxAllowed = $owner->plan?->max_tables ?? 5;
+        $maxAllowed = (int) ($owner->plan?->max_tables ?? 5);
 
-        if ($currentCount >= $maxAllowed) {
+        if ($maxAllowed > 0 && $currentCount >= $maxAllowed) {
             return response()->json([
                 'success' => false,
                 'error' => [
@@ -88,7 +93,7 @@ class TableController extends Controller
             ], 403);
         }
 
-        $requestHost = $request->header('host');
+        $requestHost = $request->getSchemeAndHttpHost();
         $orderUrl = QRService::buildOrderUrl($user->id, $tableNumber, $requestHost);
         $qrDataUrl = QRService::generateQRCodeDataURL($orderUrl);
 
@@ -125,10 +130,13 @@ class TableController extends Controller
         }
 
         if ($request->has('isActive')) {
+            $table->timestamps = false;
             $table->is_active = (bool) $request->input('isActive');
+            $table->save();
+            $table->timestamps = true;
+        } else {
+            $table->save();
         }
-
-        $table->save();
 
         return response()->json([
             'success' => true,

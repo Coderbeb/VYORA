@@ -49,7 +49,7 @@ class PublicRoomPortalController extends Controller
         $isExpiredSession = false;
 
         if ($sessionToken) {
-            if (SecurityService::verifySessionToken($sessionToken, $room->updated_at)) {
+            if (SecurityService::verifySessionToken($sessionToken, $room->updated_at, $room->session_version, $room->id)) {
                 $isValid = true;
             } else {
                 $isExpiredSession = true;
@@ -73,7 +73,7 @@ class PublicRoomPortalController extends Controller
             ], 403);
         }
 
-        $newSessionToken = SecurityService::generateSessionToken($room->id, $room->updated_at);
+        $newSessionToken = SecurityService::generateSessionToken($room->id, $room->updated_at, $room->session_version);
 
         // Determine Available Partner Restaurants
         $partners = $hotel->partnerRestaurants;
@@ -86,14 +86,18 @@ class PublicRoomPortalController extends Controller
         $foodProviderName = $hotel->restaurant_name;
         $menuOwnerId = $hotelId;
 
-        if ($selectedRestaurantId) {
+        if ($selectedRestaurantId && $selectedRestaurantId !== $hotelId) {
             $targetPartner = $partners->firstWhere('id', $selectedRestaurantId);
-            if ($targetPartner) {
-                $foodProvider = 'partner';
-                $foodProviderName = $targetPartner->restaurant_name;
-                $menuOwnerId = $targetPartner->id;
+            if (!$targetPartner) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'PARTNER_NOT_LINKED', 'message' => 'Selected restaurant is not linked to this hotel.']
+                ], 403);
             }
-        } elseif ($partners->isNotEmpty()) {
+            $foodProvider = 'partner';
+            $foodProviderName = $targetPartner->restaurant_name;
+            $menuOwnerId = $targetPartner->id;
+        } elseif (!$selectedRestaurantId && $partners->isNotEmpty()) {
             $firstPartner = $partners->first();
             $foodProvider = 'partner';
             $foodProviderName = $firstPartner->restaurant_name;
@@ -138,216 +142,203 @@ class PublicRoomPortalController extends Controller
 
     public function placeOrder(Request $request)
     {
-        try {
-            $request->validate([
+        $request->validate([
             'hotelId' => 'required|uuid',
             'roomNumber' => 'required|string',
             'restaurantId' => 'nullable|uuid',
             'items' => 'required|array|min:1',
             'items.*.menuItemId' => 'required|uuid',
-            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.quantity' => 'required|integer|min:1|max:100',
             'sessionToken' => 'required|string',
-            'notes' => 'nullable|string',
+            'notes' => 'nullable|string|max:500',
         ]);
 
-        $hotelId = $request->hotelId;
-        $roomNumber = $request->roomNumber;
-        $sessionToken = $request->sessionToken;
+        try {
+            $hotelId = $request->hotelId;
+            $roomNumber = $request->roomNumber;
+            $sessionToken = $request->sessionToken;
 
-        $hotel = Owner::with(['partnerRestaurants', 'partnerRestaurant'])->find($hotelId);
-        if (!$hotel) {
-            return response()->json(['success' => false, 'error' => ['code' => 'HOTEL_NOT_FOUND', 'message' => 'Hotel not found']], 404);
-        }
-
-        $room = Room::where('owner_id', $hotelId)->where('room_number', $roomNumber)->with('activeBooking')->first();
-        if (!$room) {
-            return response()->json(['success' => false, 'error' => ['code' => 'ROOM_NOT_FOUND', 'message' => 'Room not found']], 404);
-        }
-
-        if (!SecurityService::verifySessionToken($sessionToken, $room->updated_at)) {
-            return response()->json(['success' => false, 'error' => ['code' => 'SESSION_EXPIRED', 'message' => 'Session expired. Please scan QR code again.']], 403);
-        }
-
-        // Determine destination restaurant
-        $orderOwnerId = $hotelId;
-        $isPartner = false;
-
-        if ($request->restaurantId && $request->restaurantId !== $hotelId) {
-            $orderOwnerId = $request->restaurantId;
-            $isPartner = true;
-        } elseif ($hotel->partnerRestaurants->isNotEmpty()) {
-            $orderOwnerId = $hotel->partnerRestaurants->first()->id;
-            $isPartner = true;
-        } elseif ($hotel->partner_restaurant_id) {
-            $orderOwnerId = $hotel->partner_restaurant_id;
-            $isPartner = true;
-        }
-
-        $billingType = $isPartner ? 'direct_restaurant' : 'folio';
-
-        // Validate items and compute total
-        $itemIds = collect($request->items)->pluck('menuItemId');
-        $dbItems = MenuItem::where('owner_id', $orderOwnerId)->whereIn('id', $itemIds)->where('is_available', true)->get()->keyBy('id');
-
-        $totalAmount = 0.00;
-        $maxPrep = 15;
-        $orderItemsData = [];
-
-        foreach ($request->items as $i) {
-            $dbItem = $dbItems->get($i['menuItemId']);
-            if (!$dbItem) {
-                return response()->json(['success' => false, 'error' => ['code' => 'ITEM_UNAVAILABLE', 'message' => 'One or more items are unavailable']], 400);
+            $hotel = Owner::with(['partnerRestaurants', 'partnerRestaurant'])->find($hotelId);
+            if (!$hotel) {
+                return response()->json(['success' => false, 'error' => ['code' => 'HOTEL_NOT_FOUND', 'message' => 'Hotel not found']], 404);
             }
-            $qty = max(1, (int) ($i['quantity'] ?? 1));
-            $basePrice = (float) $dbItem->price;
 
-            // Handle variants
-            $selectedVariant = null;
-            $variantExtra = 0.0;
-            if (!empty($i['selectedVariant'])) {
-                if (is_array($i['selectedVariant'])) {
-                    $selectedVariant = $i['selectedVariant']['name'] ?? null;
-                    $variantExtra = (float) ($i['selectedVariant']['price'] ?? 0);
-                } else {
-                    $selectedVariant = (string) $i['selectedVariant'];
-                    if ($dbItem->modifiers && !empty($dbItem->modifiers['variants'])) {
-                        foreach ($dbItem->modifiers['variants'] as $v) {
-                            if (($v['name'] ?? '') === $selectedVariant) {
-                                $variantExtra = (float) ($v['price'] ?? 0);
-                                break;
-                            }
-                        }
-                    }
+            $room = Room::where('owner_id', $hotelId)->where('room_number', $roomNumber)->with('activeBooking')->first();
+            if (!$room) {
+                return response()->json(['success' => false, 'error' => ['code' => 'ROOM_NOT_FOUND', 'message' => 'Room not found']], 404);
+            }
+
+            if (!SecurityService::verifySessionToken($sessionToken, $room->updated_at, $room->session_version, $room->id)) {
+                return response()->json(['success' => false, 'error' => ['code' => 'SESSION_EXPIRED', 'message' => 'Session expired. Please scan QR code again.']], 403);
+            }
+
+            if ($room->status !== 'occupied' || !$room->activeBooking) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'ROOM_VACANT', 'message' => 'Room dining is only active when a guest is checked in to this room.']
+                ], 403);
+            }
+
+            $partners = $hotel->partnerRestaurants;
+            if ($partners->isEmpty() && $hotel->partner_restaurant_id && $hotel->partnerRestaurant) {
+                $partners = collect([$hotel->partnerRestaurant]);
+            }
+
+            // Determine destination restaurant strictly from linked partners or hotel kitchen
+            $orderOwnerId = $hotelId;
+            $isPartner = false;
+
+            if ($request->restaurantId && $request->restaurantId !== $hotelId) {
+                if (!$partners->contains('id', $request->restaurantId)) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'PARTNER_NOT_LINKED', 'message' => 'Selected restaurant is not linked to this hotel.']
+                    ], 403);
                 }
+                $orderOwnerId = $request->restaurantId;
+                $isPartner = true;
+            } elseif (!$request->restaurantId && $partners->isNotEmpty()) {
+                $orderOwnerId = $partners->first()->id;
+                $isPartner = true;
             }
 
-            // Handle add-ons
-            $selectedAddons = [];
-            $addonsExtra = 0.0;
-            if (!empty($i['selectedAddons']) && is_array($i['selectedAddons'])) {
-                foreach ($i['selectedAddons'] as $addon) {
-                    if (is_array($addon)) {
-                        $name = $addon['name'] ?? null;
-                        $addonPrice = (float) ($addon['price'] ?? 0);
-                    } else {
-                        $name = (string) $addon;
-                        $addonPrice = 0.0;
-                        if ($dbItem->modifiers && !empty($dbItem->modifiers['addons'])) {
-                            foreach ($dbItem->modifiers['addons'] as $ad) {
-                                if (($ad['name'] ?? '') === $name) {
-                                    $addonPrice = (float) ($ad['price'] ?? 0);
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    if ($name) {
-                        $selectedAddons[] = [
-                            'name' => $name,
-                            'price' => $addonPrice,
-                        ];
-                        $addonsExtra += $addonPrice;
-                    }
+            $billingType = $isPartner ? 'direct_restaurant' : 'folio';
+
+            // Validate items and compute total strictly server-side
+            $itemIds = collect($request->items)->pluck('menuItemId')->unique()->values();
+            $dbItems = MenuItem::where('owner_id', $orderOwnerId)->whereIn('id', $itemIds)->where('is_available', true)->get()->keyBy('id');
+
+            $totalAmount = 0.00;
+            $maxPrep = 15;
+            $orderItemsData = [];
+
+            foreach ($request->items as $i) {
+                $dbItem = $dbItems->get($i['menuItemId']);
+                if (!$dbItem) {
+                    return response()->json(['success' => false, 'error' => ['code' => 'ITEM_UNAVAILABLE', 'message' => 'One or more items are unavailable']], 400);
                 }
+                $qty = max(1, min(100, (int) ($i['quantity'] ?? 1)));
+                $basePrice = max(0.0, (float) $dbItem->price);
+
+                $verifiedModifiers = SecurityService::resolveVerifiedItemModifiers(
+                    is_array($dbItem->modifiers) ? $dbItem->modifiers : null,
+                    $i['selectedVariant'] ?? null,
+                    $i['selectedAddons'] ?? null
+                );
+
+                $itemNotes = trim((string) ($i['notes'] ?? '')) ?: null;
+                $unitPrice = max(0.0, $basePrice + $verifiedModifiers['extra']);
+                $totalAmount += $unitPrice * $qty;
+
+                if ($dbItem->preparation_time > $maxPrep) {
+                    $maxPrep = $dbItem->preparation_time;
+                }
+
+                $orderItemsData[] = [
+                    'item' => $dbItem,
+                    'quantity' => $qty,
+                    'price' => $unitPrice,
+                    'selected_variant' => $verifiedModifiers['variant_name'],
+                    'selected_addons' => count($verifiedModifiers['addons']) > 0 ? $verifiedModifiers['addons'] : null,
+                    'notes' => $itemNotes,
+                ];
             }
 
-            $itemNotes = trim((string) ($i['notes'] ?? '')) ?: null;
-            $unitPrice = $basePrice + $variantExtra + $addonsExtra;
-            $lineTotal = $unitPrice * $qty;
-            $totalAmount += $lineTotal;
+            $hasVariantCol = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'selected_variant');
+            $hasAddonsCol = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'selected_addons');
+            $hasNotesCol = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'notes');
 
-            if ($dbItem->preparation_time > $maxPrep) {
-                $maxPrep = $dbItem->preparation_time;
-            }
+            $order = \Illuminate\Support\Facades\DB::transaction(function () use (
+                $orderOwnerId,
+                $room,
+                $hotel,
+                $billingType,
+                $isPartner,
+                $totalAmount,
+                $maxPrep,
+                $request,
+                $orderItemsData,
+                $hasVariantCol,
+                $hasAddonsCol,
+                $hasNotesCol
+            ) {
+                $created = Order::create([
+                    'owner_id' => $orderOwnerId,
+                    'table_number' => 0,
+                    'room_id' => $room->id,
+                    'room_number' => $room->room_number,
+                    'hotel_id' => $hotel->id,
+                    'hotel_name' => $hotel->restaurant_name,
+                    'order_type' => 'room_service',
+                    'booking_id' => $room->activeBooking->id,
+                    'billing_type' => $billingType,
+                    'fulfilled_by_id' => $isPartner ? $orderOwnerId : null,
+                    'total_amount' => $totalAmount,
+                    'estimated_time' => $maxPrep,
+                    'status' => 'pending',
+                    'notes' => trim((string) ($request->notes ?? '')) ?: null,
+                ]);
 
-            $orderItemsData[] = [
-                'item' => $dbItem,
-                'quantity' => $qty,
-                'price' => $unitPrice,
-                'selected_variant' => $selectedVariant,
-                'selected_addons' => count($selectedAddons) > 0 ? $selectedAddons : null,
-                'notes' => $itemNotes,
+                foreach ($orderItemsData as $oid) {
+                    $itemPayload = [
+                        'order_id' => $created->id,
+                        'menu_item_id' => $oid['item']->id,
+                        'menu_item_name' => $oid['item']->name,
+                        'quantity' => $oid['quantity'],
+                        'price' => $oid['price'],
+                    ];
+                    if ($hasVariantCol) {
+                        $itemPayload['selected_variant'] = $oid['selected_variant'];
+                    }
+                    if ($hasAddonsCol) {
+                        $itemPayload['selected_addons'] = $oid['selected_addons'];
+                    }
+                    if ($hasNotesCol) {
+                        $itemPayload['notes'] = $oid['notes'];
+                    }
+                    OrderItem::create($itemPayload);
+                }
+
+                return $created;
+            });
+
+            $formatted = [
+                'id' => $order->id,
+                'ownerId' => $orderOwnerId,
+                'roomNumber' => $room->room_number,
+                'hotelId' => $hotel->id,
+                'hotelName' => $hotel->restaurant_name,
+                'orderType' => 'room_service',
+                'billingType' => $billingType,
+                'totalAmount' => $totalAmount,
+                'estimatedTime' => $maxPrep,
+                'status' => 'pending',
+                'notes' => $order->notes,
+                'createdAt' => $order->created_at->toISOString(),
+                'items' => collect($orderItemsData)->map(fn($o) => [
+                    'menuItemId' => $o['item']->id,
+                    'menuItemName' => $o['item']->name,
+                    'quantity' => $o['quantity'],
+                    'price' => $o['price'],
+                    'selectedVariant' => $o['selected_variant'],
+                    'selectedAddons' => $o['selected_addons'],
+                    'notes' => $o['notes'],
+                ]),
             ];
-        }
 
-        $order = Order::create([
-            'owner_id' => $orderOwnerId,
-            'table_number' => 0,
-            'room_id' => $room->id,
-            'room_number' => $room->room_number,
-            'hotel_id' => $hotel->id,
-            'hotel_name' => $hotel->restaurant_name,
-            'order_type' => 'room_service',
-            'booking_id' => $room->activeBooking ? $room->activeBooking->id : null,
-            'billing_type' => $billingType,
-            'fulfilled_by_id' => $isPartner ? $orderOwnerId : null,
-            'total_amount' => $totalAmount,
-            'estimated_time' => $maxPrep,
-            'status' => 'pending',
-            'notes' => $request->notes,
-        ]);
+            // Notify Restaurant Kitchen via Pusher (with clear hotel name & room number)
+            BroadcastService::emitToRestaurant($orderOwnerId, 'order:new', $formatted);
 
-        $hasVariantCol = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'selected_variant');
-        $hasAddonsCol = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'selected_addons');
-        $hasNotesCol = \Illuminate\Support\Facades\Schema::hasColumn('order_items', 'notes');
-
-        foreach ($orderItemsData as $oid) {
-            $itemPayload = [
-                'order_id' => $order->id,
-                'menu_item_id' => $oid['item']->id,
-                'menu_item_name' => $oid['item']->name,
-                'quantity' => $oid['quantity'],
-                'price' => $oid['price'],
-            ];
-            if ($hasVariantCol) {
-                $itemPayload['selected_variant'] = $oid['selected_variant'];
+            // Also notify Hotel dashboard if fulfilled by partner
+            if ($isPartner) {
+                BroadcastService::emitToRestaurant($hotelId, 'order:new', $formatted);
             }
-            if ($hasAddonsCol) {
-                $itemPayload['selected_addons'] = $oid['selected_addons'];
-            }
-            if ($hasNotesCol) {
-                $itemPayload['notes'] = $oid['notes'];
-            }
-            OrderItem::create($itemPayload);
-        }
 
-        $formatted = [
-            'id' => $order->id,
-            'ownerId' => $orderOwnerId,
-            'roomNumber' => $room->room_number,
-            'hotelId' => $hotel->id,
-            'hotelName' => $hotel->restaurant_name,
-            'orderType' => 'room_service',
-            'billingType' => $billingType,
-            'totalAmount' => $totalAmount,
-            'estimatedTime' => $maxPrep,
-            'status' => 'pending',
-            'notes' => $order->notes,
-            'createdAt' => $order->created_at->toISOString(),
-            'items' => collect($orderItemsData)->map(fn($o) => [
-                'menuItemId' => $o['item']->id,
-                'menuItemName' => $o['item']->name,
-                'quantity' => $o['quantity'],
-                'price' => $o['price'],
-                'selectedVariant' => $o['selected_variant'],
-                'selectedAddons' => $o['selected_addons'],
-                'notes' => $o['notes'],
-            ]),
-        ];
-
-        // Notify Restaurant Kitchen via Pusher (with clear hotel name & room number)
-        BroadcastService::emitToRestaurant($orderOwnerId, 'order:new', $formatted);
-
-        // Also notify Hotel dashboard if fulfilled by partner
-        if ($isPartner) {
-            BroadcastService::emitToRestaurant($hotelId, 'order:new', $formatted);
-        }
-
-        return response()->json([
-            'success' => true,
-            'data' => $formatted,
-            'message' => 'Room service order submitted to kitchen!'
-        ], 201);
+            return response()->json([
+                'success' => true,
+                'data' => $formatted,
+                'message' => 'Room service order submitted to kitchen!'
+            ], 201);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('In-room order placement failed: ' . $e->getMessage(), [
                 'trace' => $e->getTraceAsString()
@@ -356,7 +347,7 @@ class PublicRoomPortalController extends Controller
                 'success' => false,
                 'error' => [
                     'code' => 'ORDER_CREATION_FAILED',
-                    'message' => 'Failed to place order: ' . $e->getMessage()
+                    'message' => 'Failed to place order. Please try again.'
                 ]
             ], 500);
         }
@@ -370,7 +361,7 @@ class PublicRoomPortalController extends Controller
             'serviceName' => 'required|string|max:255',
             'category' => 'required|in:housekeeping,concierge,maintenance',
             'sessionToken' => 'required|string',
-            'notes' => 'nullable|string',
+            'notes' => 'nullable|string|max:500',
         ]);
 
         $hotelId = $request->hotelId;
@@ -382,14 +373,21 @@ class PublicRoomPortalController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'ROOM_NOT_FOUND', 'message' => 'Room not found']], 404);
         }
 
-        if (!SecurityService::verifySessionToken($sessionToken, $room->updated_at)) {
+        if (!SecurityService::verifySessionToken($sessionToken, $room->updated_at, $room->session_version, $room->id)) {
             return response()->json(['success' => false, 'error' => ['code' => 'SESSION_EXPIRED', 'message' => 'Session expired. Please scan QR code again.']], 403);
+        }
+
+        if ($room->status !== 'occupied' || !$room->activeBooking) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'ROOM_VACANT', 'message' => 'Guest services are only active while a room is checked in.']
+            ], 403);
         }
 
         $serviceReq = HotelServiceRequest::create([
             'owner_id' => $hotelId,
             'room_id' => $room->id,
-            'booking_id' => $room->activeBooking ? $room->activeBooking->id : null,
+            'booking_id' => $room->activeBooking->id,
             'service_name' => $request->serviceName,
             'category' => $request->category,
             'status' => 'pending',
@@ -418,26 +416,35 @@ class PublicRoomPortalController extends Controller
         $roomNumber = $request->query('roomNumber');
         $sessionToken = $request->query('sessionToken');
 
-        $room = Room::where('owner_id', $hotelId)->where('room_number', $roomNumber)->first();
-        if (!$room || !SecurityService::verifySessionToken($sessionToken, $room->updated_at)) {
+        $room = Room::where('owner_id', $hotelId)->where('room_number', $roomNumber)->with('activeBooking')->first();
+        if (!$room || !SecurityService::verifySessionToken($sessionToken, $room->updated_at, $room->session_version, $room->id)) {
             return response()->json(['success' => false, 'error' => ['code' => 'FORBIDDEN', 'message' => 'Invalid session']], 403);
         }
 
-        $orders = Order::where(function($q) use ($hotelId, $roomNumber) {
-                $q->where('hotel_id', $hotelId)
-                  ->orWhere('owner_id', $hotelId);
-            })
-            ->where('room_number', $roomNumber)
-            ->where('created_at', '>=', $room->updated_at)
-            ->with('items')
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $ordersQuery = Order::where('room_id', $room->id)
+            ->where(function ($q) use ($hotelId) {
+                $q->where('hotel_id', $hotelId)->orWhere('owner_id', $hotelId);
+            });
 
-        $services = HotelServiceRequest::where('owner_id', $hotelId)
-            ->where('room_id', $room->id)
-            ->where('created_at', '>=', $room->updated_at)
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $servicesQuery = HotelServiceRequest::where('owner_id', $hotelId)
+            ->where('room_id', $room->id);
+
+        if ($room->activeBooking) {
+            $ordersQuery->where(function ($q) use ($room) {
+                $q->where('booking_id', $room->activeBooking->id)
+                  ->orWhere('created_at', '>=', $room->updated_at);
+            });
+            $servicesQuery->where(function ($q) use ($room) {
+                $q->where('booking_id', $room->activeBooking->id)
+                  ->orWhere('created_at', '>=', $room->updated_at);
+            });
+        } else {
+            $ordersQuery->where('created_at', '>=', $room->updated_at);
+            $servicesQuery->where('created_at', '>=', $room->updated_at);
+        }
+
+        $orders = $ordersQuery->with('items')->orderBy('created_at', 'desc')->get();
+        $services = $servicesQuery->orderBy('created_at', 'desc')->get();
 
         return response()->json([
             'success' => true,

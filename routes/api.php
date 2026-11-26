@@ -22,23 +22,33 @@ use App\Http\Controllers\Api\HotelPartnerController;
 use App\Http\Controllers\Api\PublicRoomPortalController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\PlanUpgradeController;
+use App\Http\Controllers\Api\TakeawayController;
+use App\Http\Controllers\Api\SettingsController;
 
 // Public Auth Endpoints
-Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1');
-Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:30,1');
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1,auth_login');
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:30,1,auth_register');
 
 // Public Customer Dining Endpoints (Restaurant)
 Route::get('/public/featured', [PublicMenuController::class, 'featured']);
-Route::get('/public/menu', [PublicMenuController::class, 'index'])->middleware('throttle:120,1');
-Route::get('/public/orders', [PublicOrderController::class, 'index'])->middleware('throttle:120,1');
-Route::post('/public/orders', [PublicOrderController::class, 'store'])->middleware('throttle:60,1');
-Route::post('/service-request', [ServiceRequestController::class, 'store'])->middleware('throttle:60,1');
+Route::get('/public/menu', [PublicMenuController::class, 'index'])->middleware('throttle:120,1,public_menu');
+Route::get('/public/orders', [PublicOrderController::class, 'index'])->middleware('throttle:120,1,public_orders_get');
+Route::post('/public/orders', [PublicOrderController::class, 'store'])->middleware('throttle:60,1,public_orders_post');
+Route::post('/public/orders/verify-payment', [PublicOrderController::class, 'verifyPayment'])->middleware('throttle:30,1,public_orders_verify');
+Route::post('/service-request', [ServiceRequestController::class, 'store'])->middleware('throttle:60,1,service_request');
+
+// Public Takeaway / Self-Pickup Endpoints
+Route::get('/public/takeaway/venues', [TakeawayController::class, 'venues'])->middleware('throttle:60,1,takeaway_venues');
+Route::get('/public/takeaway/menu', [TakeawayController::class, 'menu'])->middleware('throttle:120,1,takeaway_menu');
+Route::post('/public/takeaway/create-order', [TakeawayController::class, 'createOrder'])->middleware('throttle:30,1,takeaway_create');
+Route::post('/public/takeaway/verify-payment', [TakeawayController::class, 'verifyPayment'])->middleware('throttle:30,1,takeaway_verify');
+Route::get('/public/takeaway/track', [TakeawayController::class, 'track'])->middleware('throttle:60,1,takeaway_track');
 
 // Public In-Room Guest Portal Endpoints (Hotel)
-Route::get('/public/room/info', [PublicRoomPortalController::class, 'info'])->middleware('throttle:60,1');
-Route::post('/public/room/orders', [PublicRoomPortalController::class, 'placeOrder'])->middleware('throttle:10,1');
-Route::post('/public/room/services', [PublicRoomPortalController::class, 'requestService'])->middleware('throttle:10,1');
-Route::get('/public/room/orders', [PublicRoomPortalController::class, 'liveOrders'])->middleware('throttle:60,1');
+Route::get('/public/room/info', [PublicRoomPortalController::class, 'info'])->middleware('throttle:60,1,room_info');
+Route::post('/public/room/orders', [PublicRoomPortalController::class, 'placeOrder'])->middleware('throttle:60,1,room_orders_post');
+Route::post('/public/room/services', [PublicRoomPortalController::class, 'requestService'])->middleware('throttle:60,1,room_services');
+Route::get('/public/room/orders', [PublicRoomPortalController::class, 'liveOrders'])->middleware('throttle:60,1,room_orders_get');
 
 // Protected Routes for Restaurant & Hotel Owners, Staff, Admins
 Route::middleware(['jwt.auth'])->group(function () {
@@ -48,80 +58,95 @@ Route::middleware(['jwt.auth'])->group(function () {
     Route::get('/auth/verify', [AuthController::class, 'verify']);
 
     // Dashboard Overview
-    Route::get('/stats', [DashboardController::class, 'stats']);
+    Route::get('/stats', [DashboardController::class, 'stats'])
+        ->middleware('tenant.role:MANAGER,CHEF,WAITER,CASHIER,FRONT_DESK,HOUSEKEEPING');
 
     // Orders & Operations
-    Route::get('/orders', [OrderController::class, 'index']);
-    Route::get('/orders/{id}', [OrderController::class, 'show']);
-    Route::put('/orders/{id}', [OrderController::class, 'update']);
+    Route::middleware(['tenant.role:MANAGER,CHEF,WAITER,CASHIER,FRONT_DESK'])->group(function () {
+        Route::get('/orders', [OrderController::class, 'index']);
+        Route::get('/orders/{id}', [OrderController::class, 'show']);
+        Route::put('/orders/{id}', [OrderController::class, 'update']);
+
+        Route::get('/menu', [MenuController::class, 'index']);
+        Route::get('/categories', [CategoryController::class, 'index']);
+        Route::get('/tables', [TableController::class, 'index']);
+    });
 
     // Table Billing & Settlement
-    Route::get('/billing', [BillingController::class, 'index']);
-    Route::put('/billing', [BillingController::class, 'settle']);
+    Route::middleware(['tenant.role:MANAGER,WAITER,CASHIER,FRONT_DESK'])->group(function () {
+        Route::get('/billing', [BillingController::class, 'index']);
+        Route::put('/billing', [BillingController::class, 'settle']);
+        Route::get('/service-requests', [ServiceRequestController::class, 'index']);
+        Route::put('/service-requests/{id}', [ServiceRequestController::class, 'update']);
+    });
 
-    // Menu Management
-    Route::get('/menu', [MenuController::class, 'index']);
-    Route::post('/menu', [MenuController::class, 'store']);
-    Route::put('/menu/{id}', [MenuController::class, 'update']);
-    Route::delete('/menu/{id}', [MenuController::class, 'destroy']);
+    // Reports & Analytics
+    Route::get('/reports', [ReportController::class, 'index'])
+        ->middleware('tenant.role:MANAGER,CASHIER');
 
-    // Menu Categories
-    Route::get('/categories', [CategoryController::class, 'index']);
-    Route::post('/categories', [CategoryController::class, 'store']);
-    Route::put('/categories/{id}', [CategoryController::class, 'update']);
-    Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+    // Menu, Categories, Tables Write, Uploads, Staff, Venue Settings & Plan Upgrades (Owner / Manager only)
+    Route::middleware(['tenant.role:MANAGER'])->group(function () {
+        Route::post('/menu', [MenuController::class, 'store']);
+        Route::put('/menu/{id}', [MenuController::class, 'update']);
+        Route::delete('/menu/{id}', [MenuController::class, 'destroy']);
 
-    // Tables & QR
-    Route::get('/tables', [TableController::class, 'index']);
-    Route::post('/tables', [TableController::class, 'store']);
-    Route::put('/tables/{id}', [TableController::class, 'update']);
-    Route::delete('/tables/{id}', [TableController::class, 'destroy']);
+        Route::post('/categories', [CategoryController::class, 'store']);
+        Route::put('/categories/{id}', [CategoryController::class, 'update']);
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+
+        Route::post('/tables', [TableController::class, 'store']);
+        Route::put('/tables/{id}', [TableController::class, 'update']);
+        Route::delete('/tables/{id}', [TableController::class, 'destroy']);
+
+        Route::get('/staff', [StaffController::class, 'index']);
+        Route::post('/staff', [StaffController::class, 'store']);
+        Route::put('/staff/{id}', [StaffController::class, 'update']);
+        Route::delete('/staff/{id}', [StaffController::class, 'destroy']);
+
+        Route::post('/upload', [UploadController::class, 'store']);
+
+        Route::get('/settings/venue', [SettingsController::class, 'getVenue']);
+        Route::put('/settings/venue', [SettingsController::class, 'updateVenue']);
+
+        Route::get('/plans/available', [PlanUpgradeController::class, 'available']);
+        Route::post('/plans/create-order', [PlanUpgradeController::class, 'createOrder']);
+        Route::post('/plans/verify-payment', [PlanUpgradeController::class, 'verifyPayment']);
+    });
 
     // Hotel PMS & Room Management Endpoints
     Route::prefix('hotel')->group(function () {
-        Route::get('/categories', [HotelRoomController::class, 'categories']);
-        Route::post('/categories', [HotelRoomController::class, 'storeCategory']);
-        Route::delete('/categories/{id}', [HotelRoomController::class, 'destroyCategory']);
+        Route::middleware(['tenant.role:HOTEL_VENUE,MANAGER,FRONT_DESK,HOUSEKEEPING'])->group(function () {
+            Route::get('/rooms', [HotelRoomController::class, 'index']);
+            Route::get('/categories', [HotelRoomController::class, 'categories']);
+            Route::put('/rooms/{id}', [HotelRoomController::class, 'update']);
+            Route::get('/services', [HotelServiceController::class, 'index']);
+            Route::put('/services/{id}', [HotelServiceController::class, 'update']);
+        });
 
-        Route::get('/rooms', [HotelRoomController::class, 'index']);
-        Route::post('/rooms', [HotelRoomController::class, 'store']);
-        Route::put('/rooms/{id}', [HotelRoomController::class, 'update']);
-        Route::delete('/rooms/{id}', [HotelRoomController::class, 'destroy']);
+        Route::middleware(['tenant.role:HOTEL_VENUE,MANAGER,FRONT_DESK'])->group(function () {
+            Route::get('/bookings', [HotelBookingController::class, 'index']);
+            Route::post('/check-in', [HotelBookingController::class, 'checkIn']);
+            Route::post('/check-out', [HotelBookingController::class, 'checkOut']);
+            Route::get('/folio/{bookingId}', [HotelFolioController::class, 'show']);
+            Route::get('/partner', [HotelPartnerController::class, 'index']);
+        });
 
-        Route::get('/bookings', [HotelBookingController::class, 'index']);
-        Route::post('/check-in', [HotelBookingController::class, 'checkIn']);
-        Route::post('/check-out', [HotelBookingController::class, 'checkOut']);
-
-        Route::get('/folio/{bookingId}', [HotelFolioController::class, 'show']);
-
-        Route::get('/services', [HotelServiceController::class, 'index']);
-        Route::put('/services/{id}', [HotelServiceController::class, 'update']);
-
-        Route::get('/partner', [HotelPartnerController::class, 'index']);
-        Route::post('/partner', [HotelPartnerController::class, 'togglePartner']);
+        Route::middleware(['tenant.role:HOTEL_VENUE,MANAGER'])->group(function () {
+            Route::post('/categories', [HotelRoomController::class, 'storeCategory']);
+            Route::delete('/categories/{id}', [HotelRoomController::class, 'destroyCategory']);
+            Route::post('/rooms', [HotelRoomController::class, 'store']);
+            Route::delete('/rooms/{id}', [HotelRoomController::class, 'destroy']);
+            Route::post('/partner', [HotelPartnerController::class, 'togglePartner']);
+        });
     });
-
-    // Staff & Employee Management (Front Desk, Housekeeping, Chef, Waiter, Cashier, Manager)
-    Route::get('/staff', [StaffController::class, 'index']);
-    Route::post('/staff', [StaffController::class, 'store']);
-    Route::put('/staff/{id}', [StaffController::class, 'update']);
-    Route::delete('/staff/{id}', [StaffController::class, 'destroy']);
-
-    // Reports & Analytics
-    Route::get('/reports', [ReportController::class, 'index']);
-
-    // File uploads
-    Route::post('/upload', [UploadController::class, 'store']);
-
-    // Plan Upgrade & Razorpay Payment
-    Route::get('/plans/available', [PlanUpgradeController::class, 'available']);
-    Route::post('/plans/create-order', [PlanUpgradeController::class, 'createOrder']);
-    Route::post('/plans/verify-payment', [PlanUpgradeController::class, 'verifyPayment']);
 
     // Super Admin Area
     Route::middleware(['superadmin'])->prefix('superadmin')->group(function () {
         Route::get('/stats', [SuperAdminController::class, 'stats']);
+        Route::get('/activity', [SuperAdminController::class, 'activity']);
+        Route::get('/health', [SuperAdminController::class, 'health']);
         Route::get('/restaurants', [SuperAdminController::class, 'restaurants']);
+        Route::get('/restaurants/{id}', [SuperAdminController::class, 'showTenant']);
         Route::post('/tenants', [SuperAdminController::class, 'createTenant']);
         Route::put('/restaurants', [SuperAdminController::class, 'updateRestaurant']);
         Route::delete('/restaurants/{id}', [SuperAdminController::class, 'deleteRestaurant']);

@@ -35,7 +35,7 @@
       <!-- Brand Logo Header -->
       <div class="flex items-center justify-between p-4 border-b border-[var(--border-sidebar)]">
         <a href="/dashboard" class="flex items-center gap-2.5 text-white text-xl font-bold tracking-tight font-serif">
-          <div class="w-8 h-8 rounded-lg bg-[var(--accent)] text-white flex items-center justify-center font-black text-lg shadow-sm font-serif">V</div>
+          <x-vyora-logo size="sm" dark />
           <span class="sidebar-label transition-opacity duration-200 font-bold tracking-tight">Vyora</span>
         </a>
         <button onclick="toggleSidebarCollapse()" class="hidden md:flex p-1.5 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition" title="Toggle Sidebar">
@@ -84,7 +84,7 @@
         </div>
 
         <!-- Hotel Management Section (Visible for Hotel & Both) -->
-        <div id="nav-hotel-section" class="hotel-only-nav">
+        <div id="nav-hotel-section" class="hotel-only-nav" style="display: none;">
           <div class="sidebar-section-title px-3 mb-2 text-xs font-bold uppercase tracking-wider text-amber-400">Hotel PMS</div>
           <div class="space-y-1">
             <a href="/dashboard/hotel/rooms" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/hotel/rooms*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
@@ -102,6 +102,10 @@
             <a href="/dashboard/hotel/partner" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/hotel/partner*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
               <i data-lucide="link" class="w-4 h-4 shrink-0 text-amber-400"></i>
               <span class="sidebar-label">Partner Dining</span>
+            </a>
+            <a href="/dashboard/orders" id="hotel-orders-nav-link" style="display: none;" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/orders*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+              <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0 text-amber-400"></i>
+              <span class="sidebar-label">Room Dining Orders</span>
             </a>
           </div>
         </div>
@@ -129,7 +133,7 @@
       <!-- Venue Info Footer -->
       <div class="p-4 border-t border-[var(--border-sidebar)] text-xs text-white/60 flex items-center gap-3">
         <div class="w-8 h-8 rounded-full bg-[var(--accent-2)]/20 text-[var(--accent-2)] flex items-center justify-center font-bold shrink-0">
-          <span id="sidebar-avatar-initial">Q</span>
+          <span id="sidebar-avatar-initial">V</span>
         </div>
         <div class="overflow-hidden sidebar-label min-w-0">
           <p id="sidebar-restaurant-name" class="font-semibold text-white truncate">My Venue</p>
@@ -154,15 +158,23 @@
           <h1 class="font-sans font-black text-xl md:text-2xl text-slate-900 tracking-tight">
             @yield('page_title', 'Dashboard')
           </h1>
-          <span id="business-type-badge" class="hidden sm:inline-block text-[10px] font-extrabold text-[var(--accent)] uppercase tracking-wider">RESTAURANT</span>
+          <span id="business-type-badge" class="hidden sm:inline-block text-[10px] font-extrabold text-[var(--accent)] uppercase tracking-wider">RESTAURANT POS</span>
         </div>
       </div>
 
       <!-- Topbar Actions -->
-      <div class="flex items-center gap-3">
-        <!-- Sound Alert Indicator -->
-        <button onclick="window.playNotificationSound()" class="p-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition" title="Test Notification Chime">
-          <i data-lucide="volume-2" class="w-4 h-4"></i>
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Live Waiter Call Indicator (shown when tables call waiter/water) -->
+        <a href="/dashboard/orders" id="topbar-waiter-alert-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-700 hover:bg-amber-500/25 text-xs font-bold transition animate-pulse">
+          <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span id="topbar-waiter-alert-count">0</span>
+          <span class="hidden sm:inline">Table Call</span>
+        </a>
+
+        <!-- Sound Alert Toggle & Test -->
+        <button onclick="window.toggleGlobalSoundMute()" id="topbar-sound-btn" class="flex items-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] text-xs font-semibold transition cursor-pointer" title="Toggle & Test Alert Chime">
+          <i data-lucide="volume-2" id="topbar-sound-icon" class="w-4 h-4 text-emerald-600"></i>
+          <span id="topbar-sound-label" class="hidden md:inline">Sound On</span>
         </button>
 
         <!-- User Profile Dropdown -->
@@ -217,12 +229,12 @@
     </div>
     <form onsubmit="submitChangePassword(event)" class="space-y-4">
       <div>
-        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Current Password</label>
+        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Current Password or PIN</label>
         <input type="password" id="modal-curr-pass" required class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
       </div>
       <div>
-        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">New Password (min 6 characters)</label>
-        <input type="password" id="modal-new-pass" required minlength="6" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
+        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">New Password or Quick PIN (min 4 characters)</label>
+        <input type="password" id="modal-new-pass" required minlength="4" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
       </div>
       <div id="modal-pass-error" class="text-xs text-red-500 hidden"></div>
       <div class="flex justify-end gap-3 pt-2">
@@ -236,8 +248,68 @@
 <script>
   let isSidebarCollapsed = false;
   let activeOwnerId = null;
+  window.VYORA_AUTH = window.VYORA_AUTH || { isStaff: false, role: '', businessType: 'RESTAURANT' };
+  window.__seenServiceReqIds = window.__seenServiceReqIds || new Set();
+  window.__seenPendingOrderIds = window.__seenPendingOrderIds || new Set();
+  window.__realtimePollInitialized = false;
+  window.__realtimePollTimer = null;
+
+  window.syncSoundUi = function() {
+    const muted = window.isNotificationMuted ? window.isNotificationMuted() : false;
+    const icon = document.getElementById('topbar-sound-icon');
+    const label = document.getElementById('topbar-sound-label');
+    if (icon) {
+      icon.setAttribute('data-lucide', muted ? 'volume-x' : 'volume-2');
+      icon.className = muted ? 'w-4 h-4 text-slate-400' : 'w-4 h-4 text-emerald-600';
+    }
+    if (label) {
+      label.textContent = muted ? 'Muted' : 'Sound On';
+    }
+    if (window.lucide) lucide.createIcons();
+    window.dispatchEvent(new CustomEvent('vyora:sound:changed', { detail: { muted } }));
+  };
+
+  window.toggleGlobalSoundMute = function() {
+    const nextMuted = !(localStorage.getItem('vyora_audio_muted') === 'true');
+    localStorage.setItem('vyora_audio_muted', nextMuted ? 'true' : 'false');
+    window.syncSoundUi();
+    if (!nextMuted) {
+      window.playNotificationSound('waiter', true);
+      window.showToast('Alert chimes enabled!', 'bell');
+    } else {
+      window.showToast('Alert chimes muted.', 'info');
+    }
+  };
+
+  function applyBusinessNavVisibility(u) {
+    const bType = (u && u.businessType) ? u.businessType : 'RESTAURANT';
+    const hotelSection = document.getElementById('nav-hotel-section');
+    const restSection = document.getElementById('nav-restaurant-section');
+    const hotelOrdersLink = document.getElementById('hotel-orders-nav-link');
+
+    if (bType === 'HOTEL') {
+      if (restSection) restSection.style.display = 'none';
+      if (hotelSection) hotelSection.style.display = 'block';
+      if (hotelOrdersLink) hotelOrdersLink.style.display = 'flex';
+    } else if (bType === 'RESTAURANT') {
+      if (hotelSection) hotelSection.style.display = 'none';
+      if (restSection) restSection.style.display = 'block';
+      if (hotelOrdersLink) hotelOrdersLink.style.display = 'none';
+    } else {
+      if (hotelSection) hotelSection.style.display = 'block';
+      if (restSection) restSection.style.display = 'block';
+      if (hotelOrdersLink) hotelOrdersLink.style.display = 'none';
+    }
+  }
 
   function applyStaffRbac(u) {
+    window.VYORA_AUTH = {
+      isStaff: Boolean(u && u.isStaff),
+      role: ((u && u.role) || '').toUpperCase(),
+      businessType: ((u && u.businessType) || 'RESTAURANT').toUpperCase(),
+    };
+    window.dispatchEvent(new CustomEvent('vyora:auth:ready', { detail: window.VYORA_AUTH }));
+
     if (!u || !u.isStaff) return;
 
     const role = (u.role || '').toUpperCase();
@@ -283,12 +355,11 @@
         if (parent) parent.style.display = 'none';
       }
 
-      // Hide Team & Staff and Settings links for non-managers
+      // Hide Team & Staff and Settings links individually for non-managers (never hide parent wrapper shared with Reports)
       const staffLink = document.querySelector('a[href="/dashboard/staff"]');
-      if (staffLink) {
-        const p = staffLink.closest('div');
-        if (p) p.style.display = 'none';
-      }
+      if (staffLink) staffLink.style.display = 'none';
+      const settingsLink = document.querySelector('a[href="/dashboard/settings"]');
+      if (settingsLink) settingsLink.style.display = 'none';
 
       // Filter all sidebar nav links
       document.querySelectorAll('.nav-link').forEach(link => {
@@ -311,21 +382,28 @@
         }
       });
 
-      // If user landed on an unauthorized route, redirect immediately to their primary workspace
+      // If user landed on an unauthorized route, redirect to a compatible workspace (guard against businessType loops)
       const currentPath = window.location.pathname;
       const isCurrentAllowed = allowed.some(prefix => currentPath === prefix || currentPath.startsWith(prefix + '/'));
       if (!isCurrentAllowed && currentPath.startsWith('/dashboard')) {
-        window.location.replace(allowed[0]);
+        const bType = (u.businessType || 'RESTAURANT').toUpperCase();
+        const nonHotelFallback = allowed.find(p => !p.startsWith('/dashboard/hotel')) || '/dashboard/orders';
+        const target = (bType === 'RESTAURANT' && allowed[0].startsWith('/dashboard/hotel')) ? nonHotelFallback : allowed[0];
+        if (currentPath !== target) {
+          window.location.replace(target);
+        }
       }
     }
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    window.syncSoundUi();
     // 1. Instant Cache Hydration (Zero Millisecond Flash)
     try {
       const cachedOwner = JSON.parse(localStorage.getItem('owner') || '{}');
       if (cachedOwner.businessType) {
         document.documentElement.setAttribute('data-business-type', cachedOwner.businessType);
+        applyBusinessNavVisibility(cachedOwner);
       }
       if (cachedOwner.restaurantName) {
         const nameEl = document.getElementById('sidebar-restaurant-name');
@@ -342,7 +420,7 @@
       }
       const badge = document.getElementById('business-type-badge');
       if (badge && cachedOwner.businessType) {
-        badge.textContent = cachedOwner.businessType + ' PMS';
+        badge.textContent = cachedOwner.businessType === 'HOTEL' ? 'HOTEL PMS' : (cachedOwner.businessType === 'BOTH' ? 'HOTEL & RESTAURANT' : 'RESTAURANT POS');
       }
       if (cachedOwner.isStaff) {
         applyStaffRbac(cachedOwner);
@@ -404,40 +482,116 @@
 
       const badge = document.getElementById('business-type-badge');
       if (badge) {
-        badge.textContent = (u.businessType || 'RESTAURANT') + ' PMS';
+        badge.textContent = u.businessType === 'HOTEL' ? 'HOTEL PMS' : (u.businessType === 'BOTH' ? 'HOTEL & RESTAURANT' : 'RESTAURANT POS');
       }
 
-      // Adaptive Navigation based on Business Type (Sync attribute and display)
+      // Adaptive Navigation based on Business Type
       const bType = u.businessType || 'RESTAURANT';
       document.documentElement.setAttribute('data-business-type', bType);
+      applyBusinessNavVisibility(u);
 
-      const hotelSection = document.getElementById('nav-hotel-section');
-      const restSection = document.getElementById('nav-restaurant-section');
+      // Apply Staff RBAC (also notifies child views of current role)
+      applyStaffRbac(u);
 
-      if (bType === 'HOTEL') {
-        if (restSection) restSection.style.display = 'none';
-        if (hotelSection) hotelSection.style.display = 'block';
-      } else if (bType === 'RESTAURANT') {
-        if (hotelSection) hotelSection.style.display = 'none';
-        if (restSection) restSection.style.display = 'block';
-      } else {
-        // BOTH
-        if (hotelSection) hotelSection.style.display = 'block';
-        if (restSection) restSection.style.display = 'block';
-      }
-
-      // Apply Staff RBAC if logged in as staff
-      if (u.isStaff) {
-        applyStaffRbac(u);
-      }
-
-      // Init Pusher Broadcast Subscription for Restaurant / Hotel Room events
+      // Init Pusher + Polling fallback for realtime orders & waiter calls
       initPusherForOwner(u.id);
+      initRealtimeFallbackPolling(u);
 
     } catch (err) {
       console.error(err);
     }
   });
+
+  function handleIncomingServiceRequest(data, playSound = true) {
+    if (!data) return;
+    if (data.id && window.__seenServiceReqIds.has(data.id)) return;
+    if (data.id) window.__seenServiceReqIds.add(data.id);
+
+    const role = (window.VYORA_AUTH?.role || '').toUpperCase();
+    const isStaff = Boolean(window.VYORA_AUTH?.isStaff);
+    const isDiningCall = Boolean(data.tableNumber);
+    const shouldAlert = !isStaff || (isDiningCall ? ['MANAGER', 'WAITER', 'FRONT_DESK', 'CASHIER'].includes(role) : ['MANAGER', 'FRONT_DESK', 'HOUSEKEEPING'].includes(role));
+
+    if (playSound && shouldAlert) {
+      window.playNotificationSound('waiter');
+      const loc = data.roomNumber ? `Room #${data.roomNumber}` : `Table #${data.tableNumber}`;
+      const label = data.serviceName || (data.type === 'water' ? 'Water Requested' : 'Calling Waiter!');
+      window.showToast(`${loc}: ${label}`, data.type === 'water' ? 'water' : 'waiter');
+    }
+    window.dispatchEvent(new CustomEvent('qrestro:service:request', { detail: data }));
+  }
+
+  function updateWaiterAlertPill(count) {
+    const pill = document.getElementById('topbar-waiter-alert-pill');
+    const countEl = document.getElementById('topbar-waiter-alert-count');
+    if (!pill || !countEl) return;
+    if (count > 0) {
+      countEl.textContent = count;
+      pill.classList.remove('hidden');
+      pill.classList.add('inline-flex');
+    } else {
+      pill.classList.add('hidden');
+      pill.classList.remove('inline-flex');
+    }
+  }
+
+  function initRealtimeFallbackPolling(u) {
+    if (window.__realtimePollTimer) clearInterval(window.__realtimePollTimer);
+    const role = (u.role || '').toUpperCase();
+    const isStaff = Boolean(u.isStaff);
+    const canPollWaiterCalls = !isStaff || ['MANAGER', 'WAITER', 'FRONT_DESK', 'CASHIER'].includes(role);
+    const canPollOrders = !isStaff || ['MANAGER', 'WAITER', 'CHEF', 'CASHIER', 'FRONT_DESK'].includes(role);
+
+    const pollOnce = async (isInitial) => {
+      try {
+        if (canPollWaiterCalls) {
+          const res = await fetch('/api/service-requests?status=pending,acknowledged', { headers: window.getAuthHeader() });
+          if (res.ok) {
+            const payload = await res.json();
+            const list = Array.isArray(payload.data) ? payload.data : [];
+            const pendingCount = list.filter(item => item.status === 'pending').length;
+            updateWaiterAlertPill(pendingCount);
+
+            list.forEach(item => {
+              if (isInitial) {
+                window.__seenServiceReqIds.add(item.id);
+              } else if (item.status === 'pending' && !window.__seenServiceReqIds.has(item.id)) {
+                handleIncomingServiceRequest(item, true);
+              }
+            });
+          }
+        }
+
+        if (canPollOrders) {
+          const ordRes = await fetch('/api/orders?limit=25', { headers: window.getAuthHeader() });
+          if (ordRes.ok) {
+            const ordPayload = await ordRes.json();
+            const orders = Array.isArray(ordPayload.data) ? ordPayload.data : [];
+            orders.forEach(o => {
+              if (isInitial) {
+                window.__seenPendingOrderIds.add(o.id);
+              } else if (!window.__seenPendingOrderIds.has(o.id)) {
+                window.__seenPendingOrderIds.add(o.id);
+                if (o.status === 'pending' || o.status === 'preparing') {
+                  window.playNotificationSound('order');
+                  const label = o.orderType === 'takeaway'
+                    ? `Takeaway ${o.pickupToken || '#TK'}`
+                    : (o.orderType === 'room_service' ? `Room #${o.roomNumber || ''}` : `Table #${o.tableNumber || ''}`);
+                  window.showToast(`New ${label} Order!`, 'order');
+                  window.dispatchEvent(new CustomEvent('qrestro:order:new', { detail: o }));
+                }
+              }
+            });
+          }
+        }
+      } catch (e) {
+        // Silent fallback on transient network hiccups
+      }
+    };
+
+    pollOnce(true);
+    window.__realtimePollTimer = setInterval(() => pollOnce(false), 4000);
+  }
 
   function initPusherForOwner(ownerId) {
     if (window.PUSHER_KEY && ownerId) {
@@ -447,8 +601,15 @@
       const channel = pusher.subscribe('restaurant.' + ownerId);
 
       channel.bind('order:new', function(data) {
-        window.playNotificationSound();
-        window.showToast(`New ${data.orderType === 'room_service' ? 'Room #' + data.roomNumber : 'Table #' + data.tableNumber} Order!`, 'order');
+        if (data && data.id && window.__seenPendingOrderIds.has(data.id)) return;
+        if (data && data.id) window.__seenPendingOrderIds.add(data.id);
+        window.playNotificationSound('order');
+        const label = data.orderType === 'takeaway'
+          ? `Takeaway ${data.pickupToken || '#TK'}`
+          : (data.orderType === 'room_service'
+            ? `Room #${data.roomNumber || ''}`
+            : `Table #${data.tableNumber || ''}`);
+        window.showToast(`New ${label} Order!`, 'order');
         window.dispatchEvent(new CustomEvent('qrestro:order:new', { detail: data }));
       });
 
@@ -457,10 +618,11 @@
       });
 
       channel.bind('service:request', function(data) {
-        window.playNotificationSound();
-        const loc = data.roomNumber ? `Room #${data.roomNumber}` : `Table #${data.tableNumber}`;
-        window.showToast(`${loc}: ${data.serviceName || data.type}`, 'waiter');
-        window.dispatchEvent(new CustomEvent('qrestro:service:request', { detail: data }));
+        handleIncomingServiceRequest(data, true);
+      });
+
+      channel.bind('service:updated', function(data) {
+        window.dispatchEvent(new CustomEvent('qrestro:service:updated', { detail: data }));
       });
 
       channel.bind('room:status', function(data) {

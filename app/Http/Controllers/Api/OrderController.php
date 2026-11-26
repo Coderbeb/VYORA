@@ -18,12 +18,15 @@ class OrderController extends Controller
         $user = $request->attributes->get('auth_user');
         $status = $request->query('status');
         $tableNumber = $request->query('tableNumber');
-        $limit = (int) ($request->query('limit') ?: 50);
+        $orderType = $request->query('orderType') ?: $request->query('order_type');
+        $limit = max(1, min(200, (int) ($request->query('limit') ?: 50)));
 
         $query = Order::where(function($q) use ($user) {
                 $q->where('owner_id', $user->id)
                   ->orWhere('hotel_id', $user->id);
             })
+            // Exclude pending_payment orders from staff/KDS view (unpaid takeaway orders)
+            ->where('status', '!=', 'pending_payment')
             ->with(['items.menuItem' => function ($q) {
                 $q->select('id', 'name', 'image_url', 'is_veg');
             }, 'hotel'])
@@ -34,8 +37,12 @@ class OrderController extends Controller
             $query->where('status', $status);
         }
 
-        if ($tableNumber) {
+        if ($tableNumber !== null && $tableNumber !== '') {
             $query->where('table_number', (int) $tableNumber);
+        }
+
+        if ($orderType) {
+            $query->where('order_type', $orderType);
         }
 
         $orders = $query->get();
@@ -46,7 +53,13 @@ class OrderController extends Controller
                 'id' => $order->id,
                 'ownerId' => $order->owner_id,
                 'tableNumber' => $order->table_number,
-                'orderType' => $order->order_type, // 'dine_in' or 'room_service'
+                'orderType' => $order->order_type ?: 'dine_in', // 'dine_in', 'room_service', 'takeaway'
+                'customerName' => $order->customer_name,
+                'customerPhone' => $order->customer_phone,
+                'pickupToken' => $order->pickup_token,
+                'paymentMethod' => $order->payment_method ?: 'cash',
+                'paymentStatus' => $order->payment_status ?: 'pending',
+                'pickupReadyAt' => $order->pickup_ready_at ? $order->pickup_ready_at->toISOString() : null,
                 'roomNumber' => $order->room_number,
                 'hotelId' => $order->hotel_id,
                 'hotelName' => $hotelTitle,
@@ -108,7 +121,13 @@ class OrderController extends Controller
                 'id' => $order->id,
                 'ownerId' => $order->owner_id,
                 'tableNumber' => $order->table_number,
-                'orderType' => $order->order_type,
+                'orderType' => $order->order_type ?: 'dine_in',
+                'customerName' => $order->customer_name,
+                'customerPhone' => $order->customer_phone,
+                'pickupToken' => $order->pickup_token,
+                'paymentMethod' => $order->payment_method ?: 'cash',
+                'paymentStatus' => $order->payment_status ?: 'pending',
+                'pickupReadyAt' => $order->pickup_ready_at ? $order->pickup_ready_at->toISOString() : null,
                 'roomNumber' => $order->room_number,
                 'hotelId' => $order->hotel_id,
                 'hotelName' => $hotelTitle,
@@ -143,7 +162,7 @@ class OrderController extends Controller
         $user = $request->attributes->get('auth_user');
         $request->validate([
             'status' => 'required|string|in:pending,preparing,ready,completed,cancelled',
-            'cancellationReason' => 'nullable|string',
+            'cancellationReason' => 'nullable|string|max:500',
         ]);
 
         $order = Order::where('id', $id)
@@ -158,8 +177,42 @@ class OrderController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Order not found']], 404);
         }
 
+        // Prevent a hotel from altering an external partner restaurant's kitchen order state
+        if ($order->owner_id !== $user->id && $order->billing_type === 'direct_restaurant') {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'FORBIDDEN', 'message' => 'Only the fulfilling partner restaurant can update kitchen order state.']
+            ], 403);
+        }
+
+        if ($order->status === 'pending_payment') {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'UNPAID_ORDER', 'message' => 'Cannot process an order before online payment verification succeeds.']
+            ], 409);
+        }
+
         $newStatus = $request->input('status');
+        $allowedTransitions = [
+            'pending' => ['pending', 'preparing', 'ready', 'completed', 'cancelled'],
+            'preparing' => ['preparing', 'ready', 'completed', 'cancelled'],
+            'ready' => ['ready', 'completed', 'cancelled'],
+            'completed' => ['completed'],
+            'cancelled' => ['cancelled'],
+        ];
+        $allowedNext = $allowedTransitions[$order->status] ?? ['pending', 'preparing', 'ready', 'completed', 'cancelled'];
+        if (!in_array($newStatus, $allowedNext, true)) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'INVALID_TRANSITION', 'message' => "Cannot transition order from '{$order->status}' to '{$newStatus}'."]
+            ], 422);
+        }
+
         $order->status = $newStatus;
+
+        if ($newStatus === 'ready' && $order->order_type === 'takeaway' && !$order->pickup_ready_at) {
+            $order->pickup_ready_at = Carbon::now();
+        }
 
         if ($newStatus === 'completed') {
             $order->completed_at = Carbon::now();
@@ -175,7 +228,10 @@ class OrderController extends Controller
             'tableNumber' => $order->table_number,
             'roomNumber' => $order->room_number,
             'orderType' => $order->order_type,
+            'pickupToken' => $order->pickup_token,
+            'customerName' => $order->customer_name,
             'status' => $order->status,
+            'pickupReadyAt' => $order->pickup_ready_at ? $order->pickup_ready_at->toISOString() : null,
         ]);
 
         // If from a partner hotel, also broadcast update to Hotel's dashboard!

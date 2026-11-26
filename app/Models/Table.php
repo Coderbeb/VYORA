@@ -17,11 +17,13 @@ class Table extends Model
         'table_number',
         'qr_code_data',
         'qr_code_image_url',
+        'session_version',
         'is_active',
     ];
 
     protected $casts = [
         'table_number' => 'integer',
+        'session_version' => 'integer',
         'is_active' => 'boolean',
     ];
 

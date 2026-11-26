@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Digital Menu - Vyora')
+@section('title', 'Digital Menu')
 
 @push('styles')
 <style>
@@ -57,8 +57,9 @@
     <div class="max-w-2xl mx-auto flex items-center justify-between">
       <!-- Brand & Table Info -->
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--accent)] text-white flex items-center justify-center font-bold text-base shadow-sm ring-2 ring-[var(--accent-glow)] shrink-0 font-serif">
-          V
+        <div id="topbar-logo-box" class="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--accent)] text-white flex items-center justify-center font-bold text-base shadow-sm ring-2 ring-[var(--accent-glow)] shrink-0 font-serif overflow-hidden">
+          <span id="topbar-logo-fallback" class="w-full h-full flex items-center justify-center"><i data-lucide="utensils" class="w-4 h-4"></i></span>
+          <img id="topbar-logo-img" src="" alt="Venue logo" class="hidden w-full h-full object-cover">
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
@@ -71,7 +72,7 @@
             <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--accent-glow)] text-[var(--accent)] font-bold uppercase tracking-wider">
               <i data-lucide="utensils" class="w-3 h-3"></i> <span id="header-table-badge">Table #{{ $tableNumber }}</span>
             </span>
-            <span id="header-dining-floor" class="text-slate-500 dark:text-slate-400 font-medium hidden sm:inline">• Dining Floor</span>
+            <span id="header-dining-floor" class="text-slate-500 dark:text-slate-400 font-medium inline truncate">• Dining Floor</span>
           </div>
         </div>
       </div>
@@ -274,6 +275,33 @@
           <span id="cart-order-subtotal-label">Order Subtotal</span>
           <span id="modal-grand-total" class="font-mono text-base text-[#034d37] font-black">₹0.00</span>
         </div>
+
+        <!-- Payment Option Selector -->
+        <div class="pt-3 border-t-2 border-slate-200 space-y-2">
+          <label class="block text-xs font-bold text-slate-800">Payment Option / भुगतान का तरीका</label>
+          <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+            <label class="cursor-pointer">
+              <input type="radio" id="dine-pay-cash-radio" name="dine-pay-method" value="cash" class="sr-only peer" checked onchange="selectedDinePayment='cash'">
+              <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-[#034d37] peer-checked:bg-emerald-50/50 flex flex-col items-center justify-center text-center gap-1 transition">
+                <div class="w-8 h-8 rounded-full bg-amber-500/10 text-amber-700 flex items-center justify-center">
+                  <i data-lucide="banknote" class="w-4 h-4"></i>
+                </div>
+                <span class="text-[11px] text-slate-800">Pay Cash</span>
+                <span class="text-[9px] text-slate-500 font-normal">Settle bill at table</span>
+              </div>
+            </label>
+            <label id="dine-pay-rzp-label" class="cursor-pointer">
+              <input type="radio" id="dine-pay-rzp-radio" name="dine-pay-method" value="razorpay" class="sr-only peer" onchange="selectedDinePayment='razorpay'">
+              <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-[#034d37] peer-checked:bg-emerald-50/50 flex flex-col items-center justify-center text-center gap-1 transition">
+                <div class="w-8 h-8 rounded-full bg-emerald-500/10 text-emerald-700 flex items-center justify-center">
+                  <i data-lucide="qr-code" class="w-4 h-4"></i>
+                </div>
+                <span class="text-[11px] text-slate-800">Pay UPI / Card</span>
+                <span id="dine-pay-rzp-sub" class="text-[9px] text-emerald-700 font-semibold">Direct to restaurant</span>
+              </div>
+            </label>
+          </div>
+        </div>
       </div>
 
       <!-- Place Order Submit Button -->
@@ -287,13 +315,13 @@
   </div>
 
   <!-- Single Product Details Modal / Bottom Sheet -->
-  <div id="dish-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden backdrop-blur-sm transition-opacity">
+  <div id="dish-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden backdrop-blur-sm transition-opacity" role="dialog" aria-modal="true" aria-labelledby="detail-title">
     <div id="dish-detail-sheet" class="bg-white border-2 border-slate-200 rounded-t-[28px] sm:rounded-2xl shadow-2xl w-full max-w-lg p-5 sm:p-6 max-h-[88vh] flex flex-col justify-between animate-in slide-in-from-bottom duration-300 relative">
       <!-- Swipe Down Drag Handle -->
       <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-3 cursor-grab active:cursor-grabbing"></div>
 
       <!-- Close Button -->
-      <button onclick="closeDishDetailModal()" class="absolute top-4 right-4 z-10 p-1.5 rounded-full bg-slate-900/80 hover:bg-slate-950 text-white transition cursor-pointer">
+      <button onclick="closeDishDetailModal()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-slate-950 text-white transition flex items-center justify-center cursor-pointer active:scale-95 shadow-sm" aria-label="Close dish details">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
 
@@ -364,11 +392,11 @@
       <div class="pt-4 mt-3 border-t border-slate-200 flex items-center gap-3">
         <!-- Stepper -->
         <div class="flex items-center bg-slate-100 border-2 border-slate-300 rounded-xl p-1 shrink-0">
-          <button onclick="decrementDetailQty()" class="w-9 h-9 rounded-lg bg-white text-slate-800 font-black hover:bg-slate-200 transition flex items-center justify-center cursor-pointer shadow-xs active:scale-90">
+          <button onclick="decrementDetailQty()" class="min-w-[44px] min-h-[44px] rounded-lg bg-white text-slate-800 font-black hover:bg-slate-200 transition flex items-center justify-center cursor-pointer shadow-xs active:scale-90" aria-label="Decrease quantity">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
           <span id="detail-qty" class="w-8 text-center font-mono font-black text-base text-slate-900">1</span>
-          <button onclick="incrementDetailQty()" class="w-9 h-9 rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition flex items-center justify-center cursor-pointer shadow-xs active:scale-90">
+          <button onclick="incrementDetailQty()" class="min-w-[44px] min-h-[44px] rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition flex items-center justify-center cursor-pointer shadow-xs active:scale-90" aria-label="Increase quantity">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
         </div>
@@ -770,7 +798,7 @@
     if (detailModal) detailModal.classList.add('hidden');
     const trackingModal = document.getElementById('tracking-modal');
     if (trackingModal) trackingModal.classList.add('hidden');
-    const cartBar = document.getElementById('cust-cart-bar');
+    const cartBar = document.getElementById('bottom-cart-bar');
     if (cartBar) cartBar.classList.add('hidden');
     const trackingBtn = document.getElementById('tracking-toggle-btn');
     if (trackingBtn) trackingBtn.classList.add('hidden');
@@ -818,8 +846,32 @@
       const data = await res.json();
 
       if (data.success && data.data) {
+        const rest = data.data.restaurant || {};
+        const restName = rest.restaurantName || 'Dining Menu';
+
         const titleEl = document.getElementById('restaurant-name-header');
-        if (titleEl) titleEl.textContent = data.data.restaurant?.restaurantName || 'Vyora Dining';
+        if (titleEl) titleEl.textContent = restName;
+        const floorEl = document.getElementById('header-dining-floor');
+        if (floorEl && rest.cuisine) floorEl.textContent = '• ' + rest.cuisine;
+
+        // Set restaurant logo if present, else initial fallback
+        const logoUrl = rest.logoUrl;
+        const initialChar = restName.charAt(0).toUpperCase() || 'V';
+
+        const topLogoImg = document.getElementById('topbar-logo-img');
+        const topLogoFallback = document.getElementById('topbar-logo-fallback');
+
+        if (logoUrl) {
+          if (topLogoImg && topLogoFallback) {
+            topLogoImg.src = logoUrl;
+            topLogoImg.classList.remove('hidden');
+            topLogoFallback.classList.add('hidden');
+          }
+        } else {
+          if (topLogoFallback) topLogoFallback.textContent = initialChar;
+        }
+
+        if (window.lucide) lucide.createIcons();
         
         if (data.data.sessionToken) {
           sessionStorage.setItem(SESSION_KEY, data.data.sessionToken);
@@ -832,6 +884,29 @@
 
         allMenuItems = data.data.items || [];
         allCategories = data.data.categories || [];
+
+        const rzpRadio = document.getElementById('dine-pay-rzp-radio');
+        const rzpLabel = document.getElementById('dine-pay-rzp-label');
+        const rzpSub = document.getElementById('dine-pay-rzp-sub');
+        const cashRadio = document.getElementById('dine-pay-cash-radio');
+        if (rzpRadio && rzpLabel && rzpSub) {
+          if (rest.hasPaymentKeys) {
+            rzpRadio.disabled = false;
+            rzpLabel.classList.remove('opacity-50', 'cursor-not-allowed');
+            rzpLabel.classList.add('cursor-pointer');
+            rzpSub.textContent = 'Direct to restaurant';
+            rzpSub.className = 'text-[9px] text-emerald-700 font-semibold';
+          } else {
+            rzpRadio.disabled = true;
+            rzpRadio.checked = false;
+            if (cashRadio) cashRadio.checked = true;
+            selectedDinePayment = 'cash';
+            rzpLabel.classList.add('opacity-50', 'cursor-not-allowed');
+            rzpLabel.classList.remove('cursor-pointer');
+            rzpSub.textContent = 'Not enabled by venue';
+            rzpSub.className = 'text-[9px] text-slate-400 font-normal';
+          }
+        }
 
         renderCategoryTabs();
         renderDishes();
@@ -1035,7 +1110,7 @@
         actionControl = `
           <button onclick="event.stopPropagation(); ${hasModifiers ? `openDishDetailModal('${dish.id}')` : `addToCart('${dish.id}', event)`}" class="w-full py-2 rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
             ${VYORA_ICONS.plus}
-            <span>${hasModifiers ? t('customize') : t('add')}</span>
+            <span>${t('add')}</span>
           </button>
         `;
       } else {
@@ -1170,7 +1245,7 @@
       const extra = parseFloat(v.price || 0);
       const priceText = extra > 0 ? `+₹${extra.toFixed(2)}` : 'Standard';
       return `
-        <button type="button" onclick="selectDetailVariant(${i})" class="flex items-center justify-between p-2.5 rounded-xl border-2 ${isSelected ? 'border-[#034d37] bg-emerald-500/10 text-[#034d37]' : 'border-slate-200 bg-slate-50 text-slate-700'} font-bold text-xs transition active:scale-95 cursor-pointer text-left">
+        <button type="button" onclick="selectDetailVariant(${i})" class="min-h-[44px] flex items-center justify-between p-2.5 rounded-xl border-2 ${isSelected ? 'border-[#034d37] bg-emerald-500/10 text-[#034d37]' : 'border-slate-200 bg-slate-50 text-slate-700'} font-bold text-xs transition active:scale-95 cursor-pointer text-left">
           <span class="flex items-center gap-2">
             <span class="w-4 h-4 rounded-full border-2 ${isSelected ? 'border-[#034d37] bg-[#034d37]' : 'border-slate-300'} flex items-center justify-center">
               ${isSelected ? '<span class="w-1.5 h-1.5 rounded-full bg-white"></span>' : ''}
@@ -1198,7 +1273,7 @@
       const isSelected = selectedDetailAddons.has(a.name);
       const price = parseFloat(a.price || 0);
       return `
-        <button type="button" onclick="toggleDetailAddon(${i})" class="w-full flex items-center justify-between p-2.5 rounded-xl border ${isSelected ? 'border-[#034d37] bg-emerald-500/10 text-[#034d37]' : 'border-slate-200 bg-white text-slate-700'} font-bold text-xs transition active:scale-98 cursor-pointer">
+        <button type="button" onclick="toggleDetailAddon(${i})" class="min-h-[44px] w-full flex items-center justify-between p-2.5 rounded-xl border ${isSelected ? 'border-[#034d37] bg-emerald-500/10 text-[#034d37]' : 'border-slate-200 bg-white text-slate-700'} font-bold text-xs transition active:scale-98 cursor-pointer">
           <span class="flex items-center gap-2">
             <span class="w-4 h-4 rounded-md border ${isSelected ? 'border-[#034d37] bg-[#034d37] text-white' : 'border-slate-300'} flex items-center justify-center font-mono text-[10px]">
               ${isSelected ? '✓' : ''}
@@ -1451,6 +1526,7 @@
   function openCartModal() {
     renderCartModalItems();
     document.getElementById('cart-modal').classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
   }
 
   function closeCartModal() {
@@ -1504,18 +1580,26 @@
         </div>
         <div class="flex items-center gap-2 shrink-0 pt-0.5">
           <div class="flex items-center bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] p-0.5">
-            <button onclick="decrementCartKey('${key}')" class="w-6 h-6 rounded text-xs font-bold hover:bg-red-500 hover:text-white transition active:scale-75 flex items-center justify-center cursor-pointer">${VYORA_ICONS.minus}</button>
+            <button type="button" class="btn-cart-dec w-6 h-6 rounded text-xs font-bold hover:bg-red-500 hover:text-white transition active:scale-75 flex items-center justify-center cursor-pointer">${VYORA_ICONS.minus}</button>
             <span class="w-5 text-center font-mono font-bold text-xs text-[var(--accent)]">${quantity}</span>
-            <button onclick="incrementCartKey('${key}')" class="w-6 h-6 rounded text-xs font-bold bg-[var(--accent)] text-white hover:opacity-90 transition active:scale-75 flex items-center justify-center cursor-pointer">${VYORA_ICONS.plus}</button>
+            <button type="button" class="btn-cart-inc w-6 h-6 rounded text-xs font-bold bg-[var(--accent)] text-white hover:opacity-90 transition active:scale-75 flex items-center justify-center cursor-pointer">${VYORA_ICONS.plus}</button>
           </div>
           <span class="font-mono font-bold text-xs text-[var(--text-primary)] w-14 text-right">₹${lineTotal.toFixed(2)}</span>
         </div>
       `;
+      row.querySelector('.btn-cart-dec').addEventListener('click', () => decrementCartKey(key));
+      row.querySelector('.btn-cart-inc').addEventListener('click', () => incrementCartKey(key));
       container.appendChild(row);
     });
 
     document.getElementById('modal-grand-total').textContent = `₹${total.toFixed(2)}`;
     if (window.lucide) lucide.createIcons();
+  }
+
+  let selectedDinePayment = 'cash';
+
+  function onDinePaymentChange(method) {
+    selectedDinePayment = method;
   }
 
   async function placeOrder() {
@@ -1548,32 +1632,103 @@
           items,
           sessionToken,
           notes: notes || null,
+          paymentMethod: selectedDinePayment,
         })
       });
       const data = await res.json();
-      if (data.success) {
-        if (window.playNotificationSound) window.playNotificationSound();
-        window.showToast(t('orderSuccessToast'), 'order');
-        cart.clear();
-        closeCartModal();
-        renderDishes();
-        await loadLiveOrders();
-        toggleTrackingSheet();
-      } else {
+
+      if (!data.success) {
         if (data.error?.code === 'SESSION_EXPIRED') {
           showSessionSettledScreen('Cannot place order: This dining session has ended because the bill was settled. Please scan the QR code at your table to start a new session.', true);
           return;
         }
-        const errorMsg = data.error?.message || data.message || t('orderFailedAlert');
-        alert(errorMsg);
+        alert(data.error?.message || data.message || t('orderFailedAlert'));
+        return;
       }
+
+      const resetOrderBtn = () => {
+        btn.disabled = false;
+        btn.innerHTML = `<span>${t('submitOrder')}</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+      };
+
+      // If Razorpay Online Payment required
+      if (data.data?.requiresPayment) {
+        const orderInfo = data.data;
+        const rzpOptions = {
+          key: orderInfo.razorpayKeyId,
+          amount: orderInfo.amount,
+          currency: orderInfo.currency || 'INR',
+          name: orderInfo.restaurantName || 'Table Order',
+          description: `Table #${TABLE_NUMBER} Dining Order`,
+          order_id: orderInfo.razorpayOrderId,
+          theme: { color: '#034d37' },
+          modal: {
+            ondismiss: function() {
+              resetOrderBtn();
+              window.showToast('Payment cancelled. Order was not placed.', 'water');
+            }
+          },
+          handler: async function(paymentResponse) {
+            btn.disabled = true;
+            btn.innerHTML = `<span class="inline-flex items-center gap-2">${VYORA_ICONS.spinner} Verifying...</span>`;
+            try {
+              const verifyRes = await fetch('/api/public/orders/verify-payment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({
+                  order_id: orderInfo.orderId,
+                  razorpay_order_id: paymentResponse.razorpay_order_id,
+                  razorpay_payment_id: paymentResponse.razorpay_payment_id,
+                  razorpay_signature: paymentResponse.razorpay_signature,
+                }),
+              });
+              const verifyData = await verifyRes.json();
+              if (verifyData.success) {
+                if (window.playNotificationSound) window.playNotificationSound();
+                window.showToast('Payment confirmed! Order sent to kitchen.', 'order');
+                cart.clear();
+                closeCartModal();
+                renderDishes();
+                await loadLiveOrders();
+                toggleTrackingSheet();
+              } else {
+                alert(verifyData.error?.message || 'Payment verification failed.');
+              }
+            } catch(vErr) {
+              alert('Error verifying payment. Please inform staff at the counter.');
+            } finally {
+              resetOrderBtn();
+            }
+          }
+        };
+        const rzp = new Razorpay(rzpOptions);
+        rzp.on('payment.failed', function(resp) {
+          resetOrderBtn();
+          alert('Payment failed: ' + (resp.error?.description || 'Transaction declined'));
+        });
+        rzp.open();
+        return;
+      }
+
+      // Cash Order placed successfully
+      if (window.playNotificationSound) window.playNotificationSound();
+      window.showToast(t('orderSuccessToast'), 'order');
+      cart.clear();
+      closeCartModal();
+      renderDishes();
+      await loadLiveOrders();
+      toggleTrackingSheet();
+
     } catch (err) {
       console.error('Order placement error:', err);
       alert('Network error. Please try again.');
     } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<span>${t('submitOrder')}</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
-      if (window.lucide) lucide.createIcons();
+      if (!btn.innerHTML.includes('Verifying...')) {
+        btn.disabled = false;
+        btn.innerHTML = `<span>${t('submitOrder')}</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+        if (window.lucide) lucide.createIcons();
+      }
     }
   }
 
@@ -1715,7 +1870,7 @@
         else currentStepIdx = 0;
       }
 
-      const itemsList = (order.items || []).map(i => `<span class="inline-block font-semibold">${i.quantity}x ${i.menuItemName}</span>`).join(', ');
+      const itemsList = (order.items || []).map(i => `<span class="inline-block font-semibold">${Number(i.quantity)}x ${escapeHtml(i.menuItemName)}</span>`).join(', ');
 
       let statusTitleEn = 'Received';
       let statusTitleHi = 'ऑर्डर मिला';
@@ -1819,4 +1974,7 @@
     if (window.lucide) lucide.createIcons();
   }
 </script>
+
+<!-- Razorpay Checkout SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 @endsection

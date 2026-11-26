@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Order Received - Vyora')
+@section('title', 'Order Received')
 
 @section('content')
 <div class="min-h-screen flex flex-col justify-center items-center p-4 bg-[var(--bg-base)] text-[var(--text-primary)]">
@@ -37,6 +37,11 @@
           <i data-lucide="utensils" class="w-4 h-4"></i>
           <span>Return to Digital Menu · मेनू पर लौटें</span>
         </a>
+      </div>
+
+      <div class="pt-2 border-t border-[var(--border)] flex items-center justify-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+        <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+        <span>Sent directly to kitchen &bull; Thank you for dining with us</span>
       </div>
     </div>
   </div>

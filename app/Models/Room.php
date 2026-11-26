@@ -18,12 +18,14 @@ class Room extends Model
         'room_number',
         'floor',
         'status', // vacant_clean, vacant_dirty, occupied, maintenance
+        'session_version',
         'qr_code_data',
         'qr_code_image_url',
     ];
 
     protected $casts = [
         'floor' => 'integer',
+        'session_version' => 'integer',
     ];
 
     public function owner()

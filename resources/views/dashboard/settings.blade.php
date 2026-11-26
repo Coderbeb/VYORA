@@ -4,104 +4,627 @@
 @section('page_title', 'Settings & Subscription')
 
 @section('dashboard_content')
-<div class="space-y-6 max-w-5xl">
-  <!-- Profile & Restaurant Info Card -->
-  <div class="p-6 md:p-8 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-6">
-    <div class="flex items-center justify-between pb-4 border-b border-[var(--border)]">
-      <div>
-        <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Venue Profile</h3>
-        <p class="text-xs text-[var(--text-secondary)]">Public details visible on your dining menus.</p>
+<style>
+  /* Modern Web Guidance: Accessible Tablist with Horizontal Touch Scrolling */
+  .settings-tablist {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .settings-tablist::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-tab {
+    flex: none;
+    scroll-snap-align: start;
+    position: relative;
+    min-height: 44px; /* Mobile touch target standard */
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-radius: var(--radius-md);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .settings-tab:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-hover);
+  }
+
+  .settings-tab[aria-selected="true"] {
+    color: var(--accent);
+    background-color: var(--bg-surface);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+
+  /* Accessible non-color indicator (WCAG 1.4.1) */
+  .settings-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 20%;
+    right: 20%;
+    height: 2.5px;
+    background-color: var(--accent);
+    border-radius: 9999px;
+  }
+
+  /* Fade transitions for tab panels */
+  .tab-panel {
+    animation: fadeInPanel 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes fadeInPanel {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>
+
+<div class="space-y-6 max-w-5xl pb-16">
+
+  <!-- Compact Venue Quick-Status Header (Mobile-Friendly) -->
+  <div class="p-4 sm:p-5 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <div id="sett-avatar-box" class="w-12 h-12 rounded-[16px] bg-[var(--accent)] text-white font-bold text-lg flex items-center justify-center font-serif shrink-0 shadow-sm overflow-hidden border border-[var(--border)]">
+        @if($owner && $owner->logo_url)
+          <img src="{{ $owner->logo_url }}" alt="Logo" class="w-full h-full object-cover">
+        @else
+          <span id="sett-avatar">{{ strtoupper(substr($owner->restaurant_name ?? 'V', 0, 1)) }}</span>
+        @endif
       </div>
-      <div class="w-10 h-10 rounded-xl bg-[var(--accent)] text-white font-bold text-lg flex items-center justify-center font-serif">
-        <span id="sett-avatar">Q</span>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 id="sett-rest-name-header" class="font-serif font-bold text-lg text-[var(--text-primary)] leading-tight truncate">
+            {{ $owner->restaurant_name ?? 'Loading Venue...' }}
+          </h2>
+          <span id="sett-plan-badge" class="px-2 py-0.5 rounded-full bg-[var(--accent-glow)] text-[var(--accent)] font-bold text-[10px] uppercase tracking-wider shrink-0">
+            {{ $owner && $owner->plan ? $owner->plan->tier . ' TIER' : 'FREE TIER' }}
+          </span>
+        </div>
+        <div class="flex items-center gap-2 mt-0.5 text-xs text-[var(--text-muted)] flex-wrap">
+          <span id="sett-username-header" class="font-mono text-[var(--accent)] font-medium">{{ '@' . ($owner->username ?? 'username') }}</span>
+          <span>•</span>
+          <span id="sett-cuisine-header" class="truncate">{{ $owner->cuisine ?? 'General Cuisine' }}</span>
+        </div>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs">
-      <div>
-        <span class="text-[var(--text-muted)] font-semibold uppercase">Restaurant Name</span>
-        <p id="sett-rest-name" class="font-bold text-sm text-[var(--text-primary)] mt-1">-</p>
+    <!-- Quick Links & Takeaway Admin Status -->
+    <div class="flex items-center gap-2 w-full sm:w-auto shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-[var(--border)] flex-wrap">
+      @php
+        $ownerHasPaymentKeys = $owner && !empty($owner->razorpay_key_id) && !empty($owner->razorpay_key_secret);
+      @endphp
+      <div id="sett-takeaway-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wider flex items-center gap-1 {{ $owner && $owner->takeaway_enabled ? ($ownerHasPaymentKeys ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-700 border border-amber-500/30') : 'bg-gray-100 text-gray-500 border border-gray-200' }}">
+        @if($owner && $owner->takeaway_enabled && $ownerHasPaymentKeys)
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
+          <span>Takeaway: Active (Prepaid)</span>
+        @elseif($owner && $owner->takeaway_enabled)
+          <i data-lucide="alert-circle" class="w-3 h-3 text-amber-600"></i>
+          <span>Takeaway: Needs Razorpay</span>
+        @else
+          <i data-lucide="info" class="w-3 h-3 text-gray-400"></i>
+          <span>Takeaway: Disabled by Admin</span>
+        @endif
       </div>
-      <div>
-        <span class="text-[var(--text-muted)] font-semibold uppercase">Owner / Manager</span>
-        <p id="sett-owner-name" class="font-bold text-sm text-[var(--text-primary)] mt-1">-</p>
-      </div>
-      <div>
-        <span class="text-[var(--text-muted)] font-semibold uppercase">Email Address</span>
-        <p id="sett-email" class="font-semibold text-sm text-[var(--text-primary)] mt-1">-</p>
-      </div>
-      <div>
-        <span class="text-[var(--text-muted)] font-semibold uppercase">Phone</span>
-        <p id="sett-phone" class="font-semibold text-sm text-[var(--text-primary)] mt-1">-</p>
-      </div>
-      <div>
-        <span class="text-[var(--text-muted)] font-semibold uppercase">Cuisine / Category</span>
-        <p id="sett-cuisine" class="font-semibold text-sm text-[var(--text-primary)] mt-1">-</p>
-      </div>
-      <div>
-        <span class="text-[var(--text-muted)] font-semibold uppercase">Login Username</span>
-        <p id="sett-username" class="font-mono font-semibold text-sm text-[var(--accent)] mt-1">-</p>
-      </div>
+      <a id="sett-takeaway-preview-link" href="{{ $owner ? '/takeaway/' . $owner->username : '#' }}" target="_blank" class="{{ $owner && $owner->takeaway_enabled ? '' : 'hidden' }} px-3.5 py-2 rounded-[var(--radius-md)] bg-[var(--accent)]/10 text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+        <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+        <span>Takeaway Menu</span>
+        <i data-lucide="external-link" class="w-3 h-3 opacity-70"></i>
+      </a>
+      <a href="/takeaway" target="_blank" class="px-3 py-2 rounded-[var(--radius-md)] border border-[var(--border)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] text-xs font-semibold transition flex items-center justify-center gap-1" title="Browse Takeaway Directory">
+        <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+        <span class="hidden md:inline">Directory</span>
+      </a>
     </div>
   </div>
 
-  <!-- Active Subscription Tier Card -->
-  <div class="p-6 md:p-8 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-6">
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
-      <div>
-        <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Subscription Plan</h3>
-        <p class="text-xs text-[var(--text-secondary)]">Your active service tier and resource allowance.</p>
-      </div>
-      <span id="sett-plan-badge" class="px-3 py-1 rounded-full bg-[var(--accent-glow)] text-[var(--accent)] font-bold text-xs uppercase">
-        FREE TIER
-      </span>
-    </div>
+  <!-- Mobile-Optimized Horizontal Navigation Tabs -->
+  <div class="sticky top-16 z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-1 bg-[var(--bg-base)]/95 backdrop-blur-md border-b border-[var(--border)]">
+    <div 
+      class="settings-tablist p-1 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]/70 gap-1"
+      role="tablist"
+      aria-label="Settings Categories"
+    >
+      <button 
+        type="button" 
+        role="tab" 
+        id="tab-profile" 
+        aria-selected="true" 
+        aria-controls="panel-profile" 
+        onclick="switchSettingsTab('profile')"
+        class="settings-tab"
+      >
+        <i data-lucide="store" class="w-4 h-4 text-purple-600"></i>
+        <span>Venue Profile & Brand</span>
+      </button>
 
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-xs">
-      <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]">
-        <span class="text-[var(--text-muted)] font-semibold">Tier</span>
-        <h4 id="sett-plan-tier" class="font-bold text-base text-[var(--text-primary)] mt-1">FREE</h4>
-      </div>
-      <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]">
-        <span class="text-[var(--text-muted)] font-semibold">Table Limit</span>
-        <h4 id="sett-plan-tables" class="font-bold text-base text-[var(--text-primary)] mt-1">5 Tables</h4>
-      </div>
-      <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]">
-        <span class="text-[var(--text-muted)] font-semibold">Room Limit</span>
-        <h4 id="sett-plan-rooms" class="font-bold text-base text-[var(--text-primary)] mt-1">0 Rooms</h4>
-      </div>
-      <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]">
-        <span class="text-[var(--text-muted)] font-semibold">Monthly Cost</span>
-        <h4 id="sett-plan-price" class="font-bold text-base text-[var(--accent)] mt-1">₹0.00</h4>
-      </div>
-    </div>
+      <button 
+        type="button" 
+        role="tab" 
+        id="tab-payments" 
+        aria-selected="false" 
+        aria-controls="panel-payments" 
+        onclick="switchSettingsTab('payments')"
+        class="settings-tab"
+      >
+        <i data-lucide="credit-card" class="w-4 h-4 text-blue-500"></i>
+        <span>Payment Gateway</span>
+      </button>
 
-    <!-- Current Plan Features -->
-    <div id="sett-plan-features" class="hidden">
-      <p class="text-xs font-semibold text-[var(--text-secondary)] mb-2">Included Features</p>
-      <ul id="sett-plan-features-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[var(--text-secondary)]"></ul>
-    </div>
+      <button 
+        type="button" 
+        role="tab" 
+        id="tab-plan" 
+        aria-selected="false" 
+        aria-controls="panel-plan" 
+        onclick="switchSettingsTab('plan')"
+        class="settings-tab"
+      >
+        <i data-lucide="zap" class="w-4 h-4 text-amber-600"></i>
+        <span>Subscription & Plan</span>
+      </button>
 
-    <!-- Upgrade Button -->
-    <div class="pt-2">
-      <button onclick="openUpgradeModal()" class="w-full sm:w-auto px-6 py-3 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-sm shadow-lg transition-all duration-300 flex items-center justify-center gap-2">
-        <i data-lucide="sparkles" class="w-4 h-4"></i>
-        <span>Upgrade Plan</span>
+      <button 
+        type="button" 
+        role="tab" 
+        id="tab-security" 
+        aria-selected="false" 
+        aria-controls="panel-security" 
+        onclick="switchSettingsTab('security')"
+        class="settings-tab"
+      >
+        <i data-lucide="lock" class="w-4 h-4 text-rose-500"></i>
+        <span>Security</span>
       </button>
     </div>
   </div>
 
-  <!-- Security & Password Card -->
-  <div class="p-6 md:p-8 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm flex items-center justify-between">
-    <div>
-      <h3 class="font-serif font-bold text-base text-[var(--text-primary)]">Security & Access</h3>
-      <p class="text-xs text-[var(--text-secondary)]">Update your administrative credentials.</p>
+  <!-- ═══════════════════════════════════════════════════════════════════
+       PANEL 1: VENUE PROFILE & BRAND IDENTITY (Logo, Banner, Details, Location)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile" class="tab-panel space-y-6">
+    <div class="p-5 sm:p-7 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 flex items-center justify-center shrink-0">
+              <i data-lucide="store" class="w-4 h-4"></i>
+            </div>
+            <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Venue Profile & Brand Identity</h3>
+          </div>
+          <p class="text-xs text-[var(--text-secondary)] mt-0.5">Customize your brand visuals (logo & cover photo), property details, and physical pickup location.</p>
+        </div>
+        <span class="text-[11px] font-semibold text-[var(--text-muted)] flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span>Click to edit fields below</span>
+        </span>
+      </div>
+
+      <form onsubmit="saveVenueProfile(event)" class="space-y-6">
+        
+        <!-- Section 1: Brand Visuals (Logo & Banner) -->
+        <div>
+          <h4 class="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+            <i data-lucide="image" class="w-3.5 h-3.5 text-amber-500"></i>
+            <span>Brand Visual Assets</span>
+          </h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            
+            <!-- 1. Restaurant Logo Section -->
+            <div class="p-4 sm:p-5 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)] space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h5 class="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">Restaurant Logo</h5>
+                  <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Square avatar (1:1 ratio, min 256x256px)</p>
+                </div>
+                <button 
+                  type="button" 
+                  onclick="removeLogo()" 
+                  id="btn-remove-logo"
+                  class="{{ $owner && $owner->logo_url ? '' : 'hidden' }} text-[11px] font-bold text-red-500 hover:text-red-700 flex items-center gap-1"
+                >
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  <span>Remove</span>
+                </button>
+              </div>
+
+              <!-- Logo Preview Box -->
+              <div class="flex items-center gap-4">
+                <div id="sett-logo-preview-box" class="w-20 h-20 rounded-[20px] bg-[var(--bg-surface)] border-2 border-[var(--border)] shadow-md flex items-center justify-center overflow-hidden shrink-0 relative group">
+                  <span id="sett-logo-fallback" class="font-serif font-black text-3xl text-[var(--accent)] {{ $owner && $owner->logo_url ? 'hidden' : '' }}">{{ strtoupper(substr($owner->restaurant_name ?? 'V', 0, 1)) }}</span>
+                  <img id="sett-logo-img" src="{{ $owner->logo_url ?? '' }}" alt="Logo" class="{{ $owner && $owner->logo_url ? '' : 'hidden' }} w-full h-full object-cover">
+                  <!-- Uploading Spinner -->
+                  <div id="sett-logo-spinner" class="hidden absolute inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center">
+                    <svg class="w-5 h-5 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+                  </div>
+                </div>
+
+                <div class="space-y-2 flex-1">
+                  <input type="file" id="sett-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" onchange="handleFileUpload(event, 'logo')">
+                  <button 
+                    type="button" 
+                    onclick="document.getElementById('sett-logo-file').click()" 
+                    class="w-full sm:w-auto px-4 py-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] shadow-2xs transition flex items-center justify-center gap-1.5"
+                  >
+                    <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
+                    <span>Upload Logo File</span>
+                  </button>
+                  <p class="text-[10px] text-[var(--text-muted)]">PNG, JPG, SVG, WebP up to 5MB.</p>
+                </div>
+              </div>
+
+              <!-- Direct URL Option -->
+              <div>
+                <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">Or Direct Logo Image URL</label>
+                <input 
+                  type="url" 
+                  id="sett-logo-url" 
+                  value="{{ $owner->logo_url ?? '' }}"
+                  placeholder="https://.../logo.png" 
+                  oninput="previewLogoUrl(this.value); checkVenueDirty();"
+                  class="w-full px-3 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]"
+                >
+              </div>
+            </div>
+
+            <!-- 2. Restaurant Cover / Banner Image Section -->
+            <div class="p-4 sm:p-5 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)] space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h5 class="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">Cover / Banner Photo</h5>
+                  <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Atmospheric dining/food banner (16:9 ratio, min 1200x675px)</p>
+                </div>
+                <button 
+                  type="button" 
+                  onclick="removeCover()" 
+                  id="btn-remove-cover"
+                  class="{{ $owner && $owner->cover_image_url ? '' : 'hidden' }} text-[11px] font-bold text-red-500 hover:text-red-700 flex items-center gap-1"
+                >
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  <span>Remove</span>
+                </button>
+              </div>
+
+              <!-- Cover Image Preview Banner -->
+              <div class="relative h-24 rounded-[14px] bg-gradient-to-r from-emerald-900 to-stone-900 border border-[var(--border)] overflow-hidden shadow-sm flex items-center justify-center group">
+                <img id="sett-cover-img" src="{{ $owner->cover_image_url ?? '' }}" alt="Cover" class="{{ $owner && $owner->cover_image_url ? '' : 'hidden' }} absolute inset-0 w-full h-full object-cover">
+                <div id="sett-cover-fallback" class="{{ $owner && $owner->cover_image_url ? 'hidden' : '' }} text-center text-white/70 text-xs font-medium flex items-center gap-1.5 px-3">
+                  <i data-lucide="image" class="w-4 h-4 shrink-0"></i>
+                  <span class="truncate">No cover uploaded (Default gradient active)</span>
+                </div>
+                <!-- Uploading Spinner -->
+                <div id="sett-cover-spinner" class="hidden absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center">
+                  <svg class="w-6 h-6 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <input type="file" id="sett-cover-file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleFileUpload(event, 'cover')">
+                <button 
+                  type="button" 
+                  onclick="document.getElementById('sett-cover-file').click()" 
+                  class="w-full sm:w-auto px-4 py-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] shadow-2xs transition flex items-center justify-center gap-1.5"
+                >
+                  <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
+                  <span>Upload Cover Photo</span>
+                </button>
+                <p class="text-[10px] text-[var(--text-muted)] hidden sm:block">PNG, JPG, WebP up to 5MB.</p>
+              </div>
+
+              <!-- Direct URL Option -->
+              <div>
+                <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">Or Direct Cover Photo URL</label>
+                <input 
+                  type="url" 
+                  id="sett-cover-url" 
+                  value="{{ $owner->cover_image_url ?? '' }}"
+                  placeholder="https://images.unsplash.com/photo-..." 
+                  oninput="previewCoverUrl(this.value); checkVenueDirty();"
+                  class="w-full px-3 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]"
+                >
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Section 2: Property & Profile Information -->
+        <div class="pt-5 border-t border-[var(--border)]">
+          <h4 class="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+            <i data-lucide="building-2" class="w-3.5 h-3.5 text-purple-600"></i>
+            <span>Property & Profile Details</span>
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Restaurant / Venue Name *</label>
+              <input 
+                type="text" 
+                id="sett-input-rest-name" 
+                value="{{ $owner->restaurant_name ?? '' }}" 
+                required 
+                placeholder="e.g. SpiceHub Dining" 
+                oninput="checkVenueDirty()"
+                class="w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium"
+              >
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Owner / Manager Name</label>
+              <input 
+                type="text" 
+                id="sett-input-owner-name" 
+                value="{{ $owner->owner_name ?? '' }}" 
+                placeholder="e.g. Rahul Sharma" 
+                oninput="checkVenueDirty()"
+                class="w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium"
+              >
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Cuisine / Category</label>
+              <input 
+                type="text" 
+                id="sett-input-cuisine" 
+                value="{{ $owner->cuisine ?? '' }}" 
+                placeholder="e.g. North Indian, Continental, Cafe" 
+                oninput="checkVenueDirty()"
+                class="w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium"
+              >
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Contact Phone Number</label>
+              <x-phone-input id="sett-input-phone" :value="$owner->phone ?? ''" oninput="checkVenueDirty()" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1 flex items-center justify-between">
+                <span>Business UPI ID (VPA)</span>
+                <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded">UPI Direct</span>
+              </label>
+              <input 
+                type="text" 
+                id="sett-input-upi-id" 
+                value="{{ $owner->upi_id ?? '' }}" 
+                placeholder="e.g. spicehub@upi or 9876543210@paytm" 
+                oninput="checkVenueDirty()"
+                class="w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium font-mono"
+              >
+              <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Customers scan QR or pay to this UPI ID on GPay, PhonePe, Paytm, or BHIM.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Email Address</label>
+              <input 
+                type="email" 
+                id="sett-input-email" 
+                value="{{ $owner->email ?? '' }}" 
+                disabled 
+                class="w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--bg-base)]/60 border border-[var(--border)] rounded-[var(--radius-sm)] text-[var(--text-muted)] cursor-not-allowed font-medium"
+              >
+              <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Primary login credential.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Login Username</label>
+              <input 
+                type="text" 
+                id="sett-input-username" 
+                value="{{ '@' . ($owner->username ?? '') }}" 
+                disabled 
+                class="w-full px-3.5 py-2 text-xs sm:text-sm font-mono bg-[var(--bg-base)]/60 border border-[var(--border)] rounded-[var(--radius-sm)] text-[var(--accent)] cursor-not-allowed font-medium"
+              >
+              <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Permanent account handle.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 3: Physical Location & Address -->
+        <div class="pt-5 border-t border-[var(--border)]">
+          <h4 class="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-red-500"></i>
+            <span>Physical Location & Address</span>
+          </h4>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Physical Store / Pickup Address</label>
+              <textarea 
+                id="sett-venue-address" 
+                rows="2" 
+                oninput="checkVenueDirty()"
+                placeholder="e.g. Shop #4, Ground Floor, Linking Road, Bandra West, Mumbai 400050" 
+                class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] leading-relaxed font-medium"
+              >{{ $owner->address ?? '' }}</textarea>
+              <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Displayed prominently to customers on receipts, menus, and takeaway cards.</p>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-[var(--text-secondary)]">Google Maps Location Link</label>
+                <a 
+                  id="sett-maps-test-link" 
+                  href="{{ $owner && $owner->google_maps_link ? $owner->google_maps_link : '#' }}" 
+                  target="_blank" 
+                  class="{{ $owner && $owner->google_maps_link ? '' : 'hidden' }} text-[11px] font-bold text-[var(--accent)] hover:underline flex items-center gap-1"
+                >
+                  <span>Test Maps Link</span>
+                  <i data-lucide="external-link" class="w-3 h-3"></i>
+                </a>
+              </div>
+              <input 
+                type="url" 
+                id="sett-venue-maps" 
+                value="{{ $owner->google_maps_link ?? '' }}" 
+                placeholder="https://maps.google.com/?q=..." 
+                oninput="checkMapsLink(this.value); checkVenueDirty();" 
+                class="w-full px-3.5 py-2 text-xs sm:text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium"
+              >
+              <p class="text-[11px] text-[var(--text-muted)] mt-0.5">Powers the "Directions" button on the customer's pickup and live tracking screen.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[var(--border)]">
+          <div id="sett-dirty-indicator" class="text-xs text-[var(--text-muted)] flex items-center gap-1.5 order-2 sm:order-1">
+            <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>All changes saved</span>
+          </div>
+          <button 
+            type="submit" 
+            id="sett-venue-btn" 
+            disabled
+            class="w-full sm:w-auto px-6 py-2.5 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed pointer-events-none order-1 sm:order-2"
+          >
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span>Save Venue Profile & Brand</span>
+          </button>
+        </div>
+      </form>
     </div>
-    <button onclick="openChangePasswordModal()" class="px-4 py-2 text-xs font-bold rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition flex items-center gap-1.5">
-      <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-      <span>Change Password</span>
-    </button>
   </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       PANEL 3: ONLINE PAYMENT GATEWAY (Razorpay)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div role="tabpanel" id="panel-payments" aria-labelledby="tab-payments" class="tab-panel space-y-6" hidden>
+    <div class="p-5 sm:p-7 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="credit-card" class="w-4 h-4"></i>
+            </div>
+            <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Payment Gateway (Direct Payouts)</h3>
+          </div>
+          <p class="text-xs text-[var(--text-secondary)] mt-0.5">Direct settlement: Customer payments for Dine-In Online Pay and Prepaid Takeaway Pickup go directly into YOUR bank account via Razorpay.</p>
+        </div>
+        <span id="sett-gateway-status" class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-600">
+          Not Configured
+        </span>
+      </div>
+
+      <!-- Security & Direct Settlement Notice -->
+      <div class="p-4 rounded-[var(--radius-md)] bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-900 space-y-1">
+        <div class="flex items-center gap-2 font-bold text-emerald-800">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+          <span>100% Direct Payouts to Your Business</span>
+        </div>
+        <p class="text-[11px] text-emerald-700 leading-relaxed">
+          Vyora does not hold or delay your revenue. When you enter your Razorpay API keys below, all customer payments (UPI, Cards, Netbanking) are settled straight into your linked business account.
+        </p>
+      </div>
+
+      <form onsubmit="savePaymentSettings(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Your Razorpay Key ID *</label>
+            <input type="text" id="sett-rzp-key-id" placeholder="rzp_live_..." class="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
+            <p class="text-[10px] text-[var(--text-muted)] mt-1">Found in Razorpay Dashboard → Settings → API Keys.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Your Razorpay Key Secret *</label>
+            <input type="password" id="sett-rzp-key-secret" placeholder="••••••••••••••••" class="w-full px-3.5 py-2.5 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
+            <p class="text-[10px] text-[var(--text-muted)] mt-1">Kept encrypted. Never exposed to customers or public endpoints.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-3 border-t border-[var(--border)]">
+          <a href="https://dashboard.razorpay.com/app/keys" target="_blank" class="text-xs text-[var(--accent)] hover:underline flex items-center gap-1">
+            <span>Get keys from Razorpay Dashboard</span>
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button type="button" id="sett-payment-disconnect-btn" onclick="disconnectPaymentGateway()" class="hidden px-4 py-2.5 rounded-[var(--radius-sm)] border border-red-300 text-red-600 hover:bg-red-50 font-bold text-xs transition cursor-pointer">
+              Disconnect Keys
+            </button>
+            <button type="submit" id="sett-payment-btn" class="w-full sm:w-auto px-6 py-2.5 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              <span>Save Payment Gateway</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       PANEL 5: SUBSCRIPTION & RESOURCE LIMITS
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" class="tab-panel space-y-6" hidden>
+    <div class="p-5 sm:p-7 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+        <div>
+          <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Subscription Plan</h3>
+          <p class="text-xs text-[var(--text-secondary)]">Your active service tier and resource allowance.</p>
+        </div>
+        <span id="sett-plan-badge-tab" class="px-3 py-1 rounded-full bg-[var(--accent-glow)] text-[var(--accent)] font-bold text-xs uppercase">
+          FREE TIER
+        </span>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]">
+          <span class="text-[var(--text-muted)] font-semibold">Tier</span>
+          <h4 id="sett-plan-tier" class="font-bold text-base text-[var(--text-primary)] mt-1">FREE</h4>
+        </div>
+        <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]">
+          <span class="text-[var(--text-muted)] font-semibold">Table Limit</span>
+          <h4 id="sett-plan-tables" class="font-bold text-base text-[var(--text-primary)] mt-1">5 Tables</h4>
+        </div>
+        <div id="sett-plan-rooms-card" class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]">
+          <span class="text-[var(--text-muted)] font-semibold">Room Limit</span>
+          <h4 id="sett-plan-rooms" class="font-bold text-base text-[var(--text-primary)] mt-1">0 Rooms</h4>
+        </div>
+        <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]">
+          <span class="text-[var(--text-muted)] font-semibold">Monthly Cost</span>
+          <h4 id="sett-plan-price" class="font-bold text-base text-[var(--accent)] mt-1">₹0.00</h4>
+        </div>
+      </div>
+
+      <!-- Current Plan Features -->
+      <div id="sett-plan-features" class="hidden">
+        <p class="text-xs font-semibold text-[var(--text-secondary)] mb-2">Included Features</p>
+        <ul id="sett-plan-features-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[var(--text-secondary)]"></ul>
+      </div>
+
+      <!-- Upgrade Button -->
+      <div class="pt-2">
+        <button onclick="openUpgradeModal()" class="w-full sm:w-auto px-6 py-3 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-sm shadow-lg transition-all duration-300 flex items-center justify-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Upgrade Plan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       PANEL 6: SECURITY & CREDENTIALS
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div role="tabpanel" id="panel-security" aria-labelledby="tab-security" class="tab-panel space-y-6" hidden>
+    <div class="p-5 sm:p-7 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <h3 class="font-serif font-bold text-base text-[var(--text-primary)]">Security & Access</h3>
+        <p class="text-xs text-[var(--text-secondary)] mt-0.5">Update your account password and administrative credentials.</p>
+      </div>
+      <button onclick="openChangePasswordModal()" class="w-full sm:w-auto px-5 py-2.5 text-xs font-bold rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition flex items-center justify-center gap-1.5">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+        <span>Change Password</span>
+      </button>
+    </div>
+  </div>
+
 </div>
 
 <!-- ═══════════════════════════════════════════════════════════════════
@@ -110,14 +633,20 @@
 <div id="upgrade-modal" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 hidden backdrop-blur-md" style="animation: fadeIn 0.25s ease">
   <div class="bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-xl)] shadow-2xl w-full max-w-4xl relative max-h-[92vh] overflow-y-auto">
     <!-- Modal Header -->
-    <div class="sticky top-0 z-10 bg-[var(--bg-surface)] border-b border-[var(--border)] px-6 py-4 flex items-center justify-between rounded-t-[var(--radius-xl)]">
+    <div class="sticky top-0 z-10 bg-[var(--bg-surface)] border-b border-[var(--border)] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-t-[var(--radius-xl)]">
       <div>
         <h3 class="font-serif font-bold text-xl text-[var(--text-primary)]">Upgrade Your Plan</h3>
-        <p class="text-xs text-[var(--text-secondary)] mt-0.5">Choose a plan that fits your business needs. Pay securely via Razorpay.</p>
+        <p class="text-xs text-[var(--text-secondary)] mt-0.5">Choose monthly or half-yearly (save 15%) billing.</p>
       </div>
-      <button onclick="closeUpgradeModal()" class="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
+      <div class="flex items-center gap-3">
+        <div class="inline-flex p-1 rounded-xl bg-[var(--bg-base)] border border-[var(--border)] text-xs font-bold">
+          <button type="button" id="upg-bill-monthly" onclick="setUpgradeBillingCycle('monthly')" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white transition">Monthly</button>
+          <button type="button" id="upg-bill-halfyearly" onclick="setUpgradeBillingCycle('half_yearly')" class="px-3 py-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition">Half-Yearly (-15%)</button>
+        </div>
+        <button onclick="closeUpgradeModal()" class="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
     </div>
 
     <!-- Plans Grid -->
@@ -148,8 +677,144 @@
   let upgradeCurrencySymbol = '₹';
   let upgradeCurrencyCode = 'INR';
   let upgradeInProgress = false;
+  let upgradeBillingCycle = 'monthly';
+
+  // ─── TAB NAVIGATION LOGIC (Mobile Optimized & Accessible) ───────────
+
+  function switchSettingsTab(tabName, updateHash = true) {
+    if (tabName === 'brand' || tabName === 'takeaway') {
+      tabName = 'profile';
+    }
+    const validTabs = ['profile', 'payments', 'plan', 'security'];
+    if (!validTabs.includes(tabName)) {
+      tabName = 'profile';
+    }
+
+    validTabs.forEach(t => {
+      const tabBtn = document.getElementById('tab-' + t);
+      const panel = document.getElementById('panel-' + t);
+      const isSelected = (t === tabName);
+
+      if (tabBtn) {
+        tabBtn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        if (isSelected) {
+          // Scroll tab into view on mobile without scrolling window
+          tabBtn.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        }
+      }
+
+      if (panel) {
+        if (isSelected) {
+          panel.removeAttribute('hidden');
+        } else {
+          panel.setAttribute('hidden', '');
+        }
+      }
+    });
+
+    if (updateHash && window.location.hash !== '#' + tabName) {
+      history.replaceState(null, '', '#' + tabName);
+    }
+
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  }
+
+  // ─── DIRTY STATE TRACKING (Button activates only on changes) ───────
+
+  let initialVenueData = {
+    restaurant_name: '',
+    owner_name: '',
+    cuisine: '',
+    phone: '',
+    address: '',
+    google_maps_link: '',
+    logo_url: '',
+    cover_image_url: ''
+  };
+
+  function snapshotInitialData() {
+    initialVenueData = {
+      restaurant_name: (document.getElementById('sett-input-rest-name')?.value || '').trim(),
+      owner_name: (document.getElementById('sett-input-owner-name')?.value || '').trim(),
+      cuisine: (document.getElementById('sett-input-cuisine')?.value || '').trim(),
+      phone: window.vyoraGetPhoneValue('sett-input-phone'),
+      upi_id: (document.getElementById('sett-input-upi-id')?.value || '').trim(),
+      address: (document.getElementById('sett-venue-address')?.value || '').trim(),
+      google_maps_link: (document.getElementById('sett-venue-maps')?.value || '').trim(),
+      logo_url: (document.getElementById('sett-logo-url')?.value || '').trim(),
+      cover_image_url: (document.getElementById('sett-cover-url')?.value || '').trim(),
+    };
+    checkVenueDirty();
+  }
+
+  function checkVenueDirty() {
+    const current = {
+      restaurant_name: (document.getElementById('sett-input-rest-name')?.value || '').trim(),
+      owner_name: (document.getElementById('sett-input-owner-name')?.value || '').trim(),
+      cuisine: (document.getElementById('sett-input-cuisine')?.value || '').trim(),
+      phone: window.vyoraGetPhoneValue('sett-input-phone'),
+      upi_id: (document.getElementById('sett-input-upi-id')?.value || '').trim(),
+      address: (document.getElementById('sett-venue-address')?.value || '').trim(),
+      google_maps_link: (document.getElementById('sett-venue-maps')?.value || '').trim(),
+      logo_url: (document.getElementById('sett-logo-url')?.value || '').trim(),
+      cover_image_url: (document.getElementById('sett-cover-url')?.value || '').trim(),
+    };
+
+    const isDirty = (
+      current.restaurant_name !== initialVenueData.restaurant_name ||
+      current.owner_name !== initialVenueData.owner_name ||
+      current.cuisine !== initialVenueData.cuisine ||
+      current.phone !== initialVenueData.phone ||
+      current.upi_id !== initialVenueData.upi_id ||
+      current.address !== initialVenueData.address ||
+      current.google_maps_link !== initialVenueData.google_maps_link ||
+      current.logo_url !== initialVenueData.logo_url ||
+      current.cover_image_url !== initialVenueData.cover_image_url
+    );
+
+    const btn = document.getElementById('sett-venue-btn');
+    const indicator = document.getElementById('sett-dirty-indicator');
+    if (!btn) return;
+
+    if (isDirty) {
+      btn.disabled = false;
+      btn.classList.remove('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+      btn.classList.add('cursor-pointer', 'shadow-sm');
+      if (indicator) {
+        indicator.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span><span class="text-amber-600 font-bold">Unsaved changes detected</span>';
+      }
+    } else {
+      btn.disabled = true;
+      btn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+      btn.classList.remove('cursor-pointer', 'shadow-sm');
+      if (indicator) {
+        indicator.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i><span>All changes saved</span>';
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+  }
+
+  // ─── INITIALIZATION ──────────────────────────────────────────────────
 
   document.addEventListener('DOMContentLoaded', async () => {
+    // Attach input & change listener to form so any edit immediately updates dirty status
+    const venueForm = document.getElementById('sett-venue-form');
+    if (venueForm) {
+      venueForm.addEventListener('input', checkVenueDirty);
+      venueForm.addEventListener('change', checkVenueDirty);
+    }
+
+    // Snapshot initial Blade values
+    snapshotInitialData();
+
+    // Check initial hash (e.g. #payments, #profile)
+    const hash = window.location.hash.replace('#', '');
+    if (hash) {
+      switchSettingsTab(hash, false);
+    }
+
     try {
       const res = await fetch('/api/auth/profile', { headers: window.getAuthHeader() });
       const data = await res.json();
@@ -160,23 +825,386 @@
     } catch(err) {
       console.error('Failed to load profile:', err);
     }
+    await loadVenueSettings();
+    snapshotInitialData();
   });
 
+  // Handle browser back/forward with hash
+  window.addEventListener('hashchange', () => {
+    const hash = window.location.hash.replace('#', '');
+    if (hash) {
+      switchSettingsTab(hash, false);
+    }
+  });
+
+  // ─── VENUE SETTINGS LOAD & POPULATE ──────────────────────────────────
+
+  function checkMapsLink(url) {
+    const testLink = document.getElementById('sett-maps-test-link');
+    if (!testLink) return;
+    if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+      testLink.href = url.trim();
+      testLink.classList.remove('hidden');
+    } else {
+      testLink.classList.add('hidden');
+    }
+  }
+
+  async function loadVenueSettings() {
+    try {
+      const res = await fetch('/api/settings/venue', { headers: window.getAuthHeader() });
+      const data = await res.json();
+      if (data.success && data.data) {
+        const v = data.data;
+
+        // Populate Venue Profile inputs
+        if (document.getElementById('sett-input-rest-name')) {
+          document.getElementById('sett-input-rest-name').value = v.restaurantName || '';
+        }
+        if (document.getElementById('sett-input-owner-name')) {
+          document.getElementById('sett-input-owner-name').value = v.ownerName || '';
+        }
+        if (document.getElementById('sett-input-cuisine')) {
+          document.getElementById('sett-input-cuisine').value = v.cuisine || '';
+        }
+        if (document.getElementById('sett-input-phone')) {
+          window.vyoraSetPhoneValue('sett-input-phone', v.phone || '');
+        }
+        if (document.getElementById('sett-input-upi-id')) {
+          document.getElementById('sett-input-upi-id').value = v.upiId || '';
+        }
+        if (document.getElementById('sett-input-email')) {
+          document.getElementById('sett-input-email').value = v.email || '';
+        }
+        if (document.getElementById('sett-input-username')) {
+          document.getElementById('sett-input-username').value = '@' + (v.username || '');
+        }
+
+        // Location inputs
+        if (document.getElementById('sett-venue-address')) {
+          document.getElementById('sett-venue-address').value = v.address || '';
+        }
+        if (document.getElementById('sett-venue-maps')) {
+          document.getElementById('sett-venue-maps').value = v.googleMapsLink || '';
+          checkMapsLink(v.googleMapsLink || '');
+        }
+
+        // Populate Brand Logo & Cover Photo
+        if (v.logoUrl) {
+          document.getElementById('sett-logo-url').value = v.logoUrl;
+          previewLogoUrl(v.logoUrl);
+        }
+        if (v.coverImageUrl) {
+          document.getElementById('sett-cover-url').value = v.coverImageUrl;
+          previewCoverUrl(v.coverImageUrl);
+        }
+
+        // Update Takeaway Status Badge & Preview Link (Controlled by SuperAdmin)
+        const statusBadge = document.getElementById('sett-takeaway-status-badge');
+        const tHeaderLink = document.getElementById('sett-takeaway-preview-link');
+        const takeawayUrl = '/takeaway/' + (v.username || currentProfile?.username || '');
+
+        if (statusBadge) {
+          if (v.takeawayEnabled && v.hasRazorpayKeys) {
+            statusBadge.className = 'px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-[10px] font-bold tracking-wider flex items-center gap-1';
+            statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span><span>Takeaway: Active (Prepaid)</span>';
+            if (tHeaderLink) {
+              tHeaderLink.href = takeawayUrl;
+              tHeaderLink.classList.remove('hidden');
+            }
+          } else if (v.takeawayEnabled) {
+            statusBadge.className = 'px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-700 border border-amber-500/30 text-[10px] font-bold tracking-wider flex items-center gap-1';
+            statusBadge.innerHTML = '<i data-lucide="alert-circle" class="w-3 h-3 text-amber-600"></i><span>Takeaway: Needs Razorpay</span>';
+            if (tHeaderLink) {
+              tHeaderLink.href = takeawayUrl;
+              tHeaderLink.classList.remove('hidden');
+            }
+          } else {
+            statusBadge.className = 'px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 border border-gray-200 text-[10px] font-medium tracking-wider flex items-center gap-1';
+            statusBadge.innerHTML = '<i data-lucide="info" class="w-3 h-3 text-gray-400"></i><span>Takeaway: Disabled by Admin</span>';
+            if (tHeaderLink) {
+              tHeaderLink.classList.add('hidden');
+            }
+          }
+        }
+
+        // Razorpay Gateway status
+        const gatewayBadge = document.getElementById('sett-gateway-status');
+        const disconnectBtn = document.getElementById('sett-payment-disconnect-btn');
+        if (v.hasRazorpayKeys) {
+          gatewayBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800';
+          gatewayBadge.textContent = 'Active & Linked';
+          document.getElementById('sett-rzp-key-id').value = v.rawKeyId || '';
+          document.getElementById('sett-rzp-key-secret').value = '';
+          document.getElementById('sett-rzp-key-secret').placeholder = '•••••••••••••••• (Configured)';
+          if (disconnectBtn) disconnectBtn.classList.remove('hidden');
+        } else {
+          gatewayBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800';
+          gatewayBadge.textContent = 'Action Required';
+          document.getElementById('sett-rzp-key-id').value = '';
+          document.getElementById('sett-rzp-key-secret').value = '';
+          document.getElementById('sett-rzp-key-secret').placeholder = '••••••••••••••••';
+          if (disconnectBtn) disconnectBtn.classList.add('hidden');
+        }
+
+        if (window.lucide) lucide.createIcons();
+      }
+    } catch(err) {
+      console.error('Failed to load venue settings:', err);
+    }
+  }
+
+  // ─── BRANDING & MEDIA HANDLERS ───────────────────────────────────────
+
+  function previewLogoUrl(url) {
+    const img = document.getElementById('sett-logo-img');
+    const fallback = document.getElementById('sett-logo-fallback');
+    const removeBtn = document.getElementById('btn-remove-logo');
+    if (url && url.trim()) {
+      img.src = url.trim();
+      img.classList.remove('hidden');
+      fallback.classList.add('hidden');
+      removeBtn.classList.remove('hidden');
+      // Also update avatar box
+      const avatarBox = document.getElementById('sett-avatar-box');
+      if (avatarBox) {
+        avatarBox.innerHTML = `<img src="${url.trim()}" alt="Logo" class="w-full h-full object-cover">`;
+      }
+    } else {
+      img.src = '';
+      img.classList.add('hidden');
+      fallback.classList.remove('hidden');
+      removeBtn.classList.add('hidden');
+    }
+  }
+
+  function previewCoverUrl(url) {
+    const img = document.getElementById('sett-cover-img');
+    const fallback = document.getElementById('sett-cover-fallback');
+    const removeBtn = document.getElementById('btn-remove-cover');
+    if (url && url.trim()) {
+      img.src = url.trim();
+      img.classList.remove('hidden');
+      fallback.classList.add('hidden');
+      removeBtn.classList.remove('hidden');
+    } else {
+      img.src = '';
+      img.classList.add('hidden');
+      fallback.classList.remove('hidden');
+      removeBtn.classList.add('hidden');
+    }
+  }
+
+  function removeLogo() {
+    document.getElementById('sett-logo-url').value = '';
+    previewLogoUrl('');
+    checkVenueDirty();
+  }
+
+  function removeCover() {
+    document.getElementById('sett-cover-url').value = '';
+    previewCoverUrl('');
+    checkVenueDirty();
+  }
+
+  async function handleFileUpload(event, type) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const spinner = document.getElementById(type === 'logo' ? 'sett-logo-spinner' : 'sett-cover-spinner');
+    if (spinner) spinner.classList.remove('hidden');
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const headers = window.getAuthHeader();
+      delete headers['Content-Type']; // Let browser set multipart boundary
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: headers,
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (data.success && data.url) {
+        if (type === 'logo') {
+          document.getElementById('sett-logo-url').value = data.url;
+          previewLogoUrl(data.url);
+        } else {
+          document.getElementById('sett-cover-url').value = data.url;
+          previewCoverUrl(data.url);
+        }
+        checkVenueDirty();
+        window.showToast?.(`${type === 'logo' ? 'Logo' : 'Cover photo'} uploaded! Click Save to apply.`, 'success');
+      } else {
+        alert(data.error?.message || 'Upload failed');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Upload failed due to network error');
+    } finally {
+      if (spinner) spinner.classList.add('hidden');
+      event.target.value = '';
+    }
+  }
+
+  // ─── UNIFIED VENUE PROFILE & BRAND SAVER ──────────────────────────────
+
+  async function saveVenueProfile(e) {
+    e.preventDefault();
+    const btn = document.getElementById('sett-venue-btn');
+    btn.disabled = true;
+    btn.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none');
+    btn.innerHTML = '<svg class="w-4 h-4 animate-spin inline mr-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg> Saving...';
+
+    const payload = {
+      logo_url: document.getElementById('sett-logo-url').value.trim() || null,
+      cover_image_url: document.getElementById('sett-cover-url').value.trim() || null,
+      restaurant_name: document.getElementById('sett-input-rest-name').value.trim(),
+      owner_name: document.getElementById('sett-input-owner-name').value.trim(),
+      cuisine: document.getElementById('sett-input-cuisine').value.trim(),
+      phone: window.vyoraGetPhoneValue('sett-input-phone'),
+      upi_id: document.getElementById('sett-input-upi-id')?.value.trim() || null,
+      address: document.getElementById('sett-venue-address').value.trim(),
+      google_maps_link: document.getElementById('sett-venue-maps').value.trim(),
+    };
+
+    try {
+      const res = await fetch('/api/settings/venue', {
+        method: 'PUT',
+        headers: window.getAuthHeader(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.showToast?.('Venue profile & brand saved successfully!', 'success');
+        document.getElementById('sett-rest-name-header').textContent = payload.restaurant_name;
+        document.getElementById('sett-cuisine-header').textContent = payload.cuisine || 'General Restaurant';
+        await loadVenueSettings();
+        snapshotInitialData();
+      } else {
+        alert(data.error?.message || 'Failed to save venue profile');
+      }
+    } catch(err) {
+      alert('Network error saving venue profile');
+    } finally {
+      btn.innerHTML = '<i data-lucide="save" class="w-3.5 h-3.5"></i><span>Save Venue Profile & Brand</span>';
+      checkVenueDirty();
+      if (window.lucide) lucide.createIcons();
+    }
+  }
+
+  async function disconnectPaymentGateway() {
+    if (!confirm('Disconnect your Razorpay keys? Customers will only see Cash / Pay at Counter until you link keys again.')) return;
+    try {
+      const res = await fetch('/api/settings/venue', {
+        method: 'PUT',
+        headers: window.getAuthHeader(),
+        body: JSON.stringify({ razorpay_key_id: '' }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.showToast?.('Razorpay keys disconnected.', 'info');
+        await loadVenueSettings();
+      } else {
+        alert(data.error?.message || 'Failed to disconnect keys');
+      }
+    } catch (err) {
+      alert('Network error disconnecting keys');
+    }
+  }
+
+  async function savePaymentSettings(e) {
+    e.preventDefault();
+    const btn = document.getElementById('sett-payment-btn');
+    btn.disabled = true;
+
+    const keyId = document.getElementById('sett-rzp-key-id').value.trim();
+    const keySecret = document.getElementById('sett-rzp-key-secret').value.trim();
+
+    if (!keyId) {
+      alert('Please enter your Razorpay Key ID');
+      btn.disabled = false;
+      return;
+    }
+
+    const payload = {
+      razorpay_key_id: keyId,
+    };
+    if (keySecret) {
+      payload.razorpay_key_secret = keySecret;
+    }
+
+    try {
+      const res = await fetch('/api/settings/venue', {
+        method: 'PUT',
+        headers: window.getAuthHeader(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.showToast?.('Payment gateway credentials saved!', 'success');
+        await loadVenueSettings();
+      } else {
+        alert(data.error?.message || 'Failed to save payment keys');
+      }
+    } catch(err) {
+      alert('Network error saving payment credentials');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   function populateProfile(u) {
-    document.getElementById('sett-rest-name').textContent = u.restaurantName || '-';
-    document.getElementById('sett-owner-name').textContent = u.ownerName || '-';
-    document.getElementById('sett-email').textContent = u.email || '-';
-    document.getElementById('sett-phone').textContent = u.phone || 'Not set';
-    document.getElementById('sett-cuisine').textContent = u.cuisine || 'General Restaurant';
-    document.getElementById('sett-username').textContent = '@' + u.username;
-    document.getElementById('sett-avatar').textContent = (u.restaurantName || 'Q').charAt(0).toUpperCase();
+    // Header summary
+    document.getElementById('sett-rest-name-header').textContent = u.restaurantName || 'Venue';
+    document.getElementById('sett-username-header').textContent = '@' + u.username;
+    document.getElementById('sett-cuisine-header').textContent = u.cuisine || 'General Restaurant';
+
+    // Editable Inputs
+    if (document.getElementById('sett-input-rest-name') && !document.getElementById('sett-input-rest-name').value) {
+      document.getElementById('sett-input-rest-name').value = u.restaurantName || '';
+    }
+    if (document.getElementById('sett-input-owner-name') && !document.getElementById('sett-input-owner-name').value) {
+      document.getElementById('sett-input-owner-name').value = u.ownerName || '';
+    }
+    if (document.getElementById('sett-input-cuisine') && !document.getElementById('sett-input-cuisine').value) {
+      document.getElementById('sett-input-cuisine').value = u.cuisine || '';
+    }
+    if (document.getElementById('sett-input-phone') && !document.getElementById('sett-input-phone').value) {
+      window.vyoraSetPhoneValue('sett-input-phone', u.phone || '');
+    }
+    if (document.getElementById('sett-input-email')) {
+      document.getElementById('sett-input-email').value = u.email || '';
+    }
+    if (document.getElementById('sett-input-username')) {
+      document.getElementById('sett-input-username').value = '@' + u.username;
+    }
+
+    if (u.logoUrl) {
+      document.getElementById('sett-avatar-box').innerHTML = `<img src="${u.logoUrl}" alt="Logo" class="w-full h-full object-cover">`;
+    } else {
+      document.getElementById('sett-avatar').textContent = (u.restaurantName || 'Q').charAt(0).toUpperCase();
+    }
 
     if (u.plan) {
       document.getElementById('sett-plan-badge').textContent = u.plan.tier + ' PLAN';
+      document.getElementById('sett-plan-badge-tab').textContent = u.plan.tier + ' PLAN';
       document.getElementById('sett-plan-tier').textContent = u.plan.tier;
       document.getElementById('sett-plan-tables').textContent = (u.plan.max_tables > 0 ? u.plan.max_tables : '∞') + ' Tables';
       document.getElementById('sett-plan-rooms').textContent = (u.plan.max_rooms > 0 ? u.plan.max_rooms : '0') + ' Rooms';
       document.getElementById('sett-plan-price').textContent = '₹' + parseFloat(u.plan.price).toFixed(2);
+
+      const roomsCard = document.getElementById('sett-plan-rooms-card');
+      if (roomsCard) {
+        if (u.businessType === 'RESTAURANT') {
+          roomsCard.style.display = 'none';
+        } else {
+          roomsCard.style.display = 'block';
+        }
+      }
 
       // Show features
       if (Array.isArray(u.plan.features) && u.plan.features.length > 0) {
@@ -187,7 +1215,7 @@
             <span>${f}</span>
           </li>`
         ).join('');
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
       }
 
       // If not on FREE tier, change button text
@@ -195,13 +1223,13 @@
         const btn = document.querySelector('[onclick="openUpgradeModal()"]');
         if (btn) {
           btn.innerHTML = '<i data-lucide="repeat" class="w-4 h-4"></i><span>Change Plan</span>';
-          lucide.createIcons();
+          if (window.lucide) lucide.createIcons();
         }
       }
     }
   }
 
-  // ─── UPGRADE MODAL ──────────────────────────────────────────
+  // ─── UPGRADE MODAL ──────────────────────────────────────────────────
 
   async function openUpgradeModal() {
     document.getElementById('upgrade-modal').classList.remove('hidden');
@@ -211,7 +1239,7 @@
   }
 
   function closeUpgradeModal() {
-    if (upgradeInProgress) return; // Don't close during payment
+    if (upgradeInProgress) return;
     document.getElementById('upgrade-modal').classList.add('hidden');
     document.body.style.overflow = '';
   }
@@ -244,6 +1272,21 @@
     }
   }
 
+  function setUpgradeBillingCycle(cycle) {
+    upgradeBillingCycle = cycle;
+    const mBtn = document.getElementById('upg-bill-monthly');
+    const hyBtn = document.getElementById('upg-bill-halfyearly');
+    if (mBtn && hyBtn) {
+      mBtn.className = cycle === 'monthly'
+        ? 'px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white transition'
+        : 'px-3 py-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition';
+      hyBtn.className = cycle === 'half_yearly'
+        ? 'px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white transition'
+        : 'px-3 py-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition';
+    }
+    renderUpgradePlans();
+  }
+
   function renderUpgradePlans() {
     const container = document.getElementById('upgrade-plans-container');
 
@@ -252,7 +1295,6 @@
       return;
     }
 
-    // Sort: current plan first, then by price ascending
     const sorted = [...availablePlans].sort((a, b) => {
       if (a.is_current) return -1;
       if (b.is_current) return 1;
@@ -261,31 +1303,17 @@
 
     container.innerHTML = sorted.map(plan => {
       const isCurrent = plan.is_current;
-      const isFree = plan.price <= 0;
-      const isUpgrade = !isCurrent && plan.price > (currentProfile?.plan?.price || 0);
+      const formatPlanNum = (val) => {
+        const rounded = Math.round((Number(val ?? 0) + Number.EPSILON) * 100) / 100;
+        if (!Number.isFinite(rounded)) return '0';
+        return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+      };
+      const basePrice = parseFloat(plan.price || 0);
+      const isFree = basePrice <= 0;
+      const effectiveMonthly = upgradeBillingCycle === 'half_yearly' ? (basePrice * 0.85) : basePrice;
+      const formattedDisplay = formatPlanNum(effectiveMonthly);
+      const isUpgrade = !isCurrent && basePrice > (currentProfile?.plan?.price || 0);
 
-      // Determine tier accent color
-      let tierColor = 'text-[var(--accent)]';
-      let tierBg = 'bg-[var(--accent-glow)]';
-      let borderClass = 'border-[var(--border)]';
-      let ringClass = '';
-
-      if (plan.tier === 'PRO') {
-        tierColor = 'text-blue-600';
-        tierBg = 'bg-blue-50';
-      } else if (plan.tier === 'PREMIUM' || plan.tier === 'ENTERPRISE') {
-        tierColor = 'text-amber-600';
-        tierBg = 'bg-amber-50';
-      }
-
-      if (isCurrent) {
-        borderClass = 'border-[var(--accent)]';
-        ringClass = 'ring-2 ring-[var(--accent)]/20';
-      } else if (isUpgrade) {
-        borderClass = 'border-transparent';
-      }
-
-      // Button text and style
       let buttonHtml = '';
       if (isCurrent) {
         buttonHtml = `<button disabled class="w-full py-3 px-4 rounded-[var(--radius-md)] bg-[var(--bg-base)] text-[var(--text-muted)] font-bold text-xs cursor-not-allowed flex items-center justify-center gap-2">
@@ -300,7 +1328,7 @@
       } else {
         buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-xs shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">
           <i data-lucide="zap" class="w-4 h-4"></i>
-          ${isUpgrade ? 'Upgrade Now' : 'Switch Plan'} — ${upgradeCurrencySymbol}${parseFloat(plan.price).toFixed(0)}/mo
+          ${isUpgrade ? 'Upgrade Now' : 'Switch Plan'} — ${upgradeCurrencySymbol}${formattedDisplay}/mo
         </button>`;
       }
 
@@ -311,247 +1339,174 @@
               <span>${f}</span>
             </li>`).join('')}
           </ul>`
-        : '<div class="flex-1"></div>';
+        : '';
 
       return `
-        <div class="relative flex flex-col p-5 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border ${borderClass} ${ringClass} transition-all duration-200 hover:shadow-md">
-          ${isCurrent ? '<div class="absolute -top-2.5 left-4 px-2.5 py-0.5 rounded-full bg-[var(--accent)] text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">Current</div>' : ''}
-          ${isUpgrade && !isCurrent ? '<div class="absolute -top-2.5 right-4 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">Recommended</div>' : ''}
-
-          <div class="flex items-center justify-between mb-3">
-            <span class="px-2.5 py-1 rounded-full ${tierBg} ${tierColor} font-bold text-[11px] uppercase tracking-wider">${plan.tier}</span>
-            <span class="text-[10px] font-semibold text-[var(--text-muted)] uppercase">${plan.business_type}</span>
+        <div class="p-6 rounded-[var(--radius-xl)] bg-[var(--bg-base)] border border-[var(--border)] flex flex-col justify-between relative ${isCurrent ? 'ring-2 ring-[var(--accent)]/30' : ''}">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">${plan.tier}</span>
+              ${isCurrent ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--accent)]/10 text-[var(--accent)]">Active</span>' : ''}
+            </div>
+            <div class="flex items-baseline gap-1 mb-1">
+              <span class="text-3xl font-black font-serif text-[var(--text-primary)]">${upgradeCurrencySymbol}${formattedDisplay}</span>
+              <span class="text-xs text-[var(--text-muted)]">/month</span>
+            </div>
+            <p class="text-[11px] text-[var(--text-muted)] mb-3">
+              ${isFree ? 'Free forever' : (upgradeBillingCycle === 'half_yearly' ? `Billed ${upgradeCurrencySymbol}${formatPlanNum(effectiveMonthly * 6)} every 6 months` : 'Billed monthly')}
+            </p>
+            <div class="space-y-1.5 py-3 border-y border-[var(--border)] text-xs text-[var(--text-secondary)]">
+              <div class="flex items-center justify-between">
+                <span>Tables Allowance</span>
+                <span class="font-bold text-[var(--text-primary)]">${plan.max_tables > 0 ? plan.max_tables : 'Unlimited'}</span>
+              </div>
+              ${(plan.business_type !== 'RESTAURANT' || plan.max_rooms > 0) ? `
+              <div class="flex items-center justify-between">
+                <span>Rooms Allowance</span>
+                <span class="font-bold text-[var(--text-primary)]">${plan.max_rooms > 0 ? plan.max_rooms : 'Unlimited'}</span>
+              </div>` : ''}
+            </div>
+            ${featuresHtml}
           </div>
-
-          <div class="flex items-baseline gap-1 mb-1">
-            <span class="font-serif text-3xl font-bold text-[var(--text-primary)]">${upgradeCurrencySymbol}${parseFloat(plan.price).toFixed(0)}</span>
-            <span class="text-xs text-[var(--text-muted)]">/month</span>
-          </div>
-
-          <div class="flex items-center gap-4 text-xs text-[var(--text-secondary)] mt-2 pb-3 border-b border-[var(--border)]">
-            <span class="flex items-center gap-1">
-              <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
-              ${plan.max_tables > 0 ? plan.max_tables + ' Tables' : '∞ Tables'}
-            </span>
-            <span class="flex items-center gap-1">
-              <i data-lucide="bed-double" class="w-3.5 h-3.5 text-purple-500"></i>
-              ${plan.max_rooms > 0 ? plan.max_rooms + ' Rooms' : '0 Rooms'}
-            </span>
-          </div>
-
-          ${featuresHtml}
-
-          <div class="mt-4 pt-3 border-t border-[var(--border)]">
+          <div class="mt-6 pt-2">
             ${buttonHtml}
           </div>
         </div>
       `;
     }).join('');
 
-    lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
   }
 
-  // ─── RAZORPAY PAYMENT FLOW ─────────────────────────────────
-
   async function initiateUpgrade(planId) {
-    if (upgradeInProgress) return;
+    const targetPlan = availablePlans.find(p => p.id === planId);
+    if (!targetPlan) return;
 
-    // Disable button
-    const btn = document.querySelector(`.upgrade-btn[data-plan-id="${planId}"]`);
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = `<svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m-7.07-3.93l2.83-2.83m8.49-8.49l2.83-2.83M2 12h4m12 0h4m-3.93 7.07l-2.83-2.83M7.76 7.76L4.93 4.93"/></svg> Processing...`;
+    if (targetPlan.price <= 0) {
+      if (!confirm('Are you sure you want to switch to the Free plan? Resource allowances will be adjusted.')) return;
     }
 
-    showUpgradeStatus('info', 'Creating payment order...');
+    upgradeInProgress = true;
+    showUpgradeStatus('Processing plan update...', 'info');
 
     try {
       const res = await fetch('/api/plans/create-order', {
         method: 'POST',
         headers: window.getAuthHeader(),
-        body: JSON.stringify({ plan_id: planId }),
+        body: JSON.stringify({ plan_id: planId, billing_cycle: upgradeBillingCycle }),
       });
       const data = await res.json();
 
-      if (!data.success) {
-        showUpgradeStatus('error', data.error?.message || 'Failed to create order');
-        resetUpgradeButton(btn);
-        return;
-      }
-
-      // If free upgrade or manual mode — no payment needed
-      if (data.data.free_upgrade) {
-        showUpgradeStatus('success', data.data.message);
+      if (!res.ok || !data.success || !data.data) {
+        showUpgradeStatus(data.error?.message || 'Failed to initialize upgrade', 'error');
         upgradeInProgress = false;
-
-        // Refresh profile data
-        await refreshProfile();
-
-        // Auto-close modal after a delay
-        setTimeout(() => {
-          closeUpgradeModal();
-        }, 2000);
         return;
       }
 
-      // Open Razorpay Checkout
-      upgradeInProgress = true;
-      showUpgradeStatus('info', 'Opening Razorpay payment window...');
+      const orderData = data.data;
+
+      if (orderData.free_upgrade) {
+        showUpgradeStatus(orderData.message || 'Plan updated successfully!', 'success');
+        setTimeout(() => {
+          upgradeInProgress = false;
+          closeUpgradeModal();
+          location.reload();
+        }, 1100);
+        return;
+      }
 
       const options = {
-        key: data.data.razorpay_key_id,
-        amount: data.data.amount,
-        currency: data.data.currency,
-        name: 'Vyora',
-        description: `${data.data.plan.tier} Plan — ${upgradeCurrencySymbol}${parseFloat(data.data.plan.price).toFixed(2)}/mo`,
-        order_id: data.data.razorpay_order_id,
+        key: orderData.razorpay_key_id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: orderData.platform_name || 'Vyora Platform',
+        description: `Upgrade to ${targetPlan.tier} (${upgradeBillingCycle === 'half_yearly' ? 'Half-Yearly' : 'Monthly'})`,
+        order_id: orderData.razorpay_order_id,
         prefill: {
-          name: data.data.owner_name || '',
-          email: data.data.owner_email || '',
-          contact: data.data.owner_phone || '',
-        },
-        notes: {
-          venue: data.data.venue_name || '',
-          plan: data.data.plan.tier,
+          name: orderData.owner_name || currentProfile?.ownerName || '',
+          email: orderData.owner_email || currentProfile?.email || '',
+          contact: orderData.owner_phone || currentProfile?.phone || '',
         },
         theme: {
           color: '#034d37',
         },
+        handler: async function(response) {
+          await verifyUpgradePayment(planId, response);
+        },
         modal: {
           ondismiss: function() {
             upgradeInProgress = false;
-            showUpgradeStatus('warning', 'Payment was cancelled. No changes were made to your plan.');
-            resetUpgradeButton(btn);
-          },
-          confirm_close: true,
-          escape: false,
-        },
-        handler: async function(response) {
-          // Payment successful — verify on backend
-          showUpgradeStatus('info', 'Verifying payment...');
-
-          try {
-            const verifyRes = await fetch('/api/plans/verify-payment', {
-              method: 'POST',
-              headers: window.getAuthHeader(),
-              body: JSON.stringify({
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                plan_id: planId,
-              }),
-            });
-            const verifyData = await verifyRes.json();
-
-            if (verifyData.success) {
-              upgradeInProgress = false;
-              showUpgradeStatus('success',
-                `🎉 ${verifyData.data.message} (Payment ID: ${verifyData.data.payment_id})`
-              );
-
-              // Refresh profile data
-              await refreshProfile();
-
-              // Refresh the plans grid to show new current plan
-              await loadAvailablePlans();
-            } else {
-              upgradeInProgress = false;
-              showUpgradeStatus('error', verifyData.error?.message || 'Payment verification failed. Please contact support.');
-              resetUpgradeButton(btn);
-            }
-          } catch(verifyErr) {
-            upgradeInProgress = false;
-            showUpgradeStatus('error', 'Network error during verification. If you were charged, please contact support with your payment ID.');
-            resetUpgradeButton(btn);
+            hideUpgradeStatus();
           }
-        },
+        }
       };
 
       const rzp = new Razorpay(options);
-
-      rzp.on('payment.failed', function(response) {
+      rzp.on('payment.failed', function(resp) {
+        showUpgradeStatus(`Payment failed: ${resp.error.description}`, 'error');
         upgradeInProgress = false;
-        const reason = response.error?.description || response.error?.reason || 'Payment failed';
-        showUpgradeStatus('error', `Payment failed: ${reason}`);
-        resetUpgradeButton(btn);
       });
-
       rzp.open();
 
     } catch(err) {
-      console.error('Upgrade error:', err);
-      showUpgradeStatus('error', 'Network error. Please check your connection and try again.');
-      resetUpgradeButton(btn);
+      console.error(err);
+      showUpgradeStatus('Failed to connect to payment gateway', 'error');
+      upgradeInProgress = false;
     }
   }
 
-  function resetUpgradeButton(btn) {
-    if (btn) {
-      btn.disabled = false;
-      // Re-render plans to restore button text
-      renderUpgradePlans();
-    }
-  }
-
-  async function refreshProfile() {
+  async function verifyUpgradePayment(planId, rzpResponse) {
+    showUpgradeStatus('Verifying payment confirmation...', 'info');
     try {
-      const res = await fetch('/api/auth/profile', { headers: window.getAuthHeader() });
+      const res = await fetch('/api/plans/verify-payment', {
+        method: 'POST',
+        headers: window.getAuthHeader(),
+        body: JSON.stringify({
+          plan_id: planId,
+          razorpay_payment_id: rzpResponse.razorpay_payment_id,
+          razorpay_order_id: rzpResponse.razorpay_order_id,
+          razorpay_signature: rzpResponse.razorpay_signature,
+        }),
+      });
       const data = await res.json();
-      if (data.success && data.data) {
-        currentProfile = data.data;
-        localStorage.setItem('owner', JSON.stringify(data.data));
-        populateProfile(data.data);
+      if (data.success) {
+        showUpgradeStatus('Payment confirmed! Plan upgraded successfully.', 'success');
+        setTimeout(() => {
+          closeUpgradeModal();
+          location.reload();
+        }, 1500);
+      } else {
+        showUpgradeStatus(data.error?.message || 'Payment verification failed', 'error');
       }
     } catch(err) {
-      console.error('Failed to refresh profile:', err);
+      showUpgradeStatus('Network error verifying payment', 'error');
+    } finally {
+      upgradeInProgress = false;
     }
   }
 
-  // ─── STATUS BAR HELPERS ────────────────────────────────────
-
-  function showUpgradeStatus(type, message) {
+  function showUpgradeStatus(msg, type) {
     const bar = document.getElementById('upgrade-status-bar');
     const content = document.getElementById('upgrade-status-content');
+    if (!bar || !content) return;
     bar.classList.remove('hidden');
 
-    const styles = {
-      info: 'bg-blue-50 border-blue-200 text-blue-800',
-      success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
-      error: 'bg-red-50 border-red-200 text-red-800',
-      warning: 'bg-amber-50 border-amber-200 text-amber-800',
-    };
-
-    const icons = {
-      info: `<svg class="w-5 h-5 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m-7.07-3.93l2.83-2.83m8.49-8.49l2.83-2.83M2 12h4m12 0h4m-3.93 7.07l-2.83-2.83M7.76 7.76L4.93 4.93"/></svg>`,
-      success: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-      error: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>`,
-      warning: `<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-    };
-
-    content.className = `p-4 rounded-[var(--radius-md)] border flex items-center gap-3 text-sm font-medium ${styles[type] || styles.info}`;
-    content.innerHTML = `${icons[type] || icons.info}<span>${message}</span>`;
-
-    // Scroll status bar into view
-    bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (type === 'error') {
+      content.className = 'p-4 rounded-[var(--radius-md)] border border-red-500/20 bg-red-500/10 text-red-700 text-xs flex items-center gap-2';
+      content.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 text-red-500 shrink-0"></i><span>${msg}</span>`;
+    } else if (type === 'success') {
+      content.className = 'p-4 rounded-[var(--radius-md)] border border-emerald-500/20 bg-emerald-500/10 text-emerald-700 text-xs flex items-center gap-2';
+      content.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-500 shrink-0"></i><span>${msg}</span>`;
+    } else {
+      content.className = 'p-4 rounded-[var(--radius-md)] border border-blue-500/20 bg-blue-500/10 text-blue-700 text-xs flex items-center gap-2';
+      content.innerHTML = `<i data-lucide="loader" class="w-4 h-4 text-blue-500 shrink-0 animate-spin"></i><span>${msg}</span>`;
+    }
+    if (window.lucide) lucide.createIcons();
   }
 
   function hideUpgradeStatus() {
-    document.getElementById('upgrade-status-bar').classList.add('hidden');
+    const bar = document.getElementById('upgrade-status-bar');
+    if (bar) bar.classList.add('hidden');
   }
-
-  // Close modal on backdrop click (only if not during payment)
-  document.addEventListener('click', (e) => {
-    const modal = document.getElementById('upgrade-modal');
-    if (e.target === modal && !upgradeInProgress) {
-      closeUpgradeModal();
-    }
-  });
-
-  // Close modal on Escape key (only if not during payment)
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !upgradeInProgress) {
-      closeUpgradeModal();
-    }
-  });
 </script>
 @endsection

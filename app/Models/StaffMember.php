@@ -24,9 +24,23 @@ class StaffMember extends Model
         'is_active',
     ];
 
+    protected $hidden = [
+        'password_hash',
+        'pin',
+    ];
+
+    protected $appends = [
+        'has_pin',
+    ];
+
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    public function getHasPinAttribute(): bool
+    {
+        return !empty($this->pin);
+    }
 
     protected static function boot()
     {

@@ -26,7 +26,7 @@ class PublicMenuController extends Controller
             ], 400);
         }
 
-        $owner = Owner::where('id', $ownerId)->orWhere('username', $ownerId)->first(['id', 'restaurant_name']);
+        $owner = Owner::where('id', $ownerId)->orWhere('username', $ownerId)->first(['id', 'restaurant_name', 'logo_url', 'cuisine', 'razorpay_key_id', 'razorpay_key_secret']);
         if (!$owner) {
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Restaurant not found']], 404);
         }
@@ -46,7 +46,7 @@ class PublicMenuController extends Controller
 
         // 1. If a session token is present, check whether this client's previous dining session was settled
         if ($sessionToken) {
-            if (SecurityService::verifySessionToken($sessionToken, $table->updated_at)) {
+            if (SecurityService::verifySessionToken($sessionToken, $table->updated_at, $table->session_version, $table->id)) {
                 $isValid = true;
             } else {
                 $isExpiredToken = true;
@@ -74,7 +74,7 @@ class PublicMenuController extends Controller
             ], 403);
         }
 
-        $nextSessionToken = SecurityService::generateSessionToken($table->id, $table->updated_at);
+        $nextSessionToken = SecurityService::generateSessionToken($table->id, $table->updated_at, $table->session_version);
 
         $categories = MenuCategory::where('owner_id', $ownerId)
             ->orderBy('sort_order', 'asc')
@@ -127,6 +127,9 @@ class PublicMenuController extends Controller
                 'restaurant' => [
                     'id' => $owner->id,
                     'restaurantName' => $owner->restaurant_name,
+                    'logoUrl' => $owner->logo_url,
+                    'cuisine' => $owner->cuisine,
+                    'hasPaymentKeys' => !empty($owner->razorpay_key_id) && !empty($owner->razorpay_key_secret),
                 ],
                 'items' => $formatted,
                 'categories' => $categorized,
@@ -138,9 +141,18 @@ class PublicMenuController extends Controller
 
     public function featured(Request $request)
     {
-        $restaurants = Owner::where('role', 'RESTAURANT_OWNER')
+        $restaurants = Owner::where('role', '!=', 'SUPER_ADMIN')
             ->where('show_on_landing', true)
-            ->get(['id', 'restaurant_name as restaurantName', 'cuisine']);
+            ->orderBy('created_at', 'asc')
+            ->get([
+                'id',
+                'username',
+                'restaurant_name as restaurantName',
+                'business_type as businessType',
+                'cuisine',
+                'logo_url as logoUrl',
+                'takeaway_enabled as takeawayEnabled',
+            ]);
 
         return response()->json(['success' => true, 'data' => $restaurants]);
     }

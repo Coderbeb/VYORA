@@ -67,6 +67,14 @@
   let partnerData = null;
 
   document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const ownerStr = localStorage.getItem('owner');
+      const owner = ownerStr ? JSON.parse(ownerStr) : null;
+      if (owner && owner.businessType === 'RESTAURANT') {
+        window.location.href = '/dashboard';
+        return;
+      }
+    } catch(e) {}
     loadPartnerSettings();
   });
 
@@ -83,10 +91,21 @@
     }
   }
 
+  function canManagePartners() {
+    try {
+      const u = JSON.parse(localStorage.getItem('owner') || '{}');
+      return !u.isStaff || (u.role || '').toUpperCase() === 'MANAGER';
+    } catch (e) {
+      return true;
+    }
+  }
+
   function renderPartnerView(d) {
     const countBadge = document.getElementById('active-partners-count');
     const linkedList = document.getElementById('linked-partners-list');
+    const canManage = canManagePartners();
 
+    const esc = window.escapeHtml;
     const linked = d.linkedPartners || [];
     countBadge.textContent = `${linked.length} Partner${linked.length === 1 ? '' : 's'} Linked`;
 
@@ -101,18 +120,20 @@
               <i data-lucide="utensils" class="w-4 h-4"></i>
             </div>
             <div>
-              <h4 class="font-bold text-sm text-[var(--text-primary)]">${p.name}</h4>
+              <h4 class="font-bold text-sm text-[var(--text-primary)]">${esc(p.name)}</h4>
               <p class="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
-                <span>${p.cuisine || 'Restaurant'}</span>
+                <span>${esc(p.cuisine || 'Restaurant')}</span>
                 <span>•</span>
                 <i data-lucide="phone" class="w-3 h-3 text-[var(--text-muted)]"></i>
-                <span>${p.phone || 'No phone'}</span>
+                <span>${esc(p.phone || 'No phone')}</span>
               </p>
             </div>
           </div>
-          <button onclick="togglePartnerLink('${p.id}', false)" class="px-3 py-1.5 rounded-[var(--radius-sm)] border border-red-500/20 text-red-500 hover:bg-red-500/10 text-xs font-semibold">
-            Unlink
-          </button>
+          ${canManage ? `
+            <button onclick="togglePartnerLink('${esc(p.id)}', false)" class="px-3 py-1.5 rounded-[var(--radius-sm)] border border-red-500/20 text-red-500 hover:bg-red-500/10 text-xs font-semibold cursor-pointer">
+              Unlink
+            </button>
+          ` : `<span class="px-2.5 py-1 rounded bg-purple-500/10 text-purple-600 text-[11px] font-bold">Active</span>`}
         `;
         linkedList.appendChild(item);
       });
@@ -140,28 +161,31 @@
       card.innerHTML = `
         <div>
           <div class="flex items-center gap-2">
-            <h4 class="font-bold text-sm text-[var(--text-primary)]">${r.name}</h4>
+            <h4 class="font-bold text-sm text-[var(--text-primary)]">${esc(r.name)}</h4>
             ${r.isLinked ? '<span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-600 font-bold text-[10px]">Active Partner</span>' : ''}
           </div>
           <p class="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
-            <span>${r.cuisine || 'General Dining'}</span>
+            <span>${esc(r.cuisine || 'General Dining')}</span>
             <span>•</span>
-            <span>${r.itemCount || 0} menu dishes</span>
+            <span>${Number(r.itemCount || 0)} menu dishes</span>
             <span>•</span>
             <i data-lucide="user" class="w-3 h-3 text-[var(--text-muted)]"></i>
-            <span>${r.ownerName}</span>
+            <span>${esc(r.ownerName)}</span>
           </p>
         </div>
         <div>
-          ${r.isLinked ? `
-            <button onclick="togglePartnerLink('${r.id}', false)" class="px-3.5 py-2 rounded-[var(--radius-sm)] border border-red-500/20 text-red-500 hover:bg-red-500/10 text-xs font-semibold transition">
-              Unlink Partner
-            </button>
-          ` : `
-            <button onclick="togglePartnerLink('${r.id}', true)" class="px-4 py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition">
-              + Link Partner
-            </button>
-          `}
+          ${!canManage
+            ? `<span class="px-2.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-muted)]">${r.isLinked ? 'Linked (View Only)' : 'Manager Required'}</span>`
+            : (r.isLinked ? `
+              <button onclick="togglePartnerLink('${esc(r.id)}', false)" class="px-3.5 py-2 rounded-[var(--radius-sm)] border border-red-500/20 text-red-500 hover:bg-red-500/10 text-xs font-semibold transition cursor-pointer">
+                Unlink Partner
+              </button>
+            ` : `
+              <button onclick="togglePartnerLink('${esc(r.id)}', true)" class="px-4 py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition cursor-pointer">
+                + Link Partner
+              </button>
+            `)
+          }
         </div>
       `;
       restList.appendChild(card);

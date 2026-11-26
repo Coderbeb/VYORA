@@ -58,6 +58,14 @@
   let currentFilter = 'active';
 
   document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const ownerStr = localStorage.getItem('owner');
+      const owner = ownerStr ? JSON.parse(ownerStr) : null;
+      if (owner && owner.businessType === 'RESTAURANT') {
+        window.location.href = '/dashboard';
+        return;
+      }
+    } catch(e) {}
     loadBookings();
   });
 
@@ -116,6 +124,7 @@
       return;
     }
 
+    const esc = window.escapeHtml;
     tbody.innerHTML = '';
     filtered.forEach(b => {
       const tr = document.createElement('tr');
@@ -126,27 +135,27 @@
 
       tr.innerHTML = `
         <td class="p-3">
-          <p class="font-bold text-[var(--text-primary)]">${b.guest ? b.guest.full_name : 'Unnamed Guest'}</p>
+          <p class="font-bold text-[var(--text-primary)]">${esc(b.guest ? b.guest.full_name : 'Unnamed Guest')}</p>
           <p class="text-[10px] text-[var(--text-muted)] flex items-center gap-1 mt-0.5">
             <i data-lucide="phone" class="w-3 h-3 text-[var(--text-muted)]"></i>
-            <span>${b.guest?.phone || 'No phone'}</span>
+            <span>${esc(b.guest?.phone || 'No phone')}</span>
             <span>•</span>
-            <span>${b.guest?.id_type || 'ID'}: ${b.guest?.id_number || '-'}</span>
+            <span>${esc(b.guest?.id_type || 'ID')}: ${esc(b.guest?.id_number || '-')}</span>
           </p>
         </td>
         <td class="p-3">
-          <span class="font-serif font-bold text-[var(--text-primary)]">Room ${b.room ? b.room.room_number : '-'}</span>
-          <p class="text-[10px] text-[var(--text-muted)]">${b.room?.category?.name || 'Standard'}</p>
+          <span class="font-serif font-bold text-[var(--text-primary)]">Room ${esc(b.room ? b.room.room_number : '-')}</span>
+          <p class="text-[10px] text-[var(--text-muted)]">${esc(b.room?.category?.name || 'Standard')}</p>
         </td>
         <td class="p-3 font-mono text-[11px] text-[var(--text-secondary)]">
-          <p>In: ${checkInTime}</p>
-          <p>Out: ${checkOutTime}</p>
+          <p>In: ${esc(checkInTime)}</p>
+          <p>Out: ${esc(checkOutTime)}</p>
         </td>
         <td class="p-3 font-mono font-bold text-[var(--text-primary)]">
-          $${parseFloat(b.room_rate).toFixed(2)}/nt
+          ₹${parseFloat(b.room_rate).toFixed(2)}/nt
         </td>
         <td class="p-3 font-mono text-emerald-600 font-bold">
-          $${parseFloat(b.advance_deposit).toFixed(2)}
+          ₹${parseFloat(b.advance_deposit).toFixed(2)}
         </td>
         <td class="p-3">
           <span class="px-2.5 py-0.5 rounded-full ${b.status === 'active' ? 'bg-blue-500/10 text-blue-600 font-bold' : 'bg-gray-500/10 text-gray-500'} text-[11px]">
@@ -154,7 +163,7 @@
           </span>
         </td>
         <td class="p-3">
-          <a href="/dashboard/hotel/folio/${b.id}" class="px-3 py-1 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition inline-flex items-center gap-1">
+          <a href="/dashboard/hotel/folio/${esc(b.id)}" class="px-3 py-1 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition inline-flex items-center gap-1">
             <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
             <span>Folio</span>
           </a>
@@ -164,8 +173,6 @@
     });
 
     if (window.lucide) lucide.createIcons();
-
-    lucide.createIcons();
   }
 </script>
 @endsection

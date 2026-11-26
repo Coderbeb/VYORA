@@ -32,4 +32,9 @@ class MenuCategory extends Model
     {
         return $this->hasMany(MenuItem::class, 'category_id')->orderBy('created_at', 'desc');
     }
+
+    public function menuItems()
+    {
+        return $this->items();
+    }
 }

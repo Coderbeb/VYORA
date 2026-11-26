@@ -114,15 +114,18 @@
       </div>
 
       <!-- Action Buttons -->
-      <div class="flex items-center gap-2.5 justify-end shrink-0">
+      <div class="flex items-center gap-2.5 justify-end shrink-0" id="menu-action-bar">
+        <span id="menu-readonly-pill" class="hidden px-3 py-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold">
+          View-Only Floor Catalog
+        </span>
         <!-- Manage Categories Button -->
-        <button onclick="openCategoryModal()" class="px-4 py-2.5 text-xs font-bold rounded-xl border-2 border-slate-300 hover:border-[#034d37] bg-white text-slate-800 hover:text-[#034d37] shadow-xs transition flex items-center gap-2 active:scale-95 cursor-pointer">
+        <button id="menu-btn-categories" onclick="openCategoryModal()" class="px-4 py-2.5 text-xs font-bold rounded-xl border-2 border-slate-300 hover:border-[#034d37] bg-white text-slate-800 hover:text-[#034d37] shadow-xs transition flex items-center gap-2 active:scale-95 cursor-pointer">
           <i data-lucide="folder-plus" class="w-4 h-4 text-slate-600"></i>
           <span>Categories</span>
         </button>
 
         <!-- Add Dish Primary CTA -->
-        <button onclick="openAddDishModal()" class="px-5 py-2.5 text-xs font-black rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer">
+        <button id="menu-btn-add-dish" onclick="openAddDishModal()" class="px-5 py-2.5 text-xs font-black rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer">
           <i data-lucide="plus" class="w-4 h-4 stroke-[3]"></i>
           <span>Add Dish</span>
         </button>
@@ -317,6 +320,93 @@
         </div>
       </div>
 
+      <!-- ========================================== -->
+      <!-- CUSTOMIZATION: PORTION SIZES & VARIATIONS  -->
+      <!-- ========================================== -->
+      <div class="p-4 rounded-xl bg-slate-50 border-2 border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider">Portion Sizes & Variations</h4>
+              <p class="text-[11px] font-medium text-slate-500">Offer sizes like Half/Full or Regular/Large with price adjustments</p>
+            </div>
+          </div>
+          <button type="button" onclick="addVariantRow('', 0)" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 transition shadow-xs cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add Size</span>
+          </button>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="flex items-center gap-1.5 flex-wrap pt-1 text-[11px]">
+          <span class="font-bold text-slate-500 text-[10px] uppercase">Quick Presets:</span>
+          <button type="button" onclick="applyVariantPreset('half_full')" class="px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer">
+            Half / Full
+          </button>
+          <button type="button" onclick="applyVariantPreset('reg_large')" class="px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer">
+            Regular / Large
+          </button>
+          <button type="button" onclick="applyVariantPreset('small_med_large')" class="px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold transition cursor-pointer">
+            Small / Med / Large
+          </button>
+          <button type="button" onclick="clearVariants()" id="btn-clear-variants" class="hidden px-2 py-0.5 rounded-md text-red-600 hover:bg-red-50 font-bold transition cursor-pointer">
+            Clear All
+          </button>
+        </div>
+
+        <!-- Variants Dynamic Rows Container -->
+        <div id="variants-container" class="space-y-2 pt-1">
+          <!-- Dynamic variant rows injected here -->
+        </div>
+        <p id="variants-empty-hint" class="text-[11px] text-slate-400 italic">No portion sizes added (Single standard dish size at base price).</p>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- CUSTOMIZATION: ADD-ONS & EXTRAS            -->
+      <!-- ========================================== -->
+      <div class="p-4 rounded-xl bg-slate-50 border-2 border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="p-1.5 rounded-lg bg-purple-50 text-purple-700 border border-purple-200">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <h4 class="text-xs font-black text-slate-900 uppercase tracking-wider">Add-Ons & Extras</h4>
+              <p class="text-[11px] font-medium text-slate-500">Pick from existing available menu items or add custom toppings</p>
+            </div>
+          </div>
+          <button type="button" onclick="addCustomAddonRow('', 0)" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-1 transition shadow-xs cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add Custom</span>
+          </button>
+        </div>
+
+        <!-- Pick From Available Menu Items -->
+        <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-2">
+          <span class="block text-[11px] font-black text-slate-700 uppercase tracking-wider">
+            Select From Available Restaurant Dishes:
+          </span>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <select id="addon-item-picker" class="flex-1 px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:outline-none focus:border-[#034d37]">
+              <option value="">-- Choose an available menu dish --</option>
+            </select>
+            <button type="button" onclick="addSelectedMenuAddon()" class="px-3.5 py-1.5 text-xs font-black rounded-lg bg-[#034d37] hover:bg-[#023d2b] text-white shadow-xs transition flex items-center justify-center gap-1 cursor-pointer shrink-0">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Add as Add-On</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Addons Dynamic Rows Container -->
+        <div id="addons-container" class="space-y-2 pt-1">
+          <!-- Dynamic addon rows injected here -->
+        </div>
+        <p id="addons-empty-hint" class="text-[11px] text-slate-400 italic">No add-ons configured for this dish.</p>
+      </div>
+
       <!-- In Stock Toggle -->
       <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border-2 border-slate-200">
         <div>
@@ -416,9 +506,32 @@
   let activeDietFilter = 'all';
   let activeStockFilter = 'all';
 
+  function canManageMenu() {
+    try {
+      const u = JSON.parse(localStorage.getItem('owner') || '{}');
+      return !u.isStaff || (u.role || '').toUpperCase() === 'MANAGER';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function applyMenuRoleUi() {
+    const canManage = canManageMenu();
+    const catBtn = document.getElementById('menu-btn-categories');
+    const addBtn = document.getElementById('menu-btn-add-dish');
+    const pill = document.getElementById('menu-readonly-pill');
+    if (!canManage) {
+      if (catBtn) catBtn.style.display = 'none';
+      if (addBtn) addBtn.style.display = 'none';
+      if (pill) pill.classList.remove('hidden');
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    applyMenuRoleUi();
     loadMenuData();
   });
+  window.addEventListener('vyora:auth:ready', () => { applyMenuRoleUi(); renderDishes(); });
 
   async function loadMenuData() {
     try {
@@ -601,10 +714,12 @@
             <i data-lucide="utensils" class="w-7 h-7"></i>
           </div>
           <h4 class="font-sans font-black text-lg text-slate-900" style="color: #0f172a !important;">No matching dishes found</h4>
-          <p class="text-xs font-semibold text-slate-600 max-w-sm">Try clearing filters or click "+ Add Dish" to add a new menu item.</p>
-          <button onclick="openAddDishModal()" class="px-5 py-2.5 text-xs font-black rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white shadow-md cursor-pointer">
-            + Add First Dish
-          </button>
+          <p class="text-xs font-semibold text-slate-600 max-w-sm">Try clearing filters${canManageMenu() ? ' or click "+ Add Dish" to add a new menu item.' : '.'}</p>
+          ${canManageMenu() ? `
+            <button onclick="openAddDishModal()" class="px-5 py-2.5 text-xs font-black rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white shadow-md cursor-pointer">
+              + Add First Dish
+            </button>
+          ` : ''}
         </div>
       `;
       if (window.lucide) window.lucide.createIcons();
@@ -644,6 +759,28 @@
       // Category Tag - Clean Slate Tag (NEVER pitch-black)
       const categoryTag = `<span class="text-xs font-bold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-300">${escapeHtml(dish.category?.name || 'Uncategorized')}</span>`;
 
+      // Variation & Add-on Badges
+      let mods = dish.modifiers;
+      if (typeof mods === 'string') {
+        try { mods = JSON.parse(mods); } catch (e) { mods = null; }
+      }
+      const variantCount = (mods && Array.isArray(mods.variants)) ? mods.variants.length : 0;
+      const addonCount = (mods && Array.isArray(mods.addons)) ? mods.addons.length : 0;
+
+      const variantBadge = variantCount > 0 ? `
+        <span class="inline-flex items-center gap-1 text-[11px] font-black text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-md shadow-2xs" title="${variantCount} portion sizes configured">
+          <i data-lucide="layers" class="w-3 h-3 text-indigo-600"></i>
+          <span>${variantCount} Sizes</span>
+        </span>
+      ` : '';
+
+      const addonBadge = addonCount > 0 ? `
+        <span class="inline-flex items-center gap-1 text-[11px] font-black text-purple-900 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-md shadow-2xs" title="${addonCount} add-on items configured">
+          <i data-lucide="plus-circle" class="w-3 h-3 text-purple-600"></i>
+          <span>${addonCount} Add-ons</span>
+        </span>
+      ` : '';
+
       // Stock Tag
       const stockBadge = dish.isAvailable
         ? `<span class="inline-flex items-center gap-1 text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-300 px-2.5 py-1 rounded-md">In Stock</span>`
@@ -657,6 +794,8 @@
             <div class="flex items-center gap-1.5 flex-wrap">
               ${dietBadge}
               ${categoryTag}
+              ${variantBadge}
+              ${addonBadge}
             </div>
             ${stockBadge}
           </div>
@@ -679,27 +818,159 @@
 
         <!-- Footer Actions -->
         <div class="pt-3.5 border-t border-slate-200 flex items-center justify-between gap-2">
-          <!-- Availability iOS Toggle Switch -->
-          <label class="flex items-center gap-2 cursor-pointer select-none">
-            <input type="checkbox" onchange="toggleAvailability('${dish.id}', this.checked)" ${dish.isAvailable ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-[#034d37] focus:ring-[#034d37] cursor-pointer">
-            <span class="text-xs font-black text-slate-800" style="color: #0f172a !important;">${dish.isAvailable ? 'In Stock' : '86\'d Out'}</span>
-          </label>
+          ${(() => {
+            try {
+              const u = JSON.parse(localStorage.getItem('owner') || '{}');
+              const canEdit = !u.isStaff || (u.role || '').toUpperCase() === 'MANAGER';
+              if (!canEdit) {
+                return `<span class="text-xs font-bold ${dish.isAvailable ? 'text-emerald-700' : 'text-amber-700'}">${dish.isAvailable ? 'Available for ordering' : 'Currently 86\'d Out'}</span>`;
+              }
+            } catch (e) {}
+            return `
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" onchange="toggleAvailability('${dish.id}', this.checked)" ${dish.isAvailable ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-[#034d37] focus:ring-[#034d37] cursor-pointer">
+                <span class="text-xs font-black text-slate-800" style="color: #0f172a !important;">${dish.isAvailable ? 'In Stock' : '86\'d Out'}</span>
+              </label>
 
-          <!-- Edit & Delete Buttons -->
-          <div class="flex items-center gap-1.5">
-            <button onclick="openEditDishModal('${dish.id}')" class="p-2 rounded-lg border-2 border-slate-200 hover:border-[#034d37] bg-white hover:bg-slate-50 text-slate-700 hover:text-[#034d37] transition shadow-2xs cursor-pointer" title="Edit dish">
-              <i data-lucide="pencil" class="w-4 h-4"></i>
-            </button>
-            <button onclick="deleteDish('${dish.id}')" class="p-2 rounded-lg border-2 border-red-200 hover:border-red-500 bg-white hover:bg-red-50 text-red-600 transition shadow-2xs cursor-pointer" title="Delete dish">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="openEditDishModal('${dish.id}')" class="p-2 rounded-lg border-2 border-slate-200 hover:border-[#034d37] bg-white hover:bg-slate-50 text-slate-700 hover:text-[#034d37] transition shadow-2xs cursor-pointer" title="Edit dish">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteDish('${dish.id}')" class="p-2 rounded-lg border-2 border-red-200 hover:border-red-500 bg-white hover:bg-red-50 text-red-600 transition shadow-2xs cursor-pointer" title="Delete dish">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            `;
+          })()}
         </div>
       `;
       grid.appendChild(card);
     });
 
     if (window.lucide) window.lucide.createIcons();
+  }
+
+  // ─── VARIATION & ADD-ON DYNAMIC MANAGERS ─────────────────────────
+
+  function addVariantRow(name = '', price = 0) {
+    const container = document.getElementById('variants-container');
+    const row = document.createElement('div');
+    row.className = 'variant-row flex items-center gap-2 p-2 bg-white rounded-xl border border-slate-200 shadow-2xs';
+    row.innerHTML = `
+      <div class="flex-1">
+        <input type="text" value="${escapeHtml(name)}" placeholder="e.g. Half Portion or Regular" class="variant-name w-full px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-600 text-slate-900" style="color: #0f172a !important;">
+      </div>
+      <div class="w-32 relative">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">+₹</span>
+        <input type="number" step="0.01" min="0" value="${price !== undefined && price !== null ? price : 0}" placeholder="0.00" class="variant-price w-full pl-8 pr-2 py-1.5 text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:border-indigo-600 text-slate-900" style="color: #0f172a !important;">
+      </div>
+      <button type="button" onclick="this.closest('.variant-row').remove(); updateVariantsState();" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition cursor-pointer" title="Remove variation">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+      </button>
+    `;
+    container.appendChild(row);
+    if (window.lucide) window.lucide.createIcons();
+    updateVariantsState();
+  }
+
+  function applyVariantPreset(preset) {
+    clearVariants();
+    if (preset === 'half_full') {
+      addVariantRow('Half Portion', 0);
+      addVariantRow('Full Portion', 70);
+    } else if (preset === 'reg_large') {
+      addVariantRow('Regular Portion', 0);
+      addVariantRow('Large Portion', 80);
+    } else if (preset === 'small_med_large') {
+      addVariantRow('Small', 0);
+      addVariantRow('Medium', 50);
+      addVariantRow('Large', 90);
+    }
+  }
+
+  function clearVariants() {
+    const container = document.getElementById('variants-container');
+    if (container) container.innerHTML = '';
+    updateVariantsState();
+  }
+
+  function updateVariantsState() {
+    const count = document.querySelectorAll('#variants-container .variant-row').length;
+    const hint = document.getElementById('variants-empty-hint');
+    const clearBtn = document.getElementById('btn-clear-variants');
+    if (hint) {
+      if (count > 0) hint.classList.add('hidden');
+      else hint.classList.remove('hidden');
+    }
+    if (clearBtn) {
+      if (count > 0) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+    }
+  }
+
+  function addCustomAddonRow(name = '', price = 0) {
+    const container = document.getElementById('addons-container');
+    const row = document.createElement('div');
+    row.className = 'addon-row flex items-center gap-2 p-2 bg-white rounded-xl border border-slate-200 shadow-2xs';
+    row.innerHTML = `
+      <div class="flex-1">
+        <input type="text" value="${escapeHtml(name)}" placeholder="e.g. Extra Cream & Butter or Garlic Naan" class="addon-name w-full px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:border-purple-600 text-slate-900" style="color: #0f172a !important;">
+      </div>
+      <div class="w-32 relative">
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">+₹</span>
+        <input type="number" step="0.01" min="0" value="${price !== undefined && price !== null ? price : 0}" placeholder="0.00" class="addon-price w-full pl-8 pr-2 py-1.5 text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-lg focus:bg-white focus:outline-none focus:border-purple-600 text-slate-900" style="color: #0f172a !important;">
+      </div>
+      <button type="button" onclick="this.closest('.addon-row').remove(); updateAddonsState();" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition cursor-pointer" title="Remove add-on">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+      </button>
+    `;
+    container.appendChild(row);
+    if (window.lucide) window.lucide.createIcons();
+    updateAddonsState();
+  }
+
+  function clearAddons() {
+    const container = document.getElementById('addons-container');
+    if (container) container.innerHTML = '';
+    updateAddonsState();
+  }
+
+  function updateAddonsState() {
+    const count = document.querySelectorAll('#addons-container .addon-row').length;
+    const hint = document.getElementById('addons-empty-hint');
+    if (hint) {
+      if (count > 0) hint.classList.add('hidden');
+      else hint.classList.remove('hidden');
+    }
+  }
+
+  function populateAddonItemPicker(currentDishId = null) {
+    const picker = document.getElementById('addon-item-picker');
+    if (!picker) return;
+    picker.innerHTML = '<option value="">-- Choose an available menu dish --</option>';
+
+    const availableItems = menuItems.filter(i => i.isAvailable && i.id !== currentDishId);
+    availableItems.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.dataset.name = item.name;
+      opt.dataset.price = item.price;
+      opt.textContent = `${item.name} (+₹${parseFloat(item.price).toFixed(2)})`;
+      picker.appendChild(opt);
+    });
+  }
+
+  function addSelectedMenuAddon() {
+    const picker = document.getElementById('addon-item-picker');
+    if (!picker || picker.selectedIndex <= 0) {
+      window.showToast?.('Please choose an available dish from the dropdown first', 'error');
+      return;
+    }
+    const selectedOpt = picker.options[picker.selectedIndex];
+    const name = selectedOpt.dataset.name;
+    const price = parseFloat(selectedOpt.dataset.price) || 0;
+    addCustomAddonRow(name, price);
+    picker.selectedIndex = 0;
   }
 
   function openAddDishModal() {
@@ -716,6 +987,9 @@
     document.getElementById('dish-image-url').value = '';
     document.getElementById('dish-available').checked = true;
     document.getElementById('dish-image-preview-wrapper').classList.add('hidden');
+    clearVariants();
+    clearAddons();
+    populateAddonItemPicker(null);
     document.getElementById('dish-submit-btn-text').textContent = 'Save Dish';
     document.getElementById('dish-modal').classList.remove('hidden');
     setTimeout(() => document.getElementById('dish-name').focus(), 50);
@@ -746,6 +1020,23 @@
       document.getElementById('dish-image-preview-wrapper').classList.remove('hidden');
     } else {
       document.getElementById('dish-image-preview-wrapper').classList.add('hidden');
+    }
+
+    clearVariants();
+    clearAddons();
+    populateAddonItemPicker(dish.id);
+
+    let mods = dish.modifiers;
+    if (typeof mods === 'string') {
+      try { mods = JSON.parse(mods); } catch (e) { mods = null; }
+    }
+    if (mods) {
+      if (Array.isArray(mods.variants)) {
+        mods.variants.forEach(v => addVariantRow(v.name || '', v.price || 0));
+      }
+      if (Array.isArray(mods.addons)) {
+        mods.addons.forEach(a => addCustomAddonRow(a.name || '', a.price || 0));
+      }
     }
 
     document.getElementById('dish-submit-btn-text').textContent = 'Update Dish';
@@ -816,15 +1107,26 @@
       try {
         const uploadRes = await fetch('/api/upload', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + window.getAuthToken() },
+          headers: {
+            'Authorization': 'Bearer ' + window.getAuthToken(),
+            'Accept': 'application/json'
+          },
           body: formData
         });
         const uploadData = await uploadRes.json();
-        if (uploadData.success && uploadData.url) {
-          imageUrl = uploadData.url;
+        if (!uploadRes.ok || !uploadData.success || !uploadData.url) {
+          const uploadErr = uploadData?.errors?.file?.[0] || uploadData?.error?.message || uploadData?.message || 'Image upload failed.';
+          showDishError(uploadErr);
+          btn.disabled = false;
+          btnText.textContent = originalText;
+          return;
         }
+        imageUrl = uploadData.url;
       } catch (err) {
-        console.warn('Image upload failed:', err);
+        showDishError('Image upload failed. Please check file type/size (JPG, PNG, WebP under 5MB).');
+        btn.disabled = false;
+        btnText.textContent = originalText;
+        return;
       }
     }
 
@@ -849,6 +1151,35 @@
       return;
     }
 
+    // Collect Portion Sizes / Variants
+    const variants = [];
+    document.querySelectorAll('#variants-container .variant-row').forEach(row => {
+      const vName = row.querySelector('.variant-name')?.value.trim();
+      const vPrice = parseFloat(row.querySelector('.variant-price')?.value) || 0;
+      if (vName) {
+        variants.push({ name: vName, price: vPrice });
+      }
+    });
+
+    // Collect Add-Ons & Extras
+    const addons = [];
+    document.querySelectorAll('#addons-container .addon-row').forEach(row => {
+      const aName = row.querySelector('.addon-name')?.value.trim();
+      const aPrice = parseFloat(row.querySelector('.addon-price')?.value) || 0;
+      if (aName) {
+        addons.push({ name: aName, price: aPrice });
+      }
+    });
+
+    let modifiers = null;
+    if (variants.length > 0 || addons.length > 0) {
+      modifiers = {
+        variants: variants,
+        addons: addons,
+        allow_notes: true,
+      };
+    }
+
     const payload = {
       name,
       price,
@@ -858,6 +1189,7 @@
       description,
       imageUrl: imageUrl || null,
       isAvailable,
+      modifiers,
     };
 
     try {
@@ -1060,7 +1392,12 @@
 
   function escapeJs(str) {
     if (!str) return '';
-    return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"');
+    return String(str)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
   }
 </script>
 @endsection

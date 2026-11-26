@@ -16,11 +16,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'jwt.auth' => \App\Http\Middleware\JwtAuthMiddleware::class,
             'superadmin' => \App\Http\Middleware\SuperAdminMiddleware::class,
+            'tenant.role' => \App\Http\Middleware\EnsureTenantRole::class,
         ]);
         
         // Disable CSRF for API routes and public order submissions
         $middleware->validateCsrfTokens(except: [
             'api/*',
+        ]);
+
+        // Allow client-side JWT cookie without Laravel cookie encryption
+        $middleware->encryptCookies(except: [
+            'token',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

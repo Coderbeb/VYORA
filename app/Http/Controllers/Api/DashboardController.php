@@ -14,21 +14,30 @@ class DashboardController extends Controller
     public function stats(Request $request)
     {
         $user = $request->attributes->get('auth_user');
-        $todayStart = Carbon::today('Asia/Kolkata');
+        $todayStartUtc = Carbon::today('Asia/Kolkata')->utc();
 
         $userMatch = function($q) use ($user) {
             $q->where('owner_id', $user->id)
               ->orWhere('hotel_id', $user->id);
         };
 
-        $totalOrders = Order::where($userMatch)->count();
+        $totalOrders = Order::where($userMatch)
+            ->where('status', '!=', 'pending_payment')
+            ->count();
         $todayOrders = Order::where($userMatch)
-            ->where('created_at', '>=', $todayStart)
+            ->where('status', '!=', 'pending_payment')
+            ->where('created_at', '>=', $todayStartUtc)
             ->count();
 
-        $todayRevenue = (float) Order::where($userMatch)
-            ->where('status', '!=', 'cancelled')
-            ->where('created_at', '>=', $todayStart)
+        $todayRevenue = (float) Order::where(function ($q) use ($user) {
+                $q->where('owner_id', $user->id)
+                  ->orWhere(function ($sub) use ($user) {
+                      $sub->where('hotel_id', $user->id)
+                          ->where('billing_type', 'folio');
+                  });
+            })
+            ->whereNotIn('status', ['cancelled', 'pending_payment'])
+            ->where('created_at', '>=', $todayStartUtc)
             ->sum('total_amount');
 
         $pendingOrders = Order::where($userMatch)

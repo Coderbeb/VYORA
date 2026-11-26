@@ -42,7 +42,7 @@ class PublicOrderController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Table not found or inactive']], 404);
         }
 
-        if (!SecurityService::verifySessionToken($sessionToken, $table->updated_at)) {
+        if (!SecurityService::verifySessionToken($sessionToken, $table->updated_at, $table->session_version, $table->id)) {
             return response()->json(['success' => false, 'error' => ['code' => 'SESSION_EXPIRED', 'message' => 'Dining session has expired.']], 403);
         }
 
@@ -110,14 +110,20 @@ class PublicOrderController extends Controller
                 return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Table not found or inactive']], 404);
             }
 
-            if (!SecurityService::verifySessionToken($sessionToken, $table->updated_at)) {
+            if (!SecurityService::verifySessionToken($sessionToken, $table->updated_at, $table->session_version, $table->id)) {
                 return response()->json([
                     'success' => false,
                     'error' => ['code' => 'SESSION_EXPIRED', 'message' => 'Access Denied: Session expired or invalid. Please scan the QR code on your table to place orders.']
                 ], 403);
             }
 
-            $menuItemIds = array_column($items, 'menuItemId');
+            $menuItemIds = array_values(array_filter(array_column($items, 'menuItemId'), fn ($id) => is_string($id) && $id !== ''));
+            if (count($menuItemIds) === 0) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'INVALID_ITEMS', 'message' => 'Valid menu items are required']
+                ], 400);
+            }
             $menuItems = MenuItem::whereIn('id', $menuItemIds)
                 ->where('owner_id', $resolvedOwnerId)
                 ->where('is_available', true)
@@ -136,66 +142,27 @@ class PublicOrderController extends Controller
             $orderItemsData = [];
 
             foreach ($items as $itemData) {
+                if (!is_array($itemData) || empty($itemData['menuItemId'])) {
+                    continue;
+                }
                 $menuItem = $menuItems->get($itemData['menuItemId']);
                 if (!$menuItem) continue;
 
-                $qty = max(1, (int) ($itemData['quantity'] ?? 1));
-                $basePrice = (float) $menuItem->price;
+                $qty = max(1, min(100, (int) ($itemData['quantity'] ?? 1)));
+                $basePrice = max(0.0, (float) $menuItem->price);
 
-                // Handle portion variants
-                $selectedVariant = null;
-                $variantExtra = 0.0;
-                if (!empty($itemData['selectedVariant'])) {
-                    if (is_array($itemData['selectedVariant'])) {
-                        $selectedVariant = $itemData['selectedVariant']['name'] ?? null;
-                        $variantExtra = (float) ($itemData['selectedVariant']['price'] ?? 0);
-                    } else {
-                        $selectedVariant = (string) $itemData['selectedVariant'];
-                        if ($menuItem->modifiers && !empty($menuItem->modifiers['variants'])) {
-                            foreach ($menuItem->modifiers['variants'] as $v) {
-                                if (($v['name'] ?? '') === $selectedVariant) {
-                                    $variantExtra = (float) ($v['price'] ?? 0);
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                }
+                $verifiedModifiers = SecurityService::resolveVerifiedItemModifiers(
+                    is_array($menuItem->modifiers) ? $menuItem->modifiers : null,
+                    $itemData['selectedVariant'] ?? null,
+                    $itemData['selectedAddons'] ?? null
+                );
 
-                // Handle add-ons
-                $selectedAddons = [];
-                $addonsExtra = 0.0;
-                if (!empty($itemData['selectedAddons']) && is_array($itemData['selectedAddons'])) {
-                    foreach ($itemData['selectedAddons'] as $addon) {
-                        if (is_array($addon)) {
-                            $name = $addon['name'] ?? null;
-                            $addonPrice = (float) ($addon['price'] ?? 0);
-                        } else {
-                            $name = (string) $addon;
-                            $addonPrice = 0.0;
-                            if ($menuItem->modifiers && !empty($menuItem->modifiers['addons'])) {
-                                foreach ($menuItem->modifiers['addons'] as $ad) {
-                                    if (($ad['name'] ?? '') === $name) {
-                                        $addonPrice = (float) ($ad['price'] ?? 0);
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                        if ($name) {
-                            $selectedAddons[] = [
-                                'name' => $name,
-                                'price' => $addonPrice,
-                            ];
-                            $addonsExtra += $addonPrice;
-                        }
-                    }
-                }
-
+                $selectedVariant = $verifiedModifiers['variant_name'];
+                $selectedAddons = $verifiedModifiers['addons'];
                 $itemNotes = trim((string) ($itemData['notes'] ?? '')) ?: null;
-                $unitPrice = $basePrice + $variantExtra + $addonsExtra;
+                $unitPrice = max(0.0, $basePrice + $verifiedModifiers['extra']);
                 $totalAmount += $unitPrice * $qty;
-                $maxPrepTime = max($maxPrepTime, $menuItem->preparation_time);
+                $maxPrepTime = max($maxPrepTime, (int) $menuItem->preparation_time);
 
                 $orderItemsData[] = [
                     'menu_item_id' => $menuItem->id,
@@ -213,13 +180,33 @@ class PublicOrderController extends Controller
             $hasAddonsCol = Schema::hasColumn('order_items', 'selected_addons');
             $hasNotesCol = Schema::hasColumn('order_items', 'notes');
 
-            $order = DB::transaction(function () use ($resolvedOwnerId, $tableNumber, $totalAmount, $maxPrepTime, $notes, $orderItemsData, $hasVariantCol, $hasAddonsCol, $hasNotesCol) {
+            $paymentMethod = $request->input('paymentMethod', 'cash'); // 'cash' or 'razorpay'
+            $isOnlinePayment = ($paymentMethod === 'razorpay');
+
+            // If online payment requested, verify restaurant has its own Razorpay configured and amount >= ₹1
+            if ($isOnlinePayment && (empty($owner->razorpay_key_id) || empty($owner->razorpay_key_secret))) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'GATEWAY_UNAVAILABLE', 'message' => 'Online payment is currently unavailable for this table. Please choose Pay Cash.']
+                ], 400);
+            }
+            if ($isOnlinePayment && (int) round($totalAmount * 100) < 100) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'INVALID_AMOUNT', 'message' => 'Online Razorpay payment requires a minimum order total of ₹1.00.']
+                ], 422);
+            }
+
+            $order = DB::transaction(function () use ($resolvedOwnerId, $tableNumber, $totalAmount, $maxPrepTime, $notes, $orderItemsData, $hasVariantCol, $hasAddonsCol, $hasNotesCol, $isOnlinePayment) {
                 $createdOrder = Order::create([
                     'owner_id' => $resolvedOwnerId,
                     'table_number' => $tableNumber,
+                    'order_type' => 'dine_in',
                     'total_amount' => $totalAmount,
                     'estimated_time' => $maxPrepTime,
-                    'status' => 'pending',
+                    'status' => $isOnlinePayment ? 'pending_payment' : 'pending',
+                    'payment_method' => $isOnlinePayment ? 'razorpay' : 'cash',
+                    'payment_status' => 'pending',
                     'notes' => trim($notes ?? '') ?: null,
                 ]);
 
@@ -246,10 +233,79 @@ class PublicOrderController extends Controller
                 return $createdOrder->load('items');
             });
 
+            // If Online Payment: Create Razorpay Order using Restaurant's OWN keys
+            if ($isOnlinePayment) {
+                $amountInPaise = (int) round($totalAmount * 100);
+                $receipt = 'din_' . substr(str_replace('-', '', $order->id), 0, 16);
+
+                $rzpPayload = [
+                    'amount' => $amountInPaise,
+                    'currency' => 'INR',
+                    'receipt' => $receipt,
+                    'notes' => [
+                        'order_id' => $order->id,
+                        'table_number' => $tableNumber,
+                        'restaurant' => $owner->restaurant_name,
+                        'type' => 'dine_in',
+                    ],
+                ];
+
+                $ch = curl_init('https://api.razorpay.com/v1/orders');
+                curl_setopt_array($ch, [
+                    CURLOPT_POST => true,
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+                    CURLOPT_USERPWD => $owner->razorpay_key_id . ':' . $owner->razorpay_key_secret,
+                    CURLOPT_POSTFIELDS => json_encode($rzpPayload),
+                    CURLOPT_TIMEOUT => 25,
+                    CURLOPT_SSL_VERIFYPEER => true,
+                ]);
+
+                $response = curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $curlError = curl_error($ch);
+                curl_close($ch);
+
+                $rzpOrder = is_string($response) ? json_decode($response, true) : null;
+
+                if ($curlError || $httpCode !== 200 || empty($rzpOrder['id'])) {
+                    $errorDesc = $curlError ?: ($rzpOrder['error']['description'] ?? 'Razorpay order creation failed');
+                    $order->payment_status = 'failed';
+                    $order->status = 'cancelled';
+                    $order->cancellation_reason = 'Gateway initialization failed';
+                    $order->save();
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'PAYMENT_SETUP_FAILED', 'message' => 'Failed to initialize online payment: ' . $errorDesc]
+                    ], $curlError ? 502 : 400);
+                }
+
+                $order->razorpay_order_id = $rzpOrder['id'];
+                $order->save();
+
+                return response()->json([
+                    'success' => true,
+                    'data' => [
+                        'requiresPayment' => true,
+                        'orderId' => $order->id,
+                        'razorpayOrderId' => $rzpOrder['id'],
+                        'razorpayKeyId' => $owner->razorpay_key_id,
+                        'amount' => $amountInPaise,
+                        'currency' => 'INR',
+                        'restaurantName' => $owner->restaurant_name,
+                        'tableNumber' => $tableNumber,
+                    ]
+                ], 201);
+            }
+
+            // Cash Payment: Immediately alert kitchen
             $formatted = [
                 'id' => $order->id,
                 'ownerId' => $order->owner_id,
                 'tableNumber' => $order->table_number,
+                'orderType' => 'dine_in',
+                'paymentMethod' => 'cash',
+                'paymentStatus' => 'pending',
                 'totalAmount' => (float) $order->total_amount,
                 'estimatedTime' => $order->estimated_time,
                 'status' => $order->status,
@@ -270,7 +326,6 @@ class PublicOrderController extends Controller
                 }),
             ];
 
-            // Realtime alert to restaurant kitchen & owner dashboard
             BroadcastService::emitToRestaurant($resolvedOwnerId, 'order:new', $formatted);
 
             return response()->json(['success' => true, 'data' => $formatted], 201);
@@ -282,9 +337,127 @@ class PublicOrderController extends Controller
                 'success' => false,
                 'error' => [
                     'code' => 'ORDER_CREATION_FAILED',
-                    'message' => 'Failed to place order: ' . $e->getMessage()
+                    'message' => 'Failed to place order. Please try again.'
                 ]
             ], 500);
         }
+    }
+
+    /**
+     * POST /api/public/orders/verify-payment
+     * Verifies payment for dine-in orders placed via Razorpay, then dispatches to kitchen.
+     */
+    public function verifyPayment(Request $request)
+    {
+        $validated = $request->validate([
+            'order_id' => 'required|uuid|exists:orders,id',
+            'razorpay_order_id' => 'required|string',
+            'razorpay_payment_id' => 'required|string',
+            'razorpay_signature' => 'required|string',
+        ]);
+
+        return DB::transaction(function () use ($validated) {
+            $order = Order::with('items')->lockForUpdate()->find($validated['order_id']);
+            if (!$order) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'NOT_FOUND', 'message' => 'Order not found']
+                ], 404);
+            }
+
+            if ($order->payment_status === 'paid' || $order->status !== 'pending_payment') {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'ORDER_ALREADY_FINALIZED', 'message' => 'This order payment has already been processed or cancelled.']
+                ], 409);
+            }
+
+            if (empty($order->razorpay_order_id) || !hash_equals((string) $order->razorpay_order_id, (string) $validated['razorpay_order_id'])) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'ORDER_MISMATCH', 'message' => 'Razorpay order ID does not match this order.']
+                ], 400);
+            }
+
+            $replayExists = Order::where('razorpay_payment_id', $validated['razorpay_payment_id'])
+                ->where('id', '!=', $order->id)
+                ->exists();
+            if ($replayExists) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'REPLAY_DETECTED', 'message' => 'This payment ID has already been linked to another order.']
+                ], 409);
+            }
+
+            $owner = Owner::find($order->owner_id);
+            if (!$owner || empty($owner->razorpay_key_secret)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'CONFIG_ERROR', 'message' => 'Restaurant payment settings not configured']
+                ], 500);
+            }
+
+            $expectedSignature = hash_hmac(
+                'sha256',
+                $validated['razorpay_order_id'] . '|' . $validated['razorpay_payment_id'],
+                $owner->razorpay_key_secret
+            );
+
+            if (!hash_equals($expectedSignature, $validated['razorpay_signature'])) {
+                Log::warning('Dine-in payment signature mismatch', [
+                    'order_id' => $order->id,
+                    'owner_id' => $order->owner_id,
+                    'razorpay_order_id' => $validated['razorpay_order_id'],
+                ]);
+
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'INVALID_SIGNATURE', 'message' => 'Payment verification failed.']
+                ], 400);
+            }
+
+            $order->status = 'pending';
+            $order->payment_status = 'paid';
+            $order->payment_method = 'razorpay';
+            $order->razorpay_order_id = $validated['razorpay_order_id'];
+            $order->razorpay_payment_id = $validated['razorpay_payment_id'];
+            $order->save();
+
+            $formatted = [
+                'id' => $order->id,
+                'ownerId' => $order->owner_id,
+                'tableNumber' => $order->table_number,
+                'orderType' => 'dine_in',
+                'paymentMethod' => 'razorpay',
+                'paymentStatus' => 'paid',
+                'totalAmount' => (float) $order->total_amount,
+                'estimatedTime' => $order->estimated_time,
+                'status' => $order->status,
+                'notes' => $order->notes,
+                'createdAt' => $order->created_at->toISOString(),
+                'items' => $order->items->map(function ($i) {
+                    return [
+                        'id' => $i->id,
+                        'menuItemId' => $i->menu_item_id,
+                        'menuItemName' => $i->menu_item_name,
+                        'quantity' => $i->quantity,
+                        'price' => (float) $i->price,
+                        'selectedVariant' => $i->selected_variant,
+                        'selectedAddons' => $i->selected_addons,
+                        'notes' => $i->notes,
+                    ];
+                }),
+            ];
+
+            BroadcastService::emitToRestaurant($owner->id, 'order:new', $formatted);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'order' => $formatted,
+                    'message' => 'Payment verified! Your order has been sent to the kitchen.',
+                ]
+            ]);
+        });
     }
 }

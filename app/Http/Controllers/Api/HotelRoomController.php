@@ -75,9 +75,11 @@ class HotelRoomController extends Controller
         foreach ($rooms as $room) {
             $expectedUrl = QRService::buildRoomUrl($ownerId, $room->room_number, $host);
             if (!$room->qr_code_data || $room->qr_code_data !== $expectedUrl || !$room->qr_code_image_url) {
+                $room->timestamps = false;
                 $room->qr_code_data = $expectedUrl;
                 $room->qr_code_image_url = QRService::generateSvgDataUri($expectedUrl);
                 $room->save();
+                $room->timestamps = true;
             }
         }
 
@@ -94,8 +96,21 @@ class HotelRoomController extends Controller
             'floor' => 'nullable|integer',
         ]);
 
+        if ($request->filled('category_id')) {
+            $validCat = RoomCategory::where('id', $request->category_id)->where('owner_id', $ownerId)->exists();
+            if (!$validCat) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'INVALID_CATEGORY', 'message' => 'Selected room category does not belong to this property.']
+                ], 422);
+            }
+        }
+
         $owner = Owner::with('plan')->find($ownerId);
-        $maxRooms = $owner->plan ? $owner->plan->max_rooms : 10;
+        if (!$owner) {
+            return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Owner not found']], 404);
+        }
+        $maxRooms = (int) ($owner->plan ? $owner->plan->max_rooms : 10);
         $currentCount = Room::where('owner_id', $ownerId)->count();
 
         if ($maxRooms > 0 && $currentCount >= $maxRooms) {
@@ -150,7 +165,20 @@ class HotelRoomController extends Controller
             $room->status = $request->status;
         }
 
-        if ($request->has('category_id')) $room->category_id = $request->category_id;
+        if ($request->has('category_id')) {
+            if ($request->filled('category_id')) {
+                $validCat = RoomCategory::where('id', $request->category_id)->where('owner_id', $ownerId)->exists();
+                if (!$validCat) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'INVALID_CATEGORY', 'message' => 'Selected room category does not belong to this property.']
+                    ], 422);
+                }
+                $room->category_id = $request->category_id;
+            } else {
+                $room->category_id = null;
+            }
+        }
         if ($request->has('floor')) $room->floor = $request->floor;
 
         $room->save();

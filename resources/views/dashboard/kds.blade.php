@@ -102,8 +102,8 @@
       const res = await fetch('/api/orders?limit=100', { headers: window.getAuthHeader() });
       const data = await res.json();
       if (data.success && Array.isArray(data.data)) {
-        // As requested: KDS shows ONLY accepted orders (preparing or ready), NEVER pending!
-        const acceptedOrders = data.data.filter(o => o.status === 'preparing' || o.status === 'ready');
+        // KDS shows preparing, ready, and paid takeaway tickets (oldest first)
+        const acceptedOrders = data.data.filter(o => o.status === 'preparing' || o.status === 'ready' || (o.status === 'pending' && o.orderType === 'takeaway'));
 
         // As requested: exclude water bottles / non-kitchen items. If an order ONLY has water bottles, hide ticket entirely from chef.
         const kitchenTickets = acceptedOrders.filter(o => {
@@ -158,19 +158,20 @@
       card.className = `p-5 rounded-[var(--radius-xl)] ${borderClass} border-2 shadow-md space-y-4 flex flex-col justify-between transition hover:border-[var(--accent)] animate-in fade-in duration-200`;
 
       // Filter out water bottles from ticket line items
+      const esc = window.escapeHtml;
       const kitchenItems = (order.items || []).filter(isKitchenDish);
       const itemsList = kitchenItems.map(i => {
-        const variantTag = i.selectedVariant ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-500/30 ml-1.5">${i.selectedVariant}</span>` : '';
+        const variantTag = i.selectedVariant ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-500/30 ml-1.5">${esc(i.selectedVariant)}</span>` : '';
         const addonsTags = (i.selectedAddons && i.selectedAddons.length > 0)
-          ? i.selectedAddons.map(a => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold border border-emerald-500/20 mr-1">+ ${a.name || a}</span>`).join('')
+          ? i.selectedAddons.map(a => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold border border-emerald-500/20 mr-1">+ ${esc(a.name || a)}</span>`).join('')
           : '';
-        const notesTag = i.notes ? `<div class="text-[10px] text-amber-800 dark:text-amber-300 font-semibold italic mt-0.5 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> ${i.notes}</div>` : '';
+        const notesTag = i.notes ? `<div class="text-[10px] text-amber-800 dark:text-amber-300 font-semibold italic mt-0.5 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> ${esc(i.notes)}</div>` : '';
 
         return `
           <li class="flex flex-col py-1.5 border-b border-[var(--border)] last:border-0">
             <div class="flex items-center justify-between text-xs">
               <span class="font-bold text-[var(--text-primary)] text-sm">
-                <strong class="text-amber-600 font-extrabold mr-1.5">${i.quantity}x</strong> ${i.menuItemName}
+                <strong class="text-amber-600 font-extrabold mr-1.5">${Number(i.quantity)}x</strong> ${esc(i.menuItemName)}
                 ${variantTag}
               </span>
             </div>
@@ -182,36 +183,80 @@
 
       const notes = order.notes ? `
         <div class="p-2.5 rounded-[var(--radius-sm)] bg-amber-500/10 border border-amber-500/20 text-xs text-amber-900 font-semibold">
-          <strong>Special Request:</strong> ${order.notes}
+          <strong>Special Request:</strong> ${esc(order.notes)}
         </div>
       ` : '';
 
-      const locBadge = order.orderType === 'room_service'
-        ? `<span class="px-2.5 py-1 rounded-[var(--radius-sm)] bg-purple-600 text-white font-bold text-xs flex items-center gap-1 font-sans">
-             <i data-lucide="hotel" class="w-3.5 h-3.5 shrink-0"></i>
-             <span>${order.hotelName || 'Partner Hotel'} • Room #${order.roomNumber}</span>
-           </span>`
-        : `<span class="font-serif font-bold text-base text-[var(--text-primary)]">Table #${order.tableNumber}</span>`;
+      let locBadge = '';
+      if (order.orderType === 'takeaway') {
+        locBadge = `
+          <div class="flex flex-col">
+            <span class="px-2.5 py-1 rounded-[var(--radius-sm)] bg-purple-700 text-white font-black text-xs flex items-center gap-1.5 font-mono shadow-xs">
+              <i data-lucide="shopping-bag" class="w-3.5 h-3.5 shrink-0"></i>
+              <span>TAKEAWAY ${esc(order.pickupToken || '')}</span>
+            </span>
+            <span class="text-[10px] font-bold text-[var(--text-secondary)] mt-0.5 truncate">
+              ${esc(order.customerName || 'Customer')} • ${esc(order.customerPhone || '')}
+            </span>
+            <span class="text-[9px] font-bold ${order.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-emerald-700'} flex items-center gap-1 mt-0.5">
+              <i data-lucide="${order.paymentStatus === 'paid' ? 'shield-check' : 'smartphone'}" class="w-3 h-3 shrink-0"></i>
+              <span>${order.paymentStatus === 'paid' ? 'PAID ONLINE' : 'UPI AT PICKUP'}</span>
+            </span>
+          </div>`;
+      } else if (order.orderType === 'room_service') {
+        locBadge = `
+          <span class="px-2.5 py-1 rounded-[var(--radius-sm)] bg-purple-600 text-white font-bold text-xs flex items-center gap-1 font-sans">
+            <i data-lucide="hotel" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>${esc(order.hotelName || 'Partner Hotel')} • Room #${esc(order.roomNumber)}</span>
+          </span>`;
+      } else {
+        const payTag = order.paymentMethod === 'razorpay'
+          ? `<span class="text-[9px] font-bold text-emerald-600 flex items-center gap-1 mt-0.5"><i data-lucide="credit-card" class="w-3 h-3"></i> PAID ONLINE</span>`
+          : `<span class="text-[9px] font-bold text-amber-600 flex items-center gap-1 mt-0.5"><i data-lucide="banknote" class="w-3 h-3"></i> CASH AT TABLE</span>`;
+        locBadge = `
+          <div>
+            <span class="font-serif font-bold text-base text-[var(--text-primary)]">Table #${Number(order.tableNumber)}</span>
+            ${payTag}
+          </div>`;
+      }
 
       const isReadyState = order.status === 'ready';
+      const isPendingState = order.status === 'pending';
 
       const statusBadge = isReadyState
         ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-black text-[11px] uppercase tracking-wider flex items-center gap-1">
              <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-700"></i> Pass Ready
            </span>`
-        : `<span class="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black text-[11px] uppercase tracking-wider flex items-center gap-1">
-             <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-700"></i> Cooking
-           </span>`;
+        : (isPendingState
+          ? `<span class="px-2.5 py-1 rounded-full bg-blue-100 border border-blue-300 text-blue-900 font-black text-[11px] uppercase tracking-wider flex items-center gap-1">
+               <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-700"></i> New Ticket
+             </span>`
+          : `<span class="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-black text-[11px] uppercase tracking-wider flex items-center gap-1">
+               <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-700"></i> Cooking
+             </span>`);
 
-      const actionBtn = isReadyState
-        ? `<button onclick="updateKdsStatus('${order.id}', 'completed')" class="w-full py-3 rounded-[var(--radius-md)] bg-[var(--accent)] hover:bg-[#023d2b] text-white font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
-             <i data-lucide="bell" class="w-4 h-4"></i>
-             <span>Served to Guest</span>
-           </button>`
-        : `<button onclick="updateKdsStatus('${order.id}', 'ready')" class="w-full py-3 rounded-[var(--radius-md)] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
-             <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
-             <span>Order Ready / Plate Up</span>
-           </button>`;
+      let actionBtn = '';
+      if (isReadyState) {
+        const readyText = order.orderType === 'takeaway' ? 'Handed to Customer' : 'Served to Guest';
+        actionBtn = `
+          <button onclick="updateKdsStatus('${order.id}', 'completed')" class="w-full py-3 rounded-[var(--radius-md)] bg-[var(--accent)] hover:bg-[#023d2b] text-white font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="check-check" class="w-4 h-4"></i>
+            <span>${readyText}</span>
+          </button>`;
+      } else if (isPendingState) {
+        actionBtn = `
+          <button onclick="updateKdsStatus('${order.id}', 'preparing')" class="w-full py-3 rounded-[var(--radius-md)] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="flame" class="w-4 h-4"></i>
+            <span>Start Preparing Food</span>
+          </button>`;
+      } else {
+        const markReadyText = order.orderType === 'takeaway' ? 'Ready for Pickup / Call #' + (order.pickupToken || '') : 'Order Ready / Plate Up';
+        actionBtn = `
+          <button onclick="updateKdsStatus('${order.id}', 'ready')" class="w-full py-3 rounded-[var(--radius-md)] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+            <span>${markReadyText}</span>
+          </button>`;
+      }
 
       card.innerHTML = `
         <div>

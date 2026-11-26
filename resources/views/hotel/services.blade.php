@@ -41,6 +41,14 @@
   let currentTab = 'pending';
 
   document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const ownerStr = localStorage.getItem('owner');
+      const owner = ownerStr ? JSON.parse(ownerStr) : null;
+      if (owner && owner.businessType === 'RESTAURANT') {
+        window.location.href = '/dashboard';
+        return;
+      }
+    } catch(e) {}
     loadServices();
 
     window.addEventListener('qrestro:service:request', () => loadServices());
@@ -117,6 +125,7 @@
         `;
       }
 
+      const esc = window.escapeHtml;
       const roomNum = req.room ? req.room.room_number : '-';
       const guestName = req.booking && req.booking.guest ? req.booking.guest.full_name : 'Guest';
       const timeStr = new Date(req.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -129,23 +138,23 @@
         <div>
           <div class="flex items-center justify-between pb-3 border-b border-[var(--border)]">
             <div class="flex items-center gap-2">
-              <span class="font-serif font-bold text-base text-[var(--text-primary)]">Room ${roomNum}</span>
-              <span class="px-2 py-0.5 rounded bg-[var(--bg-base)] text-[10px] font-bold text-[var(--accent)] uppercase">${req.category}</span>
+              <span class="font-serif font-bold text-base text-[var(--text-primary)]">Room ${esc(roomNum)}</span>
+              <span class="px-2 py-0.5 rounded bg-[var(--bg-base)] text-[10px] font-bold text-[var(--accent)] uppercase">${esc(req.category)}</span>
             </div>
-            <span class="font-mono text-xs text-[var(--text-muted)]">${timeStr}</span>
+            <span class="font-mono text-xs text-[var(--text-muted)]">${esc(timeStr)}</span>
           </div>
 
           <div class="py-3 space-y-2">
             <div class="flex items-start gap-2">
               <i data-lucide="${catIcon}" class="w-4 h-4 text-[var(--accent)] shrink-0 mt-0.5"></i>
               <div>
-                <h4 class="font-bold text-sm text-[var(--text-primary)]">${req.service_name}</h4>
-                <p class="text-xs text-[var(--text-secondary)]">Requested by: <strong>${guestName}</strong></p>
+                <h4 class="font-bold text-sm text-[var(--text-primary)]">${esc(req.service_name)}</h4>
+                <p class="text-xs text-[var(--text-secondary)]">Requested by: <strong>${esc(guestName)}</strong></p>
               </div>
             </div>
             ${req.notes ? `
               <div class="p-2.5 rounded bg-[var(--bg-base)] border border-[var(--border)] text-xs text-[var(--text-secondary)]">
-                <strong>Note:</strong> ${req.notes}
+                <strong>Note:</strong> ${esc(req.notes)}
               </div>
             ` : ''}
           </div>

@@ -59,8 +59,13 @@
           <!-- Populated by JS -->
         </div>
 
+        <div id="receipt-paid-online-row" class="hidden pt-2 flex justify-between items-center text-xs font-bold text-emerald-700">
+          <span>Already Paid Online (Razorpay)</span>
+          <span id="receipt-paid-online-total" class="font-mono">₹0.00</span>
+        </div>
+
         <div class="pt-3 border-t-2 border-[var(--border)] flex justify-between items-center text-sm font-bold text-[var(--text-primary)]">
-          <span>Grand Total</span>
+          <span>Balance Due (Cash)</span>
           <span id="receipt-grand-total" class="font-mono text-base text-[var(--accent)]">₹0.00</span>
         </div>
       </div>
@@ -173,11 +178,14 @@
         statusBadge = '<span class="px-2.5 py-0.5 rounded-full bg-slate-500/10 text-slate-600 font-bold text-[11px]">Idle</span>';
         btnAction = `<button disabled class="w-full py-2 rounded-[var(--radius-sm)] bg-[var(--bg-base)] text-[var(--text-muted)] text-xs font-medium cursor-not-allowed">No Active Bill</button>`;
       } else if (table.status === 'active') {
-        statusBadge = '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold text-[11px] animate-pulse">Dining / Cooking</span>';
-        btnAction = `<button onclick="openReceiptModal(${table.tableNumber})" class="w-full py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold shadow-sm transition">View Bill (₹${parseFloat(table.session.totalAmount).toFixed(2)})</button>`;
+        const isKitchenOnly = table.session && table.session.servedOrdersCount === 0;
+        statusBadge = isKitchenOnly
+          ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold text-[11px] animate-pulse">Kitchen Cooking</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold text-[11px] animate-pulse">Dining / Active</span>';
+        btnAction = `<button onclick="openReceiptModal(${Number(table.tableNumber)})" class="w-full py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-xs font-bold shadow-sm transition">${isKitchenOnly ? 'View Running Order' : 'View Bill'} (₹${parseFloat(table.session.totalAmount).toFixed(2)})</button>`;
       } else {
         statusBadge = '<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-bold text-[11px]">Served / Ready to Pay</span>';
-        btnAction = `<button onclick="openReceiptModal(${table.tableNumber})" class="w-full py-2 rounded-[var(--radius-sm)] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Settle Bill (₹${parseFloat(table.session.totalAmount).toFixed(2)})</button>`;
+        btnAction = `<button onclick="openReceiptModal(${Number(table.tableNumber)})" class="w-full py-2 rounded-[var(--radius-sm)] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">Settle Bill (₹${parseFloat(table.session.totalAmount).toFixed(2)})</button>`;
       }
 
       const itemCount = table.session ? table.session.items.reduce((sum, i) => sum + i.quantity, 0) : 0;
@@ -198,8 +206,14 @@
               <span>Items Ordered:</span>
               <span class="font-semibold text-[var(--text-primary)]">${itemCount} dish(es)</span>
             </div>
+            ${(table.session && parseFloat(table.session.paidOnlineAmount || 0) > 0) ? `
+              <div class="flex justify-between text-emerald-700 font-semibold">
+                <span>Paid Online (Razorpay):</span>
+                <span class="font-mono">₹${parseFloat(table.session.paidOnlineAmount).toFixed(2)}</span>
+              </div>
+            ` : ''}
             <div class="flex justify-between font-bold text-[var(--text-primary)] pt-1 border-t border-[var(--border)]">
-              <span>Total Accrued:</span>
+              <span>Balance Due:</span>
               <span class="font-mono text-sm text-[var(--accent)]">₹${table.session ? parseFloat(table.session.totalAmount).toFixed(2) : '0.00'}</span>
             </div>
           </div>
@@ -237,16 +251,17 @@
       table.session.items.forEach(item => {
         const row = document.createElement('div');
         row.className = 'flex justify-between items-start py-2';
-        const variantText = item.selectedVariant ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-[10px] font-bold text-slate-700 dark:text-slate-300 mr-1">${item.selectedVariant}</span>` : '';
+        const esc = window.escapeHtml;
+        const variantText = item.selectedVariant ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-[10px] font-bold text-slate-700 dark:text-slate-300 mr-1">${esc(item.selectedVariant)}</span>` : '';
         const addonsText = (item.selectedAddons && item.selectedAddons.length > 0)
-          ? item.selectedAddons.map(a => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold mr-1">+ ${a.name || a}</span>`).join('')
+          ? item.selectedAddons.map(a => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold mr-1">+ ${esc(a.name || a)}</span>`).join('')
           : '';
-        const notesText = item.notes ? `<div class="text-[10px] text-amber-700 font-semibold italic mt-0.5">Note: ${item.notes}</div>` : '';
+        const notesText = item.notes ? `<div class="text-[10px] text-amber-700 font-semibold italic mt-0.5">Note: ${esc(item.notes)}</div>` : '';
 
         row.innerHTML = `
           <div>
             <p class="font-bold text-[var(--text-primary)]">
-              <span class="text-[var(--accent)] font-extrabold mr-1">${item.quantity}x</span> ${item.menuItemName}
+              <span class="text-[var(--accent)] font-extrabold mr-1">${Number(item.quantity)}x</span> ${esc(item.menuItemName)}
               ${variantText}
             </p>
             ${addonsText ? `<div class="mt-0.5 flex flex-wrap gap-1">${addonsText}</div>` : ''}
@@ -270,6 +285,17 @@
       itemsContainer.appendChild(notice);
     }
 
+    const paidOnlineRow = document.getElementById('receipt-paid-online-row');
+    const paidOnlineEl = document.getElementById('receipt-paid-online-total');
+    const paidOnlineVal = parseFloat(table.session.paidOnlineAmount || 0);
+    if (paidOnlineRow && paidOnlineEl) {
+      if (paidOnlineVal > 0) {
+        paidOnlineEl.textContent = `₹${paidOnlineVal.toFixed(2)}`;
+        paidOnlineRow.classList.remove('hidden');
+      } else {
+        paidOnlineRow.classList.add('hidden');
+      }
+    }
     document.getElementById('receipt-grand-total').textContent = `₹${parseFloat(table.session.totalAmount).toFixed(2)}`;
     document.getElementById('receipt-modal').classList.remove('hidden');
     lucide.createIcons();
@@ -312,17 +338,18 @@
   function printReceipt() {
     if (!activeSelectedTable || !activeSelectedTable.session) return;
     const t = activeSelectedTable;
+    const esc = window.escapeHtml;
     const itemsHtml = t.session.items.map(i => {
-      const variantStr = i.selectedVariant ? ` (${i.selectedVariant})` : '';
+      const variantStr = i.selectedVariant ? ` (${esc(i.selectedVariant)})` : '';
       const addonsStr = (i.selectedAddons && i.selectedAddons.length > 0)
-        ? `<div style="font-size: 10px; color: #555;">+ ${i.selectedAddons.map(a => a.name || a).join(', ')}</div>`
+        ? `<div style="font-size: 10px; color: #555;">+ ${i.selectedAddons.map(a => esc(a.name || a)).join(', ')}</div>`
         : '';
-      const notesStr = i.notes ? `<div style="font-size: 10px; font-style: italic; color: #666;">Note: ${i.notes}</div>` : '';
+      const notesStr = i.notes ? `<div style="font-size: 10px; font-style: italic; color: #666;">Note: ${esc(i.notes)}</div>` : '';
 
       return `
         <tr>
           <td style="padding: 4px 0; vertical-align: top;">
-            <div class="bold">${i.quantity}x ${i.menuItemName}${variantStr}</div>
+            <div class="bold">${Number(i.quantity)}x ${esc(i.menuItemName)}${variantStr}</div>
             ${addonsStr}
             ${notesStr}
           </td>

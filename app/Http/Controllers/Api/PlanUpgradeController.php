@@ -74,7 +74,10 @@ class PlanUpgradeController extends Controller
     {
         $request->validate([
             'plan_id' => 'required|uuid|exists:subscription_plans,id',
+            'billing_cycle' => 'nullable|in:monthly,half_yearly',
         ]);
+
+        $billingCycle = $request->input('billing_cycle', 'monthly');
 
         $user = $request->attributes->get('auth_user');
         $owner = Owner::with('plan')->find($user->id);
@@ -95,6 +98,20 @@ class PlanUpgradeController extends Controller
             ], 404);
         }
 
+        // Verify plan belongs to owner's business vertical (or COMBO)
+        $biz = $owner->business_type ?? 'RESTAURANT';
+        $allowedPlanTypes = match ($biz) {
+            'BOTH' => ['BOTH', 'COMBO', 'RESTAURANT', 'HOTEL'],
+            'HOTEL' => ['HOTEL', 'COMBO'],
+            default => ['RESTAURANT', 'COMBO'],
+        };
+        if (!in_array($newPlan->business_type, $allowedPlanTypes, true)) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'PLAN_MISMATCH', 'message' => 'Selected plan is not compatible with your business type']
+            ], 422);
+        }
+
         // Don't allow "upgrading" to same plan
         if ($owner->plan_id === $newPlan->id) {
             return response()->json([
@@ -103,11 +120,12 @@ class PlanUpgradeController extends Controller
             ], 400);
         }
 
-        // If the plan is FREE (price = 0), just upgrade directly without payment
+        // Free plans (price <= 0) switch immediately without calling Razorpay
         if ((float) $newPlan->price <= 0) {
             $owner->plan_id = $newPlan->id;
             $owner->subscription_status = 'active';
             $owner->save();
+            \Illuminate\Support\Facades\Cache::forget("owner_account_status_{$owner->id}");
 
             return response()->json([
                 'success' => true,
@@ -119,29 +137,28 @@ class PlanUpgradeController extends Controller
             ]);
         }
 
-        // Load Razorpay credentials from platform settings
-        $razorpayKeyId = PlatformSetting::get('razorpay_key_id', '');
-        $razorpayKeySecret = PlatformSetting::get('razorpay_key_secret', '');
+        // Load Razorpay credentials strictly from Vyora Platform settings (never venue owner keys)
+        $razorpayKeyId = trim((string) PlatformSetting::get('razorpay_key_id', ''));
+        $razorpayKeySecret = trim((string) PlatformSetting::get('razorpay_key_secret', ''));
         $gatewayMode = PlatformSetting::get('payment_gateway_mode', 'manual');
+        $platformName = (string) PlatformSetting::get('platform_name', 'Vyora');
 
         if ($gatewayMode !== 'razorpay' || empty($razorpayKeyId) || empty($razorpayKeySecret)) {
-            // Manual mode — just upgrade directly (admin-managed billing)
-            $owner->plan_id = $newPlan->id;
-            $owner->subscription_status = 'active';
-            $owner->save();
-
             return response()->json([
-                'success' => true,
-                'data' => [
-                    'free_upgrade' => true,
-                    'message' => 'Plan upgraded to ' . $newPlan->tier . '. Payment will be collected offline by platform admin.',
-                    'plan' => $newPlan,
+                'success' => false,
+                'error' => [
+                    'code' => 'GATEWAY_NOT_ACTIVE',
+                    'message' => 'Online Razorpay checkout is not active right now. Please contact your platform administrator for paid plan activation.'
                 ]
-            ]);
+            ], 422);
         }
 
-        // Create Razorpay Order via API
-        $amountInPaise = (int) round($newPlan->price * 100);
+        // Create Razorpay Order via API (Monthly or Half-Yearly 6 months with 15% discount)
+        $monthlyPrice = (float) $newPlan->price;
+        $chargeAmount = $billingCycle === 'half_yearly'
+            ? round($monthlyPrice * 6 * 0.85, 2)
+            : $monthlyPrice;
+        $amountInPaise = (int) round($chargeAmount * 100);
         $currencyCode = PlatformSetting::get('currency_code', 'INR');
         $receiptId = 'plan_' . Str::random(16);
 
@@ -154,6 +171,7 @@ class PlanUpgradeController extends Controller
                 'owner_username' => $owner->username,
                 'plan_id' => $newPlan->id,
                 'plan_tier' => $newPlan->tier,
+                'billing_cycle' => $billingCycle,
                 'venue_name' => $owner->restaurant_name,
             ],
         ];
@@ -192,11 +210,25 @@ class PlanUpgradeController extends Controller
                 ], 400);
             }
 
+            \Illuminate\Support\Facades\DB::table('plan_upgrade_orders')->insert([
+                'id' => Str::uuid()->toString(),
+                'owner_id' => $owner->id,
+                'plan_id' => $newPlan->id,
+                'billing_cycle' => $billingCycle,
+                'amount' => $chargeAmount,
+                'currency' => strtoupper($currencyCode),
+                'razorpay_order_id' => $rzpOrder['id'],
+                'status' => 'pending',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             return response()->json([
                 'success' => true,
                 'data' => [
                     'razorpay_order_id' => $rzpOrder['id'],
                     'razorpay_key_id' => $razorpayKeyId,
+                    'platform_name' => $platformName,
                     'amount' => $amountInPaise,
                     'currency' => strtoupper($currencyCode),
                     'plan' => $newPlan,
@@ -219,7 +251,7 @@ class PlanUpgradeController extends Controller
 
     /**
      * POST /api/plans/verify-payment
-     * Verifies Razorpay payment signature and upgrades the plan.
+     * Verifies Razorpay payment signature and upgrades the plan atomically.
      */
     public function verifyPayment(Request $request)
     {
@@ -249,10 +281,10 @@ class PlanUpgradeController extends Controller
             ], 500);
         }
 
-        // Verify signature: HMAC-SHA256 of "order_id|payment_id" using key_secret
-        $orderId = $request->input('razorpay_order_id');
-        $paymentId = $request->input('razorpay_payment_id');
-        $signature = $request->input('razorpay_signature');
+        $orderId = trim((string) $request->input('razorpay_order_id'));
+        $paymentId = trim((string) $request->input('razorpay_payment_id'));
+        $signature = trim((string) $request->input('razorpay_signature'));
+        $requestedPlanId = (string) $request->input('plan_id');
 
         $expectedSignature = hash_hmac('sha256', $orderId . '|' . $paymentId, $razorpayKeySecret);
 
@@ -263,38 +295,83 @@ class PlanUpgradeController extends Controller
             ], 400);
         }
 
-        // Payment verified — upgrade the plan
-        $newPlan = SubscriptionPlan::find($request->input('plan_id'));
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($owner, $orderId, $paymentId, $requestedPlanId) {
+            $pendingOrder = \Illuminate\Support\Facades\DB::table('plan_upgrade_orders')
+                ->where('razorpay_order_id', $orderId)
+                ->lockForUpdate()
+                ->first();
 
-        if (!$newPlan) {
+            if (!$pendingOrder || $pendingOrder->owner_id !== $owner->id) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'ORDER_MISMATCH', 'message' => 'Payment order does not belong to your account or was not initiated here.']
+                ], 403);
+            }
+
+            if ($pendingOrder->plan_id !== $requestedPlanId) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'PLAN_MISMATCH', 'message' => 'Verified order plan does not match the requested plan.']
+                ], 422);
+            }
+
+            if ($pendingOrder->status !== 'pending') {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'ALREADY_PROCESSED', 'message' => 'This payment order has already been finalized.']
+                ], 409);
+            }
+
+            $replayExists = \Illuminate\Support\Facades\DB::table('plan_upgrade_orders')
+                ->where('razorpay_payment_id', $paymentId)
+                ->exists();
+            if ($replayExists) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'REPLAY_DETECTED', 'message' => 'This payment ID has already been redeemed.']
+                ], 409);
+            }
+
+            $newPlan = SubscriptionPlan::find($pendingOrder->plan_id);
+            if (!$newPlan) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'PLAN_NOT_FOUND', 'message' => 'Selected plan no longer exists']
+                ], 404);
+            }
+
+            \Illuminate\Support\Facades\DB::table('plan_upgrade_orders')
+                ->where('id', $pendingOrder->id)
+                ->update([
+                    'razorpay_payment_id' => $paymentId,
+                    'status' => 'paid',
+                    'paid_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+            $oldPlanTier = $owner->plan ? $owner->plan->tier : 'FREE';
+            $owner->plan_id = $newPlan->id;
+            $owner->subscription_status = 'active';
+            $owner->save();
+            \Illuminate\Support\Facades\Cache::forget("owner_account_status_{$owner->id}");
+
+            \Illuminate\Support\Facades\Log::info('Plan upgrade completed', [
+                'owner_id' => $owner->id,
+                'owner_username' => $owner->username,
+                'old_plan' => $oldPlanTier,
+                'new_plan' => $newPlan->tier,
+                'razorpay_payment_id' => $paymentId,
+                'razorpay_order_id' => $orderId,
+            ]);
+
             return response()->json([
-                'success' => false,
-                'error' => ['code' => 'PLAN_NOT_FOUND', 'message' => 'Selected plan no longer exists']
-            ], 404);
-        }
-
-        $oldPlanTier = $owner->plan ? $owner->plan->tier : 'FREE';
-
-        $owner->plan_id = $newPlan->id;
-        $owner->subscription_status = 'active';
-        $owner->save();
-
-        \Illuminate\Support\Facades\Log::info('Plan upgrade completed', [
-            'owner_id' => $owner->id,
-            'owner_username' => $owner->username,
-            'old_plan' => $oldPlanTier,
-            'new_plan' => $newPlan->tier,
-            'razorpay_payment_id' => $paymentId,
-            'razorpay_order_id' => $orderId,
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'data' => [
-                'message' => 'Payment verified! Your plan has been upgraded to ' . $newPlan->tier,
-                'plan' => $newPlan,
-                'payment_id' => $paymentId,
-            ]
-        ]);
+                'success' => true,
+                'data' => [
+                    'message' => 'Payment verified! Your plan has been upgraded to ' . $newPlan->tier,
+                    'plan' => $newPlan,
+                    'payment_id' => $paymentId,
+                ]
+            ]);
+        });
     }
 }

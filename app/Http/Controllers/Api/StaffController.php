@@ -4,17 +4,34 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\Owner;
 use App\Models\StaffMember;
 use App\Services\SecurityService;
 
 class StaffController extends Controller
 {
+    private function allowedRolesForBusinessType(?string $businessType): array
+    {
+        return match (strtoupper((string) $businessType)) {
+            'HOTEL' => ['FRONT_DESK', 'HOUSEKEEPING', 'MANAGER'],
+            'RESTAURANT' => ['CHEF', 'WAITER', 'CASHIER', 'MANAGER'],
+            default => ['FRONT_DESK', 'HOUSEKEEPING', 'CHEF', 'WAITER', 'CASHIER', 'MANAGER'],
+        };
+    }
+
     public function index(Request $request)
     {
         $user = $request->attributes->get('auth_user');
         $staff = StaffMember::where('owner_id', $user->id)
             ->orderBy('created_at', 'desc')
             ->get();
+
+        $pinCounts = $staff->filter(fn ($s) => $s->is_active && !empty($s->pin))
+            ->countBy(fn ($s) => (string) $s->pin);
+
+        $staff->each(function ($s) use ($pinCounts) {
+            $s->setAttribute('is_pin_shared', !empty($s->pin) && ($pinCounts->get((string) $s->pin, 0) > 1));
+        });
 
         return response()->json([
             'success' => true,
@@ -25,6 +42,8 @@ class StaffController extends Controller
     public function store(Request $request)
     {
         $user = $request->attributes->get('auth_user');
+        $owner = Owner::find($user->id);
+        $allowedRoles = $this->allowedRolesForBusinessType($owner?->business_type ?? ($user->businessType ?? 'BOTH'));
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -35,6 +54,16 @@ class StaffController extends Controller
             'pin' => 'nullable|string|max:10',
             'role' => 'required|in:FRONT_DESK,HOUSEKEEPING,CHEF,WAITER,CASHIER,MANAGER',
         ]);
+
+        if (!in_array($validated['role'], $allowedRoles, true)) {
+            return response()->json([
+                'success' => false,
+                'error' => [
+                    'code' => 'ROLE_NOT_ALLOWED_FOR_VENUE',
+                    'message' => "Role {$validated['role']} is not applicable for a {$owner?->business_type} venue.",
+                ]
+            ], 422);
+        }
 
         $existing = StaffMember::where('owner_id', $user->id)
             ->where('username', strtolower(trim($validated['username'])))
@@ -89,19 +118,48 @@ class StaffController extends Controller
             'is_active' => 'sometimes|boolean',
         ]);
 
-        if (isset($validated['name'])) $staff->name = $validated['name'];
-        if (isset($validated['username'])) $staff->username = strtolower(trim($validated['username']));
-        if (isset($validated['email'])) $staff->email = $validated['email'];
-        if (isset($validated['phone'])) $staff->phone = $validated['phone'];
-        if (isset($validated['role'])) $staff->role = $validated['role'];
+        if (isset($validated['name'])) $staff->name = trim($validated['name']);
+        if (array_key_exists('username', $validated)) {
+            $nextUsername = strtolower(trim((string) $validated['username']));
+            if ($nextUsername !== '' && $nextUsername !== $staff->username) {
+                $dup = StaffMember::where('owner_id', $user->id)
+                    ->where('username', $nextUsername)
+                    ->where('id', '!=', $staff->id)
+                    ->exists();
+                if ($dup) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'DUPLICATE', 'message' => 'A staff member with this username already exists in your venue.']
+                    ], 422);
+                }
+                $staff->username = $nextUsername;
+            }
+        }
+        if (array_key_exists('email', $validated)) $staff->email = $validated['email'] ?: null;
+        if (array_key_exists('phone', $validated)) $staff->phone = $validated['phone'] ?: null;
+        if (isset($validated['role'])) {
+            $owner = Owner::find($user->id);
+            $allowedRoles = $this->allowedRolesForBusinessType($owner?->business_type ?? ($user->businessType ?? 'BOTH'));
+            if (!in_array($validated['role'], $allowedRoles, true)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'ROLE_NOT_ALLOWED_FOR_VENUE',
+                        'message' => "Role {$validated['role']} is not applicable for a {$owner?->business_type} venue.",
+                    ]
+                ], 422);
+            }
+            $staff->role = $validated['role'];
+        }
         if (isset($validated['is_active'])) $staff->is_active = (bool) $validated['is_active'];
-        if (isset($validated['pin'])) $staff->pin = $validated['pin'];
+        if (array_key_exists('pin', $validated)) $staff->pin = $validated['pin'] !== null && trim((string) $validated['pin']) !== '' ? trim((string) $validated['pin']) : null;
 
         if (!empty($validated['password'])) {
             $staff->password_hash = SecurityService::hashPassword($validated['password']);
         }
 
         $staff->save();
+        \Illuminate\Support\Facades\Cache::forget("staff_active_status_{$staff->id}");
 
         return response()->json([
             'success' => true,
@@ -118,7 +176,9 @@ class StaffController extends Controller
             return response()->json(['success' => false, 'error' => ['message' => 'Staff member not found']], 404);
         }
 
+        $staffId = $staff->id;
         $staff->delete();
+        \Illuminate\Support\Facades\Cache::forget("staff_active_status_{$staffId}");
 
         return response()->json([
             'success' => true,

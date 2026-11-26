@@ -16,12 +16,33 @@ class ReportController extends Controller
         $startStr = $request->query('startDate');
         $endStr = $request->query('endDate');
 
-        $startDate = $startStr ? Carbon::parse($startStr) : Carbon::today('Asia/Kolkata')->subDays(30)->startOfDay();
-        $endDate = $endStr ? Carbon::parse($endStr) : Carbon::today('Asia/Kolkata')->endOfDay();
+        try {
+            $startLocal = $startStr
+                ? Carbon::parse($startStr, 'Asia/Kolkata')->startOfDay()
+                : Carbon::today('Asia/Kolkata')->subDays(30)->startOfDay();
+            $endLocal = $endStr
+                ? Carbon::parse($endStr, 'Asia/Kolkata')->endOfDay()
+                : Carbon::today('Asia/Kolkata')->endOfDay();
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'INVALID_DATE', 'message' => 'Invalid startDate or endDate format.']
+            ], 400);
+        }
+
+        if ($startLocal->gt($endLocal)) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'INVALID_DATE_RANGE', 'message' => 'startDate cannot be after endDate.']
+            ], 400);
+        }
+
+        $startUtc = $startLocal->copy()->utc();
+        $endUtc = $endLocal->copy()->utc();
 
         $orders = Order::where('owner_id', $user->id)
             ->where('status', 'completed')
-            ->whereBetween('created_at', [$startDate, $endDate])
+            ->whereBetween('created_at', [$startUtc, $endUtc])
             ->with('items')
             ->orderBy('created_at', 'asc')
             ->get();
@@ -30,13 +51,13 @@ class ReportController extends Controller
         $totalRevenue = (float) $orders->sum('total_amount');
         $averageTicketSize = $totalOrders > 0 ? $totalRevenue / $totalOrders : 0;
 
-        // Daily sales breakdown
+        // Daily sales breakdown in Asia/Kolkata calendar dates
         $dailyMap = [];
-        $temp = $startDate->copy()->startOfDay();
-        $daysDiff = $temp->diffInDays($endDate);
+        $temp = $startLocal->copy()->startOfDay();
+        $daysDiff = $temp->diffInDays($endLocal);
 
         if ($daysDiff <= 90) {
-            while ($temp <= $endDate) {
+            while ($temp <= $endLocal) {
                 $dateStr = $temp->format('Y-m-d');
                 $dailyMap[$dateStr] = 0.0;
                 $temp->addDay();
@@ -46,7 +67,7 @@ class ReportController extends Controller
         $itemMap = [];
 
         foreach ($orders as $order) {
-            $dateStr = $order->created_at->format('Y-m-d');
+            $dateStr = $order->created_at->copy()->timezone('Asia/Kolkata')->format('Y-m-d');
             $amount = (float) $order->total_amount;
             $dailyMap[$dateStr] = ($dailyMap[$dateStr] ?? 0.0) + $amount;
 

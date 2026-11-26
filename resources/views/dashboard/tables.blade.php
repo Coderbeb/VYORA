@@ -12,7 +12,10 @@
       <p class="text-xs text-[var(--text-secondary)]">Every table is cryptographically signed with HMAC-SHA256.</p>
     </div>
     <div class="flex items-center gap-3">
-      <button onclick="openAddTableModal()" class="px-4 py-2 text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-sm transition flex items-center gap-1.5">
+      <span id="tables-readonly-pill" class="hidden px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--bg-base)] border border-[var(--border)] text-xs font-bold text-[var(--text-secondary)]">
+        View-Only Floor QR
+      </span>
+      <button id="tables-add-btn" onclick="openAddTableModal()" class="min-h-[44px] px-4 py-2 text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-sm transition flex items-center gap-1.5 cursor-pointer">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>Add Table</span>
       </button>
@@ -85,9 +88,30 @@
   let tablesList = [];
   let selectedTableForQr = null;
 
+  function canManageTables() {
+    try {
+      const u = JSON.parse(localStorage.getItem('owner') || '{}');
+      return !u.isStaff || (u.role || '').toUpperCase() === 'MANAGER';
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function applyTablesRoleUi() {
+    const canManage = canManageTables();
+    const addBtn = document.getElementById('tables-add-btn');
+    const pill = document.getElementById('tables-readonly-pill');
+    if (!canManage) {
+      if (addBtn) addBtn.style.display = 'none';
+      if (pill) pill.classList.remove('hidden');
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    applyTablesRoleUi();
     loadTables();
   });
+  window.addEventListener('vyora:auth:ready', () => { applyTablesRoleUi(); renderTables(tablesList); });
 
   async function loadTables() {
     try {
@@ -132,19 +156,21 @@
         </div>
 
         <div class="pt-3 border-t border-[var(--border)] space-y-2">
-          <button onclick="openQrModal('${table.id}')" class="w-full py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+          <button onclick="openQrModal('${table.id}')" class="w-full py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
             <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
             <span>View & Print QR</span>
           </button>
-          <div class="flex items-center justify-between pt-1 text-xs">
-            <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--text-secondary)]">
-              <input type="checkbox" onchange="toggleTableActive('${table.id}', this.checked)" ${table.isActive ? 'checked' : ''} class="rounded border-[var(--border)] text-[var(--accent)]">
-              <span>Accept Orders</span>
-            </label>
-            <button onclick="deleteTable('${table.id}')" class="p-1 text-red-500 hover:text-red-700" title="Delete Table">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
+          ${canManageTables() ? `
+            <div class="flex items-center justify-between pt-1 text-xs">
+              <label class="flex items-center gap-1.5 cursor-pointer font-semibold text-[var(--text-secondary)]">
+                <input type="checkbox" onchange="toggleTableActive('${table.id}', this.checked)" ${table.isActive ? 'checked' : ''} class="rounded border-[var(--border)] text-[var(--accent)]">
+                <span>Accept Orders</span>
+              </label>
+              <button onclick="deleteTable('${table.id}')" class="p-1 text-red-500 hover:text-red-700 cursor-pointer" title="Delete Table">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          ` : ''}
         </div>
       `;
       grid.appendChild(card);
@@ -236,29 +262,43 @@
 
   async function toggleTableActive(id, isActive) {
     try {
-      await fetch(`/api/tables/${id}`, {
+      const res = await fetch(`/api/tables/${id}`, {
         method: 'PUT',
         headers: window.getAuthHeader(),
         body: JSON.stringify({ isActive }),
       });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        window.showToast(data.error?.message || 'Failed to update table status', 'error');
+        loadTables();
+        return;
+      }
       window.showToast('Table status updated');
       loadTables();
     } catch(err) {
       console.error(err);
+      window.showToast('Error updating table status', 'error');
+      loadTables();
     }
   }
 
   async function deleteTable(id) {
     if (!confirm('Are you sure you want to delete this table?')) return;
     try {
-      await fetch(`/api/tables/${id}`, {
+      const res = await fetch(`/api/tables/${id}`, {
         method: 'DELETE',
         headers: window.getAuthHeader(),
       });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        window.showToast(data.error?.message || 'Failed to delete table', 'error');
+        return;
+      }
       window.showToast('Table deleted');
       loadTables();
     } catch(err) {
       console.error(err);
+      window.showToast('Error deleting table', 'error');
     }
   }
 </script>

@@ -28,15 +28,16 @@
 
     <!-- Action Buttons -->
     <div class="flex items-center gap-2 w-full sm:w-auto">
-      <button onclick="openAddRoomModal()" class="px-4 py-2 text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-sm transition flex items-center gap-1.5">
+      <span id="rooms-role-pill" class="hidden px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-base)] border border-[var(--border)] text-[11px] font-bold text-[var(--text-secondary)]"></span>
+      <button id="btn-add-room" onclick="openAddRoomModal()" class="px-4 py-2 min-h-[44px] text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-sm transition flex items-center gap-1.5 cursor-pointer">
         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
         <span>Add Room</span>
       </button>
-      <button onclick="openCategoryModal()" class="px-3 py-2 text-xs font-semibold rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition flex items-center gap-1.5">
+      <button id="btn-room-types" onclick="openCategoryModal()" class="px-3 py-2 min-h-[44px] text-xs font-semibold rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition flex items-center gap-1.5 cursor-pointer">
         <i data-lucide="layers" class="w-3.5 h-3.5"></i>
         <span>Room Types</span>
       </button>
-      <button onclick="loadRooms()" class="p-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition" title="Refresh">
+      <button onclick="loadRooms()" class="min-h-[44px] min-w-[44px] p-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition flex items-center justify-center cursor-pointer" title="Refresh">
         <i data-lucide="refresh-cw" id="room-refresh-icon" class="w-4 h-4"></i>
       </button>
     </div>
@@ -71,7 +72,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Phone Number *</label>
-          <input type="text" id="checkin-phone" required placeholder="+1 555-0199" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
+          <x-phone-input id="checkin-phone" :required="true" />
         </div>
       </div>
 
@@ -226,12 +227,52 @@
   let activeFilter = 'all';
   let selectedQrRoom = null;
 
+  function getRoomUiPerms() {
+    try {
+      const u = JSON.parse(localStorage.getItem('owner') || '{}');
+      const role = (u.role || '').toUpperCase();
+      const isStaff = Boolean(u.isStaff);
+      const isManager = !isStaff || role === 'MANAGER';
+      const canFrontDesk = isManager || role === 'FRONT_DESK';
+      const isHousekeeping = isStaff && role === 'HOUSEKEEPING';
+      return { isManager, canFrontDesk, isHousekeeping, role };
+    } catch (e) {
+      return { isManager: true, canFrontDesk: true, isHousekeeping: false, role: '' };
+    }
+  }
+
+  function applyRoomsRoleUi() {
+    const perms = getRoomUiPerms();
+    const addBtn = document.getElementById('btn-add-room');
+    const typesBtn = document.getElementById('btn-room-types');
+    const pill = document.getElementById('rooms-role-pill');
+
+    if (!perms.isManager) {
+      if (addBtn) addBtn.style.display = 'none';
+      if (typesBtn) typesBtn.style.display = 'none';
+      if (pill) {
+        pill.textContent = perms.isHousekeeping ? 'Housekeeping Turnover View' : 'Front Desk Station';
+        pill.classList.remove('hidden');
+      }
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const ownerStr = localStorage.getItem('owner');
+      const owner = ownerStr ? JSON.parse(ownerStr) : null;
+      if (owner && owner.businessType === 'RESTAURANT') {
+        window.location.href = '/dashboard';
+        return;
+      }
+    } catch(e) {}
+    applyRoomsRoleUi();
     loadRooms();
     loadCategories();
 
     window.addEventListener('qrestro:room:status', () => loadRooms());
   });
+  window.addEventListener('vyora:auth:ready', () => { applyRoomsRoleUi(); renderRoomGrid(); });
 
   async function loadCategories() {
     try {
@@ -253,20 +294,21 @@
     select.innerHTML = '<option value="">Standard Room</option>';
     catList.innerHTML = '';
 
+    const esc = window.escapeHtml;
     allCategories.forEach(cat => {
       const opt = document.createElement('option');
       opt.value = cat.id;
-      opt.textContent = `${cat.name} ($${parseFloat(cat.base_price).toFixed(2)}/night)`;
+      opt.textContent = `${cat.name} (₹${parseFloat(cat.base_price).toFixed(2)}/night)`;
       select.appendChild(opt);
 
       const div = document.createElement('div');
       div.className = 'flex items-center justify-between py-2 text-xs';
       div.innerHTML = `
         <div>
-          <p class="font-bold text-[var(--text-primary)]">${cat.name}</p>
-          <span class="text-[10px] text-[var(--text-muted)]">$${parseFloat(cat.base_price).toFixed(2)}/night • Max ${cat.max_occupancy} guests</span>
+          <p class="font-bold text-[var(--text-primary)]">${esc(cat.name)}</p>
+          <span class="text-[10px] text-[var(--text-muted)]">₹${parseFloat(cat.base_price).toFixed(2)}/night • Max ${Number(cat.max_occupancy)} guests</span>
         </div>
-        <button onclick="deleteCategory('${cat.id}')" class="p-1 text-red-500 hover:text-red-700" title="Delete">
+        <button onclick="deleteCategory('${esc(cat.id)}')" class="p-1 text-red-500 hover:text-red-700" title="Delete">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
         </button>
       `;
@@ -338,33 +380,37 @@
       let statusBadge = '';
       let statusColor = '';
       let mainAction = '';
+      const esc = window.escapeHtml;
+      const activeBooking = room.activeBooking || room.active_booking;
+      const perms = getRoomUiPerms();
 
       if (room.status === 'vacant_clean') {
         statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 font-bold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Vacant Clean</span>';
         statusColor = 'border-l-4 border-l-emerald-500';
-        mainAction = `
-          <button onclick="openCheckinModal('${room.id}')" class="w-full py-2.5 rounded-[var(--radius-sm)] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+        mainAction = perms.canFrontDesk ? `
+          <button onclick="openCheckinModal('${esc(room.id)}')" class="w-full py-2.5 rounded-[var(--radius-sm)] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
             <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
             <span>Check-In Guest</span>
           </button>
-        `;
+        ` : `<div class="p-2 rounded bg-emerald-500/10 text-center text-[11px] font-semibold text-emerald-700">Clean &amp; Ready for Guests</div>`;
       } else if (room.status === 'occupied') {
-        const guestName = room.activeBooking && room.activeBooking.guest ? room.activeBooking.guest.full_name : 'Guest';
         statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 font-bold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span> Occupied</span>';
         statusColor = 'border-l-4 border-l-blue-500';
-        mainAction = `
-          <div class="space-y-1.5">
-            <a href="/dashboard/hotel/folio/${room.activeBooking ? room.activeBooking.id : ''}" class="w-full py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
-              <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
-              <span>View Folio & Checkout</span>
-            </a>
-          </div>
-        `;
+        mainAction = perms.canFrontDesk
+          ? (activeBooking ? `
+            <div class="space-y-1.5">
+              <a href="/dashboard/hotel/folio/${esc(activeBooking.id)}" class="w-full py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+                <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                <span>View Folio & Checkout</span>
+              </a>
+            </div>
+          ` : `<div class="p-2 text-center text-[11px] text-[var(--text-muted)]">No active booking linked</div>`)
+          : `<div class="p-2 rounded bg-blue-500/10 text-center text-[11px] font-semibold text-blue-700">Room Currently Occupied</div>`;
       } else if (room.status === 'vacant_dirty') {
         statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 font-bold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Needs Cleaning</span>';
         statusColor = 'border-l-4 border-l-amber-500';
         mainAction = `
-          <button onclick="updateRoomStatus('${room.id}', 'vacant_clean')" class="w-full py-2 rounded-[var(--radius-sm)] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+          <button onclick="updateRoomStatus('${esc(room.id)}', 'vacant_clean')" class="w-full py-2 rounded-[var(--radius-sm)] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
             <span>Mark Cleaned & Ready</span>
           </button>
@@ -373,7 +419,7 @@
         statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-500/10 text-red-600 font-bold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Maintenance</span>';
         statusColor = 'border-l-4 border-l-red-500';
         mainAction = `
-          <button onclick="updateRoomStatus('${room.id}', 'vacant_dirty')" class="w-full py-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] transition">
+          <button onclick="updateRoomStatus('${esc(room.id)}', 'vacant_dirty')" class="w-full py-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer">
             Release to Housekeeping
           </button>
         `;
@@ -382,15 +428,15 @@
       card.className += ` ${statusColor}`;
 
       const catName = room.category ? room.category.name : 'Standard Room';
-      const guestInfo = room.activeBooking && room.activeBooking.guest ? `
+      const guestInfo = activeBooking && activeBooking.guest ? `
         <div class="p-2.5 rounded bg-[var(--bg-base)] border border-[var(--border)] text-xs space-y-1">
           <p class="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
             <i data-lucide="user" class="w-3.5 h-3.5 text-[var(--accent)] shrink-0"></i>
-            <span>${room.activeBooking.guest.full_name}</span>
+            <span>${esc(activeBooking.guest.full_name)}</span>
           </p>
           <p class="text-[10px] text-[var(--text-muted)] flex items-center gap-1.5">
             <i data-lucide="phone" class="w-3 h-3 shrink-0"></i>
-            <span>${room.activeBooking.guest.phone || 'No phone'}</span>
+            <span>${esc(activeBooking.guest.phone || 'No phone')}</span>
           </p>
         </div>
       ` : '';
@@ -399,8 +445,8 @@
         <div>
           <div class="flex items-center justify-between pb-3 border-b border-[var(--border)]">
             <div>
-              <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Room ${room.room_number}</h3>
-              <p class="text-[11px] text-[var(--text-muted)]">${catName} • Floor ${room.floor}</p>
+              <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Room ${esc(room.room_number)}</h3>
+              <p class="text-[11px] text-[var(--text-muted)]">${esc(catName)} • Floor ${Number(room.floor)}</p>
             </div>
             ${statusBadge}
           </div>
@@ -412,10 +458,12 @@
         <div class="space-y-2 pt-2 border-t border-[var(--border)]">
           ${mainAction}
           <div class="flex items-center justify-between pt-1">
-            <button onclick="openRoomQrModal('${room.id}')" class="text-xs text-[var(--accent)] font-semibold flex items-center gap-1 hover:underline">
-              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-              <span>In-Room QR</span>
-            </button>
+            ${perms.canFrontDesk ? `
+              <button onclick="openRoomQrModal('${room.id}')" class="text-xs text-[var(--accent)] font-semibold flex items-center gap-1 hover:underline cursor-pointer">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                <span>In-Room QR</span>
+              </button>
+            ` : `<span class="text-[11px] text-[var(--text-muted)]">Status:</span>`}
             <select onchange="updateRoomStatus('${room.id}', this.value)" class="text-[11px] font-semibold bg-[var(--bg-base)] border border-[var(--border)] rounded px-2 py-1">
               <option value="">Change Status...</option>
               <option value="vacant_clean">Set Clean</option>
@@ -466,7 +514,7 @@
     const payload = {
       room_id: document.getElementById('checkin-room-id').value,
       full_name: document.getElementById('checkin-name').value.trim(),
-      phone: document.getElementById('checkin-phone').value.trim(),
+      phone: window.vyoraGetPhoneValue('checkin-phone'),
       email: document.getElementById('checkin-email').value.trim() || null,
       id_type: document.getElementById('checkin-id-type').value,
       id_number: document.getElementById('checkin-id-num').value.trim() || null,

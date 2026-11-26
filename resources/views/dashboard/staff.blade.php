@@ -79,11 +79,11 @@
     </div>
 
     <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-      <button onclick="openAddStaffModal()" class="flex-1 sm:flex-none px-4 py-2 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs rounded-[var(--radius-sm)] transition flex items-center justify-center gap-1.5 shadow-sm">
-        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+      <button onclick="openAddStaffModal()" class="flex-1 sm:flex-none min-h-[44px] px-4 py-2 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs rounded-[var(--radius-sm)] transition flex items-center justify-center gap-1.5 shadow-sm cursor-pointer">
+        <i data-lucide="user-plus" class="w-4 h-4"></i>
         <span>Add Employee</span>
       </button>
-      <button onclick="loadStaff()" class="p-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition" title="Refresh">
+      <button onclick="loadStaff()" class="min-h-[44px] min-w-[44px] p-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition flex items-center justify-center cursor-pointer" title="Refresh">
         <i data-lucide="refresh-cw" id="staff-ref-icon" class="w-4 h-4"></i>
       </button>
     </div>
@@ -137,7 +137,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Phone Number</label>
-          <input type="text" id="staff-form-phone" placeholder="+91 98765 43210" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
+          <x-phone-input id="staff-form-phone" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Email Address</label>
@@ -148,11 +148,12 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Password</label>
-          <input type="password" id="staff-form-password" placeholder="Leave blank to keep" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
+          <input type="password" id="staff-form-password" minlength="4" placeholder="Min 4 chars (or uses PIN)" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Quick POS 4-digit PIN</label>
-          <input type="text" maxlength="6" id="staff-form-pin" placeholder="e.g. 1234" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
+          <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Quick Station PIN (4–6 digits)</label>
+          <input type="text" maxlength="6" inputmode="numeric" id="staff-form-pin" placeholder="e.g. 4821" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
+          <p class="text-[10px] text-[var(--text-muted)] mt-1">Use unique PINs per employee for 1-step PIN login.</p>
         </div>
       </div>
 
@@ -176,7 +177,7 @@
   let allStaff = [];
 
   const ROLE_LABELS = {
-    FRONT_DESK: { name: 'Front Desk', icon: 'bell', badge: 'bg-blue-500/10 text-blue-600' },
+    FRONT_DESK: { name: 'Front Desk / Reception', icon: 'bell', badge: 'bg-blue-500/10 text-blue-600' },
     HOUSEKEEPING: { name: 'Housekeeping', icon: 'sparkles', badge: 'bg-amber-500/10 text-amber-600' },
     CHEF: { name: 'Chef / Kitchen', icon: 'chef-hat', badge: 'bg-orange-500/10 text-orange-600' },
     WAITER: { name: 'Waiter / Captain', icon: 'utensils', badge: 'bg-emerald-500/10 text-emerald-600' },
@@ -184,9 +185,36 @@
     MANAGER: { name: 'Floor Manager', icon: 'briefcase', badge: 'bg-[var(--accent-glow)] text-[var(--accent)]' },
   };
 
+  function getVenueAllowedRoles() {
+    const bType = (window.VYORA_AUTH?.businessType || localStorage.getItem('businessType') || 'BOTH').toUpperCase();
+    if (bType === 'HOTEL') return ['FRONT_DESK', 'HOUSEKEEPING', 'MANAGER'];
+    if (bType === 'RESTAURANT') return ['CHEF', 'WAITER', 'CASHIER', 'MANAGER'];
+    return ['FRONT_DESK', 'HOUSEKEEPING', 'CHEF', 'WAITER', 'CASHIER', 'MANAGER'];
+  }
+
+  function populateRoleSelectors() {
+    const allowed = getVenueAllowedRoles();
+    const filterSel = document.getElementById('staff-role-filter');
+    const formSel = document.getElementById('staff-form-role');
+
+    if (filterSel) {
+      const current = filterSel.value;
+      filterSel.innerHTML = '<option value="ALL">All Roles</option>' + allowed.map(r => `<option value="${r}">${ROLE_LABELS[r].name}</option>`).join('');
+      if (allowed.includes(current)) filterSel.value = current;
+    }
+
+    if (formSel) {
+      const current = formSel.value;
+      formSel.innerHTML = allowed.map(r => `<option value="${r}">${ROLE_LABELS[r].name}</option>`).join('');
+      formSel.value = allowed.includes(current) ? current : allowed[0];
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    populateRoleSelectors();
     loadStaff();
   });
+  window.addEventListener('vyora:auth:ready', populateRoleSelectors);
 
   async function loadStaff() {
     const icon = document.getElementById('staff-ref-icon');
@@ -239,8 +267,9 @@
     }
 
     grid.innerHTML = list.map(s => {
+      const esc = window.escapeHtml;
       const r = ROLE_LABELS[s.role] || { name: s.role, icon: 'user', badge: 'bg-gray-500/10 text-gray-600' };
-      const initial = (s.name || 'S').charAt(0).toUpperCase();
+      const initial = esc((s.name || 'S').charAt(0).toUpperCase());
 
       return `
         <div class="p-4 sm:p-5 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm flex flex-col justify-between space-y-4 hover:shadow-md transition">
@@ -251,44 +280,49 @@
                   ${initial}
                 </div>
                 <div class="overflow-hidden">
-                  <h4 class="font-bold text-sm text-[var(--text-primary)] truncate">${s.name}</h4>
-                  <p class="text-[10px] text-[var(--text-muted)] truncate">@${s.username}</p>
+                  <h4 class="font-bold text-sm text-[var(--text-primary)] truncate">${esc(s.name)}</h4>
+                  <p class="text-[10px] text-[var(--text-muted)] truncate">@${esc(s.username)}</p>
                 </div>
               </div>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.badge} shrink-0">
-                ${r.name}
+                ${esc(r.name)}
               </span>
             </div>
 
             <div class="py-2.5 space-y-1 text-xs text-[var(--text-secondary)]">
               <p class="flex items-center gap-1.5 truncate">
                 <i data-lucide="phone" class="w-3 h-3 text-[var(--text-muted)] shrink-0"></i>
-                <span>${s.phone || 'No phone set'}</span>
+                <span>${esc(s.phone || 'No phone set')}</span>
               </p>
               <p class="flex items-center gap-1.5 truncate">
                 <i data-lucide="mail" class="w-3 h-3 text-[var(--text-muted)] shrink-0"></i>
-                <span class="truncate">${s.email || 'No email set'}</span>
+                <span class="truncate">${esc(s.email || 'No email set')}</span>
               </p>
-              ${s.pin ? `
-                <p class="flex items-center gap-1.5 font-mono text-[10px] text-[var(--accent)]">
-                  <i data-lucide="key" class="w-3 h-3 text-[var(--accent)] shrink-0"></i>
-                  <span>Quick PIN: ••••</span>
+              ${(s.pin || s.has_pin) ? `
+                <p class="flex items-center gap-1.5 font-mono text-[10px] ${s.is_pin_shared ? 'text-amber-700' : 'text-[var(--accent)]'}">
+                  <i data-lucide="key" class="w-3 h-3 shrink-0"></i>
+                  <span>Quick PIN: •••• ${s.is_pin_shared ? '(Shared — use username)' : ''}</span>
                 </p>
-              ` : ''}
+              ` : `
+                <p class="flex items-center gap-1.5 text-[10px] text-[var(--text-muted)]">
+                  <i data-lucide="lock" class="w-3 h-3 shrink-0"></i>
+                  <span>Password login only</span>
+                </p>
+              `}
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)]">
-            <span class="inline-flex items-center gap-1 text-[10px] font-bold ${s.is_active ? 'text-emerald-600' : 'text-red-500'}">
+          <div class="flex items-center justify-between pt-2 border-t border-[var(--border)] gap-2">
+            <button onclick="toggleStaffActive('${esc(s.id)}', ${s.is_active ? 'false' : 'true'})" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] rounded-lg border text-[11px] font-bold transition cursor-pointer ${s.is_active ? 'border-emerald-200 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20' : 'border-red-200 bg-red-500/10 text-red-600 hover:bg-red-500/20'}" title="Click to ${s.is_active ? 'suspend' : 'activate'}">
               <span class="w-1.5 h-1.5 rounded-full ${s.is_active ? 'bg-emerald-500' : 'bg-red-500'}"></span>
-              ${s.is_active ? 'Active' : 'Suspended'}
-            </span>
+              <span>${s.is_active ? 'Active' : 'Suspended'}</span>
+            </button>
 
-            <div class="flex items-center gap-1">
-              <button onclick='openEditStaff(${JSON.stringify(s)})' class="p-1.5 rounded border border-[var(--border)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-primary)]" title="Edit">
+            <div class="flex items-center gap-1.5">
+              <button onclick="openEditStaffById('${esc(s.id)}')" class="min-w-[36px] min-h-[36px] p-2 rounded-lg border border-[var(--border)] hover:bg-[var(--bg-hover)] text-xs text-[var(--text-primary)] flex items-center justify-center cursor-pointer" title="Edit">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
-              <button onclick="deleteStaff('${s.id}', '${s.name}')" class="p-1.5 rounded text-red-600 hover:bg-red-500/10 transition" title="Delete">
+              <button onclick="deleteStaffById('${esc(s.id)}')" class="min-w-[36px] min-h-[36px] p-2 rounded-lg text-red-600 hover:bg-red-500/10 transition flex items-center justify-center cursor-pointer" title="Delete">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -301,31 +335,62 @@
   }
 
   function openAddStaffModal() {
+    populateRoleSelectors();
+    const allowed = getVenueAllowedRoles();
     document.getElementById('staff-modal-title').textContent = 'Add Employee';
     document.getElementById('staff-form-id').value = '';
     document.getElementById('staff-form-name').value = '';
     document.getElementById('staff-form-username').value = '';
     document.getElementById('staff-form-email').value = '';
-    document.getElementById('staff-form-phone').value = '';
+    window.vyoraSetPhoneValue('staff-form-phone', '');
     document.getElementById('staff-form-password').value = '';
+    document.getElementById('staff-form-password').placeholder = 'Min 4 chars (or uses PIN / 1234)';
     document.getElementById('staff-form-pin').value = '';
-    document.getElementById('staff-form-role').value = 'WAITER';
+    document.getElementById('staff-form-pin').placeholder = 'e.g. 4821';
+    document.getElementById('staff-form-role').value = allowed.includes('WAITER') ? 'WAITER' : allowed[0];
     document.getElementById('staff-form-active').checked = true;
     document.getElementById('staff-modal').classList.remove('hidden');
   }
 
+  function openEditStaffById(id) {
+    const s = allStaff.find(item => String(item.id) === String(id));
+    if (s) openEditStaff(s);
+  }
+
   function openEditStaff(s) {
+    populateRoleSelectors();
     document.getElementById('staff-modal-title').textContent = 'Edit Employee';
     document.getElementById('staff-form-id').value = s.id;
     document.getElementById('staff-form-name').value = s.name;
     document.getElementById('staff-form-username').value = s.username;
     document.getElementById('staff-form-email').value = s.email || '';
-    document.getElementById('staff-form-phone').value = s.phone || '';
+    window.vyoraSetPhoneValue('staff-form-phone', s.phone || '');
     document.getElementById('staff-form-password').value = '';
-    document.getElementById('staff-form-pin').value = s.pin || '';
+    document.getElementById('staff-form-password').placeholder = 'Leave blank to keep current';
+    document.getElementById('staff-form-pin').value = '';
+    document.getElementById('staff-form-pin').placeholder = s.has_pin ? 'Leave blank to keep existing PIN' : 'e.g. 4821';
     document.getElementById('staff-form-role').value = s.role;
     document.getElementById('staff-form-active').checked = s.is_active;
     document.getElementById('staff-modal').classList.remove('hidden');
+  }
+
+  async function toggleStaffActive(id, nextState) {
+    try {
+      const res = await fetch(`/api/staff/${id}`, {
+        method: 'PUT',
+        headers: window.getAuthHeader(),
+        body: JSON.stringify({ is_active: nextState }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(nextState ? 'Staff access enabled' : 'Staff access suspended');
+        loadStaff();
+      } else {
+        window.showToast(data.error?.message || 'Failed to update status', 'error');
+      }
+    } catch (err) {
+      window.showToast('Network error updating status', 'error');
+    }
   }
 
   function closeStaffModal() {
@@ -339,15 +404,19 @@
     btn.textContent = 'Saving...';
 
     const id = document.getElementById('staff-form-id').value;
+    const pinVal = document.getElementById('staff-form-pin').value.trim();
     const payload = {
       name: document.getElementById('staff-form-name').value.trim(),
       username: document.getElementById('staff-form-username').value.trim(),
       role: document.getElementById('staff-form-role').value,
       email: document.getElementById('staff-form-email').value.trim() || null,
-      phone: document.getElementById('staff-form-phone').value.trim() || null,
-      pin: document.getElementById('staff-form-pin').value.trim() || null,
+      phone: window.vyoraGetPhoneValue('staff-form-phone') || null,
       is_active: document.getElementById('staff-form-active').checked,
     };
+
+    if (!id || pinVal !== '') {
+      payload.pin = pinVal || null;
+    }
 
     const pass = document.getElementById('staff-form-password').value;
     if (pass) payload.password = pass;
@@ -362,12 +431,13 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         closeStaffModal();
         window.showToast(`Employee ${id ? 'updated' : 'added'} successfully!`, 'success');
         loadStaff();
       } else {
-        alert(data.error?.message || 'Failed to save staff member');
+        const firstErr = data.errors ? Object.values(data.errors).flat()[0] : null;
+        alert(data.error?.message || firstErr || data.message || 'Failed to save staff member');
       }
     } catch(err) {
       alert('Error communicating with server');
@@ -375,6 +445,11 @@
       btn.disabled = false;
       btn.textContent = 'Save Employee';
     }
+  }
+
+  function deleteStaffById(id) {
+    const s = allStaff.find(item => String(item.id) === String(id));
+    deleteStaff(id, s ? s.name : 'this employee');
   }
 
   async function deleteStaff(id, name) {
@@ -385,7 +460,7 @@
         headers: window.getAuthHeader(),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         window.showToast('Employee removed successfully');
         loadStaff();
       } else {

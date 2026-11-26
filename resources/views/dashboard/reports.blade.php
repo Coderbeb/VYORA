@@ -151,10 +151,11 @@
     items.forEach((item, idx) => {
       const tr = document.createElement('tr');
       tr.className = 'hover:bg-[var(--bg-hover)] transition';
+      const esc = window.escapeHtml;
       tr.innerHTML = `
         <td class="p-3 font-bold text-[var(--accent)]">#${idx + 1}</td>
-        <td class="p-3 font-semibold text-[var(--text-primary)]">${item.name}</td>
-        <td class="p-3 font-mono">${item.quantity} orders</td>
+        <td class="p-3 font-semibold text-[var(--text-primary)]">${esc(item.name)}</td>
+        <td class="p-3 font-mono">${Number(item.quantity)} orders</td>
         <td class="p-3 font-mono font-bold text-[var(--text-primary)]">₹${parseFloat(item.revenue).toFixed(2)}</td>
       `;
       tbody.appendChild(tr);

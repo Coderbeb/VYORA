@@ -165,7 +165,8 @@
       if (data.success && data.data && data.data.length > 0) {
         tbody.innerHTML = '';
         data.data.forEach(order => {
-          const itemsSummary = order.items.map(i => `${i.quantity}x ${i.menuItemName}`).join(', ');
+          const esc = window.escapeHtml;
+          const itemsSummary = esc(order.items.map(i => `${i.quantity}x ${i.menuItemName}`).join(', '));
           const time = new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           
           let statusBadge = '';
@@ -175,9 +176,11 @@
           else if (order.status === 'completed') statusBadge = '<span class="px-2 py-0.5 rounded-full bg-slate-500/10 text-slate-600 font-bold">Completed</span>';
           else statusBadge = '<span class="px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 font-bold">Cancelled</span>';
 
-          const locText = order.orderType === 'room_service'
-            ? `<span class="inline-flex items-center gap-1 text-purple-700 font-bold"><i data-lucide="hotel" class="w-3.5 h-3.5"></i> <span>${order.hotelName || 'Hotel'} • Room #${order.roomNumber}</span></span>`
-            : `Table #${order.tableNumber}`;
+          const locText = order.orderType === 'takeaway'
+            ? `<span class="inline-flex items-center gap-1 text-purple-700 font-bold"><i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i> <span>Takeaway ${esc(order.pickupToken || '#TK')}</span></span>`
+            : (order.orderType === 'room_service'
+              ? `<span class="inline-flex items-center gap-1 text-purple-700 font-bold"><i data-lucide="hotel" class="w-3.5 h-3.5"></i> <span>${esc(order.hotelName || 'Hotel')} • Room #${esc(order.roomNumber)}</span></span>`
+              : `Table #${Number(order.tableNumber)}`);
 
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-[var(--bg-hover)] transition';

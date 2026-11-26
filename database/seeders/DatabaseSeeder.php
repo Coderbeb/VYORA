@@ -74,6 +74,12 @@ class DatabaseSeeder extends Seeder
                 'role' => 'RESTAURANT_OWNER',
                 'business_type' => 'RESTAURANT',
                 'cuisine' => 'Spice & Tandoor',
+                'logo_url' => 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80',
+                'cover_image_url' => null,
+                'address' => 'Shop #4, Linking Road, Bandra West, Mumbai 400050',
+                'google_maps_link' => 'https://maps.google.com/?q=Bandra+West+Mumbai',
+                'takeaway_enabled' => true,
+                'upi_id' => 'spicehub@upi',
                 'show_on_landing' => true,
                 'plan_id' => $restaurantFreePlan->id,
             ]);
@@ -161,6 +167,14 @@ class DatabaseSeeder extends Seeder
                 'preparation_time' => 2,
                 'is_veg' => true,
                 'is_available' => true,
+            ]);
+        } else {
+            $spiceHub->update([
+                'logo_url' => $spiceHub->logo_url ?: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=400&q=80',
+                'cover_image_url' => null,
+                'address' => 'Shop #4, Linking Road, Bandra West, Mumbai 400050',
+                'google_maps_link' => 'https://maps.google.com/?q=Bandra+West+Mumbai',
+                'takeaway_enabled' => true,
             ]);
         }
 

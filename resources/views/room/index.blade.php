@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Guest Room Portal - Vyora')
+@section('title', 'Guest Room Portal')
 
 @section('content')
 <div class="min-h-screen pb-32 bg-[var(--bg-base)] text-[var(--text-primary)]">
@@ -8,8 +8,8 @@
   <header class="sticky top-0 z-30 bg-[var(--bg-surface)]/90 backdrop-blur-md border-b border-[var(--border)] px-4 py-3 shadow-sm">
     <div class="max-w-2xl mx-auto flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-[var(--accent)] text-white flex items-center justify-center font-bold text-base font-serif">
-          V
+        <div id="room-hotel-logo-box" class="w-9 h-9 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center font-serif font-bold text-sm shadow-sm shrink-0 overflow-hidden">
+          <span id="room-hotel-logo-fallback" class="w-full h-full flex items-center justify-center"><i data-lucide="hotel" class="w-4 h-4"></i></span>
         </div>
         <div>
           <h1 id="hotel-name-header" class="font-serif font-bold text-base tracking-tight truncate max-w-[180px] sm:max-w-xs">Loading Portal...</h1>
@@ -317,13 +317,13 @@
   </div>
 
   <!-- Single Product Details Modal / Bottom Sheet -->
-  <div id="dish-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden backdrop-blur-sm transition-opacity">
+  <div id="dish-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden backdrop-blur-sm transition-opacity" role="dialog" aria-modal="true" aria-labelledby="detail-title">
     <div id="dish-detail-sheet" class="bg-white border-2 border-slate-200 rounded-t-[28px] sm:rounded-2xl shadow-2xl w-full max-w-lg p-5 sm:p-6 max-h-[88vh] flex flex-col justify-between animate-in slide-in-from-bottom duration-300 relative">
       <!-- Swipe Down Drag Handle -->
       <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-3 cursor-grab active:cursor-grabbing"></div>
 
       <!-- Close Button -->
-      <button onclick="closeDishDetailModal()" class="absolute top-4 right-4 z-10 p-1.5 rounded-full bg-slate-900/80 hover:bg-slate-950 text-white transition cursor-pointer">
+      <button onclick="closeDishDetailModal()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-slate-950 text-white transition flex items-center justify-center cursor-pointer active:scale-95 shadow-sm" aria-label="Close dish details">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
 
@@ -359,11 +359,11 @@
       <div class="pt-4 mt-3 border-t border-slate-200 flex items-center gap-3">
         <!-- Stepper -->
         <div class="flex items-center bg-slate-100 border-2 border-slate-300 rounded-xl p-1 shrink-0">
-          <button onclick="decrementDetailQty()" class="w-9 h-9 rounded-lg bg-white text-slate-800 font-black hover:bg-slate-200 transition flex items-center justify-center cursor-pointer shadow-xs active:scale-90">
+          <button onclick="decrementDetailQty()" class="min-w-[44px] min-h-[44px] rounded-lg bg-white text-slate-800 font-black hover:bg-slate-200 transition flex items-center justify-center cursor-pointer shadow-xs active:scale-90" aria-label="Decrease quantity">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
           <span id="detail-qty" class="w-8 text-center font-mono font-black text-base text-slate-900">1</span>
-          <button onclick="incrementDetailQty()" class="w-9 h-9 rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition flex items-center justify-center cursor-pointer shadow-xs active:scale-90">
+          <button onclick="incrementDetailQty()" class="min-w-[44px] min-h-[44px] rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition flex items-center justify-center cursor-pointer shadow-xs active:scale-90" aria-label="Increase quantity">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
         </div>
@@ -619,7 +619,7 @@
           </div>
           <div class="space-y-1">
             <h3 class="font-sans font-black text-xl text-slate-900">Room Stay Concluded</h3>
-            <p class="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto font-medium">${message || 'Your room stay has concluded. Please scan the QR code in your room to start a new guest session.'}</p>
+            <p class="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto font-medium">${escapeHtml(message || ('Your room stay has concluded. Please scan the QR code in your room to start a new guest session.'))}</p>
           </div>
           <div class="pt-2">
             <button onclick="location.reload()" class="px-6 py-3 rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white font-black text-xs shadow-md transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-2 mx-auto">
@@ -638,13 +638,17 @@
     const storedSession = sessionStorage.getItem(SESSION_KEY) || '';
 
     try {
-      const res = await fetch(`/api/public/room/info?hotelId=${HOTEL_ID}&roomNumber=${ROOM_NUMBER}&code=${code}&sessionToken=${storedSession}`);
+      const res = await fetch(`/api/public/room/info?hotelId=${encodeURIComponent(HOTEL_ID)}&roomNumber=${encodeURIComponent(ROOM_NUMBER)}&code=${encodeURIComponent(code)}&sessionToken=${encodeURIComponent(storedSession)}`);
       const data = await res.json();
 
       if (data.success && data.data) {
         hotelPortalData = data.data;
 
         document.getElementById('hotel-name-header').textContent = hotelPortalData.hotel.name;
+        const hLogoFb = document.getElementById('room-hotel-logo-fallback');
+        if (hLogoFb && hotelPortalData.hotel.name) {
+          hLogoFb.textContent = hotelPortalData.hotel.name.charAt(0).toUpperCase();
+        }
         if (hotelPortalData.room.guestName) {
           document.getElementById('guest-greeting-badge').textContent = `Hello, ${hotelPortalData.room.guestName}!`;
         }
@@ -724,7 +728,7 @@
 
     let filtered = menuItems;
     if (selectedCategory !== 'all') {
-      filtered = filtered.filter(i => i.categoryId === selectedCategory);
+      filtered = filtered.filter(i => (i.categoryId || i.category_id) === selectedCategory);
     }
     if (activeDietFilter === 'veg') {
       filtered = filtered.filter(i => !isNonVegDish(i));
@@ -778,15 +782,17 @@
         </span>
       `;
 
-      // Modern Squircle Image with Floating Tags
-      const imgHtml = dish.imageUrl ? `
+      // Modern Squircle Image with Floating Tags (supports both camelCase and Eloquent snake_case fields)
+      const dishImage = dish.imageUrl || dish.image_url;
+      const dishPrep = Number(dish.preparationTime || dish.preparation_time || 15);
+      const imgHtml = dishImage ? `
         <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-200 mb-1">
-          <img src="${dish.imageUrl}" alt="${escapeHtml(dish.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+          <img src="${escapeHtml(dishImage)}" alt="${escapeHtml(dish.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
           <div class="absolute top-2 left-2">
             ${emblemBadge}
           </div>
           <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-mono font-bold flex items-center gap-1 shadow-xs">
-            ${VYORA_ICONS.clock} ${dish.preparationTime || 15}m
+            ${VYORA_ICONS.clock} ${dishPrep}m
           </div>
         </div>
       ` : `
@@ -796,7 +802,7 @@
             ${emblemBadge}
           </div>
           <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-mono font-bold flex items-center gap-1 shadow-xs">
-            ${VYORA_ICONS.clock} ${dish.preparationTime || 15}m
+            ${VYORA_ICONS.clock} ${dishPrep}m
           </div>
         </div>
       `;
@@ -857,8 +863,9 @@
 
     const isNonVeg = isNonVegDish(dish);
     const imgEl = document.getElementById('detail-image');
-    if (dish.imageUrl) {
-      imgEl.src = dish.imageUrl;
+    const detailImg = dish.imageUrl || dish.image_url;
+    if (detailImg) {
+      imgEl.src = detailImg;
       document.getElementById('detail-image-container').classList.remove('hidden');
     } else {
       document.getElementById('detail-image-container').classList.add('hidden');
@@ -869,7 +876,7 @@
       : `<span class="inline-flex items-center gap-1 bg-emerald-50 border border-emerald-300 text-emerald-800 px-2.5 py-1 rounded-md text-xs font-black shadow-2xs">${VYORA_ICONS.vegDot} Pure Veg</span>`;
 
     document.getElementById('detail-category-badge').textContent = dish.category?.name || 'Chef Special';
-    document.getElementById('detail-prep-time').innerHTML = `${VYORA_ICONS.clock} Prep: ${dish.preparationTime || 15} mins`;
+    document.getElementById('detail-prep-time').innerHTML = `${VYORA_ICONS.clock} Prep: ${Number(dish.preparationTime || dish.preparation_time || 15)} mins`;
     document.getElementById('detail-title').textContent = dish.name;
     document.getElementById('detail-price').textContent = `₹${parseFloat(dish.price).toFixed(2)}`;
     document.getElementById('detail-desc').textContent = dish.description || 'Prepared fresh with fine ingredients and authentic spices by our master culinary team.';
@@ -1083,6 +1090,7 @@
       }
     } catch (err) {
       console.error(err);
+      window.showToast('Network error submitting room order.', 'error');
     } finally {
       btn.disabled = false;
       btn.innerHTML = '<span>Transmit Room Service Order</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
@@ -1118,6 +1126,7 @@
       }
     } catch(err) {
       console.error(err);
+      window.showToast('Failed to send room service request.', 'error');
     }
   }
 
@@ -1133,9 +1142,9 @@
     if (!sessionToken) return;
 
     try {
-      const res = await fetch(`/api/public/room/orders?hotelId=${HOTEL_ID}&roomNumber=${ROOM_NUMBER}&sessionToken=${sessionToken}`);
+      const res = await fetch(`/api/public/room/orders?hotelId=${HOTEL_ID}&roomNumber=${ROOM_NUMBER}&sessionToken=${encodeURIComponent(sessionToken)}`);
       const data = await res.json();
-      if (!data.success && data.error?.code === 'SESSION_EXPIRED') {
+      if (!data.success && (data.error?.code === 'SESSION_EXPIRED' || data.error?.code === 'FORBIDDEN')) {
         showRoomSessionSettledScreen('Your room stay has concluded. Please scan the QR code in your room if you are starting a new stay.');
         return;
       }
@@ -1232,8 +1241,8 @@
 
       card.innerHTML = `
         <div>
-          <span class="font-bold text-xs text-[var(--text-primary)]">${srv.service_name}</span>
-          <p class="text-[10px] text-[var(--text-muted)]">${srv.category}</p>
+          <span class="font-bold text-xs text-[var(--text-primary)]">${escapeHtml(srv.service_name)}</span>
+          <p class="text-[10px] text-[var(--text-muted)]">${escapeHtml(srv.category)}</p>
         </div>
         ${statusBadge}
       `;

@@ -9,6 +9,7 @@ use App\Models\Guest;
 use App\Models\Booking;
 use App\Services\BroadcastService;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class HotelBookingController extends Controller
 {
@@ -47,54 +48,67 @@ class HotelBookingController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $room = Room::where('owner_id', $ownerId)->where('id', $request->room_id)->first();
-        if (!$room) {
-            return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Room not found']], 404);
-        }
+        $txResult = DB::transaction(function () use ($ownerId, $request) {
+            $room = Room::where('owner_id', $ownerId)->where('id', $request->room_id)->lockForUpdate()->first();
+            if (!$room) {
+                return ['error' => ['code' => 'NOT_FOUND', 'message' => 'Room not found'], 'status' => 404];
+            }
 
-        if ($room->status === 'occupied') {
-            return response()->json(['success' => false, 'error' => ['code' => 'ROOM_ALREADY_OCCUPIED', 'message' => "Room {$room->room_number} is already occupied!"]], 400);
-        }
+            if ($room->status === 'occupied') {
+                return ['error' => ['code' => 'ROOM_ALREADY_OCCUPIED', 'message' => "Room {$room->room_number} is already occupied!"], 'status' => 400];
+            }
 
-        // Find or create Guest
-        $guest = null;
-        if ($request->phone) {
-            $guest = Guest::where('owner_id', $ownerId)->where('phone', $request->phone)->first();
-        }
-        if (!$guest) {
-            $guest = Guest::create([
+            // Find or create Guest
+            $guest = null;
+            if ($request->phone) {
+                $guest = Guest::where('owner_id', $ownerId)->where('phone', $request->phone)->first();
+            }
+            if (!$guest) {
+                $guest = Guest::create([
+                    'owner_id' => $ownerId,
+                    'full_name' => $request->full_name,
+                    'phone' => $request->phone,
+                    'email' => $request->email,
+                    'id_type' => $request->id_type ?? 'Passport',
+                    'id_number' => $request->id_number,
+                ]);
+            } else {
+                $guest->update([
+                    'full_name' => $request->full_name,
+                    'email' => $request->email ?? $guest->email,
+                    'id_type' => $request->id_type ?? $guest->id_type,
+                    'id_number' => $request->id_number ?? $guest->id_number,
+                ]);
+            }
+
+            $booking = Booking::create([
                 'owner_id' => $ownerId,
-                'full_name' => $request->full_name,
-                'phone' => $request->phone,
-                'email' => $request->email,
-                'id_type' => $request->id_type ?? 'Passport',
-                'id_number' => $request->id_number,
+                'room_id' => $room->id,
+                'guest_id' => $guest->id,
+                'check_in' => Carbon::now(),
+                'expected_check_out' => $request->expected_check_out ? Carbon::parse($request->expected_check_out) : Carbon::now()->addDay(),
+                'room_rate' => $request->room_rate,
+                'advance_deposit' => $request->advance_deposit ?? 0.00,
+                'status' => 'active',
+                'notes' => $request->notes,
             ]);
-        } else {
-            $guest->update([
-                'full_name' => $request->full_name,
-                'email' => $request->email ?? $guest->email,
-                'id_type' => $request->id_type ?? $guest->id_type,
-                'id_number' => $request->id_number ?? $guest->id_number,
-            ]);
+
+            // Mark room as occupied and advance session_version so prior QR tokens invalidate immediately
+            $room->status = 'occupied';
+            $room->session_version = ($room->session_version ?? 1) + 1;
+            $room->touch();
+            $room->save();
+
+            return ['room' => $room, 'guest' => $guest, 'booking' => $booking];
+        });
+
+        if (isset($txResult['error'])) {
+            return response()->json(['success' => false, 'error' => $txResult['error']], $txResult['status']);
         }
 
-        $booking = Booking::create([
-            'owner_id' => $ownerId,
-            'room_id' => $room->id,
-            'guest_id' => $guest->id,
-            'check_in' => Carbon::now(),
-            'expected_check_out' => $request->expected_check_out ? Carbon::parse($request->expected_check_out) : Carbon::now()->addDay(),
-            'room_rate' => $request->room_rate,
-            'advance_deposit' => $request->advance_deposit ?? 0.00,
-            'status' => 'active',
-            'notes' => $request->notes,
-        ]);
-
-        // Mark room as occupied and touch updated_at to ensure fresh session
-        $room->status = 'occupied';
-        $room->touch();
-        $room->save();
+        $room = $txResult['room'];
+        $guest = $txResult['guest'];
+        $booking = $txResult['booking'];
 
         BroadcastService::emitToRestaurant($ownerId, 'room:status', [
             'roomId' => $room->id,
@@ -118,38 +132,53 @@ class HotelBookingController extends Controller
             'booking_id' => 'required|uuid',
         ]);
 
-        $booking = Booking::where('owner_id', $ownerId)
-            ->where('id', $request->booking_id)
-            ->with(['room', 'guest', 'roomOrders.items'])
-            ->first();
+        $txResult = DB::transaction(function () use ($ownerId, $request) {
+            $booking = Booking::where('owner_id', $ownerId)
+                ->where('id', $request->booking_id)
+                ->lockForUpdate()
+                ->with(['room', 'guest', 'roomOrders.items'])
+                ->first();
 
-        if (!$booking) {
-            return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Booking not found']], 404);
-        }
-
-        if ($booking->status === 'checked_out') {
-            return response()->json(['success' => false, 'error' => ['code' => 'ALREADY_CHECKED_OUT', 'message' => 'Booking is already checked out']], 400);
-        }
-
-        $booking->check_out = Carbon::now();
-        $booking->status = 'checked_out';
-        $booking->save();
-
-        // Mark all in-house room orders completed
-        foreach ($booking->roomOrders as $order) {
-            if ($order->status !== 'completed' && $order->status !== 'cancelled') {
-                $order->status = 'completed';
-                $order->completed_at = Carbon::now();
-                $order->save();
+            if (!$booking) {
+                return ['error' => ['code' => 'NOT_FOUND', 'message' => 'Booking not found'], 'status' => 404];
             }
+
+            if ($booking->status === 'checked_out' || $booking->status === 'cancelled') {
+                return ['error' => ['code' => 'ALREADY_CHECKED_OUT', 'message' => "Booking is already {$booking->status}"], 'status' => 400];
+            }
+
+            $booking->check_out = Carbon::now();
+            $booking->status = 'checked_out';
+            $booking->save();
+
+            // Mark all in-house room orders completed
+            foreach ($booking->roomOrders as $order) {
+                if ($order->status !== 'completed' && $order->status !== 'cancelled') {
+                    $order->status = 'completed';
+                    $order->completed_at = Carbon::now();
+                    $order->save();
+                }
+            }
+
+            // Mark room as vacant_dirty (requires housekeeping turnover)
+            if ($booking->room) {
+                $booking->room->status = 'vacant_dirty';
+                $booking->room->session_version = ($booking->room->session_version ?? 1) + 1;
+                $booking->room->touch(); // invalidates guest QR session token
+                $booking->room->save();
+            }
+
+            return ['booking' => $booking];
+        });
+
+        if (isset($txResult['error'])) {
+            return response()->json(['success' => false, 'error' => $txResult['error']], $txResult['status']);
         }
 
-        // Mark room as vacant_dirty (requires housekeeping turnover)
-        if ($booking->room) {
-            $booking->room->status = 'vacant_dirty';
-            $booking->room->touch(); // invalidates guest QR session token
-            $booking->room->save();
+        $booking = $txResult['booking'];
+        $roomNumber = $booking->room ? $booking->room->room_number : '-';
 
+        if ($booking->room) {
             BroadcastService::emitToRestaurant($ownerId, 'room:status', [
                 'roomId' => $booking->room->id,
                 'roomNumber' => $booking->room->room_number,
@@ -163,7 +192,7 @@ class HotelBookingController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => "Room {$booking->room->room_number} successfully checked out and marked for housekeeping turnover."
+            'message' => "Room {$roomNumber} successfully checked out and marked for housekeeping turnover."
         ]);
     }
 }

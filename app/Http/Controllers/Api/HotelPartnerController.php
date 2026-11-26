@@ -16,7 +16,7 @@ class HotelPartnerController extends Controller
         $ownerId = $user->id;
         $owner = Owner::with(['partnerRestaurants', 'partnerHotels'])->find($ownerId);
 
-        // List all other dining restaurants on QRestro (excluding self)
+        // List all other dining restaurants on Vyora (excluding self)
         $availableRestaurants = Owner::where('id', '!=', $ownerId)
             ->whereIn('business_type', ['RESTAURANT', 'BOTH'])
             ->where('role', '!=', 'SUPER_ADMIN')
@@ -70,11 +70,25 @@ class HotelPartnerController extends Controller
         $restaurantId = $request->restaurantId;
         $shouldLink = (bool) $request->link;
 
+        if ($restaurantId === $hotelId) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'SELF_LINK_FORBIDDEN', 'message' => 'A property cannot link itself as an external partner restaurant.']
+            ], 422);
+        }
+
         $hotel = Owner::find($hotelId);
         $restaurant = Owner::find($restaurantId);
 
         if (!$hotel || !$restaurant) {
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Hotel or Restaurant not found']], 404);
+        }
+
+        if ($shouldLink && (!in_array($restaurant->business_type, ['RESTAURANT', 'BOTH'], true) || $restaurant->role === 'SUPER_ADMIN')) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'INVALID_PARTNER_TYPE', 'message' => 'Selected venue is not an eligible restaurant partner.']
+            ], 422);
         }
 
         if ($shouldLink) {
@@ -107,7 +121,11 @@ class HotelPartnerController extends Controller
                 ->delete();
 
             if ($hotel->partner_restaurant_id === $restaurantId) {
-                $hotel->partner_restaurant_id = null;
+                $nextPartnerId = DB::table('hotel_partner_restaurants')
+                    ->where('hotel_id', $hotelId)
+                    ->where('is_active', true)
+                    ->value('restaurant_id');
+                $hotel->partner_restaurant_id = $nextPartnerId ?: null;
                 $hotel->save();
             }
 

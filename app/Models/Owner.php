@@ -17,6 +17,8 @@ class Owner extends Model
         'email',
         'password_hash',
         'restaurant_name',
+        'logo_url',
+        'cover_image_url',
         'owner_name',
         'phone',
         'role',
@@ -26,14 +28,22 @@ class Owner extends Model
         'subscription_status',
         'show_on_landing',
         'cuisine',
+        'address',
+        'google_maps_link',
+        'takeaway_enabled',
+        'razorpay_key_id',
+        'razorpay_key_secret',
+        'upi_id',
     ];
 
     protected $hidden = [
         'password_hash',
+        'razorpay_key_secret',
     ];
 
     protected $casts = [
         'show_on_landing' => 'boolean',
+        'takeaway_enabled' => 'boolean',
     ];
 
     public function plan()
@@ -64,6 +74,33 @@ class Owner extends Model
             'restaurant_id',
             'hotel_id'
         )->withPivot('is_active')->withTimestamps();
+    }
+
+    public function hasConnectedHotel(): bool
+    {
+        if (in_array($this->business_type, ['HOTEL', 'BOTH'])) {
+            return true;
+        }
+
+        $pivotExists = \Illuminate\Support\Facades\DB::table('hotel_partner_restaurants')
+            ->where('restaurant_id', $this->id)
+            ->where('is_active', true)
+            ->exists();
+
+        $directExists = self::where('partner_restaurant_id', $this->id)->exists();
+
+        return $pivotExists || $directExists;
+    }
+
+    public function getConnectedHotels()
+    {
+        if (in_array($this->business_type, ['HOTEL', 'BOTH'])) {
+            return collect([]);
+        }
+
+        $fromPivot = $this->partnerHotels()->wherePivot('is_active', true)->get();
+        $fromDirect = self::where('partner_restaurant_id', $this->id)->get();
+        return $fromPivot->merge($fromDirect)->unique('id')->values();
     }
 
     public function tables()

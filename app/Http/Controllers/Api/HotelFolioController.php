@@ -15,7 +15,7 @@ class HotelFolioController extends Controller
         $ownerId = $user->id;
         $booking = Booking::where('owner_id', $ownerId)
             ->where('id', $bookingId)
-            ->with(['room.category', 'guest', 'roomOrders.items', 'serviceRequests'])
+            ->with(['owner:id,restaurant_name', 'room.category', 'guest', 'roomOrders.items', 'serviceRequests'])
             ->first();
 
         if (!$booking) {
@@ -53,9 +53,11 @@ class HotelFolioController extends Controller
         $subtotal = $roomTotal + $foodCharges;
         $advance = (float) $booking->advance_deposit;
         $balanceDue = max(0, $subtotal - $advance);
+        $refundDue = max(0, $advance - $subtotal);
 
         $folioData = [
             'bookingId' => $booking->id,
+            'hotelName' => $booking->owner ? $booking->owner->restaurant_name : 'Hotel',
             'status' => $booking->status,
             'guest' => [
                 'name' => $booking->guest ? $booking->guest->full_name : 'Guest',
@@ -82,6 +84,7 @@ class HotelFolioController extends Controller
                 'subtotal' => $subtotal,
                 'advanceDeposit' => $advance,
                 'balanceDue' => $balanceDue,
+                'refundDue' => $refundDue,
             ],
         ];
 

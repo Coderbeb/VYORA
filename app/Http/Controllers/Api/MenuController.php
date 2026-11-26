@@ -28,16 +28,16 @@ class MenuController extends Controller
 
     public function index(Request $request)
     {
-        $ownerId = $request->query('ownerId');
-        $available = $request->query('available');
-
+        $user = $request->attributes->get('auth_user');
+        $ownerId = $this->resolveOwnerId($user);
         if (!$ownerId) {
-            $user = $request->attributes->get('auth_user');
-            $ownerId = $this->resolveOwnerId($user);
-            if (!$ownerId) {
-                return response()->json(['success' => false, 'error' => ['code' => 'UNAUTHORIZED', 'message' => 'Authentication required']], 401);
-            }
+            return response()->json(['success' => false, 'error' => ['code' => 'UNAUTHORIZED', 'message' => 'Authentication required']], 401);
         }
+
+        if (strtoupper((string) ($user->role ?? '')) === 'SUPER_ADMIN' && $request->query('ownerId')) {
+            $ownerId = (string) $request->query('ownerId');
+        }
+        $available = $request->query('available');
 
         $query = MenuItem::where('owner_id', $ownerId)
             ->with(['category' => function ($q) {
@@ -87,7 +87,10 @@ class MenuController extends Controller
 
         $request->validate([
             'name' => 'required|string|max:255',
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|min:0|max:1000000',
+            'description' => 'nullable|string|max:2000',
+            'preparationTime' => 'nullable|integer|min:1|max:600',
+            'imageUrl' => 'nullable|string|max:1000',
         ]);
 
         try {
@@ -164,7 +167,7 @@ class MenuController extends Controller
             Log::error('Menu store error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'error' => ['code' => 'DATABASE_ERROR', 'message' => 'Failed to save dish: ' . $e->getMessage()]
+                'error' => ['code' => 'DATABASE_ERROR', 'message' => 'Failed to save dish']
             ], 500);
         }
     }
@@ -184,6 +187,14 @@ class MenuController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Item not found']], 404);
         }
 
+        $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'price' => 'sometimes|required|numeric|min:0|max:1000000',
+            'description' => 'nullable|string|max:2000',
+            'preparationTime' => 'nullable|integer|min:1|max:600',
+            'imageUrl' => 'nullable|string|max:1000',
+        ]);
+
         try {
             if ($request->has('name')) {
                 $name = trim((string) $request->input('name'));
@@ -198,7 +209,7 @@ class MenuController extends Controller
             }
 
             if ($request->has('price')) {
-                $item->price = (float) $request->input('price');
+                $item->price = max(0.0, (float) $request->input('price'));
             }
 
             if ($request->has('preparationTime')) {
@@ -268,7 +279,7 @@ class MenuController extends Controller
             Log::error('Menu update error: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'error' => ['code' => 'DATABASE_ERROR', 'message' => 'Failed to update dish: ' . $e->getMessage()]
+                'error' => ['code' => 'DATABASE_ERROR', 'message' => 'Failed to update dish']
             ], 500);
         }
     }

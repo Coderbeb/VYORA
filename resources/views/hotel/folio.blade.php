@@ -102,6 +102,14 @@
   let folioData = null;
 
   document.addEventListener('DOMContentLoaded', () => {
+    try {
+      const ownerStr = localStorage.getItem('owner');
+      const owner = ownerStr ? JSON.parse(ownerStr) : null;
+      if (owner && owner.businessType === 'RESTAURANT') {
+        window.location.href = '/dashboard';
+        return;
+      }
+    } catch(e) {}
     loadFolio();
   });
 
@@ -121,6 +129,10 @@
   }
 
   function renderFolio(f) {
+    const esc = window.escapeHtml;
+    const hotelNameEl = document.getElementById('inv-hotel-name');
+    if (hotelNameEl && f.hotelName) hotelNameEl.textContent = f.hotelName;
+
     document.getElementById('inv-guest-name').textContent = f.guest.name;
     document.getElementById('inv-guest-phone').textContent = `Phone: ${f.guest.phone || 'N/A'}`;
     document.getElementById('inv-guest-id').textContent = `${f.guest.idType || 'ID'}: ${f.guest.idNumber || 'N/A'}`;
@@ -138,8 +150,8 @@
     const trRoom = document.createElement('tr');
     trRoom.className = 'py-2 font-medium';
     trRoom.innerHTML = `
-      <td class="py-2.5 font-bold text-[var(--text-primary)]">Room Accommodation Charge (${f.room.category})</td>
-      <td class="py-2.5 text-center font-mono">${f.stay.nights} night(s)</td>
+      <td class="py-2.5 font-bold text-[var(--text-primary)]">Room Accommodation Charge (${esc(f.room.category)})</td>
+      <td class="py-2.5 text-center font-mono">${Number(f.stay.nights)} night(s)</td>
       <td class="py-2.5 text-right font-mono">₹${f.stay.nightlyRate.toFixed(2)}</td>
       <td class="py-2.5 text-right font-mono font-bold text-[var(--text-primary)]">₹${f.stay.roomTotal.toFixed(2)}</td>
     `;
@@ -154,10 +166,10 @@
           <td class="py-2 text-[11px]">
             <span class="inline-flex items-center gap-1.5">
               <i data-lucide="utensils" class="w-3 h-3 text-[var(--accent)]"></i>
-              <span>${item.name}</span>
+              <span>${esc(item.name)}</span>
             </span>
           </td>
-          <td class="py-2 text-center font-mono">${item.quantity}</td>
+          <td class="py-2 text-center font-mono">${Number(item.quantity)}</td>
           <td class="py-2 text-right font-mono">₹${item.price.toFixed(2)}</td>
           <td class="py-2 text-right font-mono font-bold text-[var(--text-primary)]">₹${item.lineTotal.toFixed(2)}</td>
         `;
@@ -171,7 +183,11 @@
     document.getElementById('inv-room-subtotal').textContent = `₹${f.stay.roomTotal.toFixed(2)}`;
     document.getElementById('inv-food-subtotal').textContent = `₹${f.foodTotal.toFixed(2)}`;
     document.getElementById('inv-advance').textContent = `-₹${f.totals.advanceDeposit.toFixed(2)}`;
-    document.getElementById('inv-balance-due').textContent = `₹${f.totals.balanceDue.toFixed(2)}`;
+    if (f.totals.refundDue && f.totals.refundDue > 0) {
+      document.getElementById('inv-balance-due').textContent = `Refund Due: ₹${f.totals.refundDue.toFixed(2)}`;
+    } else {
+      document.getElementById('inv-balance-due').textContent = `₹${f.totals.balanceDue.toFixed(2)}`;
+    }
 
     if (f.status === 'checked_out') {
       const btn = document.getElementById('btn-checkout');

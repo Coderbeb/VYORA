@@ -12,14 +12,17 @@ class JwtAuthMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         $token = null;
+        $tokenFromCookie = false;
         $authHeader = $request->header('Authorization');
 
         if ($authHeader && str_starts_with($authHeader, 'Bearer ')) {
             $token = substr($authHeader, 7);
         } elseif ($request->cookie('token')) {
             $token = $request->cookie('token');
+            $tokenFromCookie = true;
         } elseif (session()->has('jwt_token')) {
             $token = session('jwt_token');
+            $tokenFromCookie = true;
         }
 
         if (!$token) {
@@ -32,6 +35,20 @@ class JwtAuthMiddleware
             return redirect('/auth/login');
         }
 
+        // SEC-03: CSRF defense on cookie-authenticated mutating API requests
+        if ($tokenFromCookie && $request->is('api/*') && in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
+            $hasCustomHeader = $request->hasHeader('X-Requested-With') 
+                || $request->hasHeader('X-CSRF-TOKEN')
+                || $request->header('Sec-Fetch-Site') === 'same-origin';
+            
+            if (!$hasCustomHeader) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'CSRF_DETECTED', 'message' => 'Cross-origin cookie requests require custom verification headers.']
+                ], 403);
+            }
+        }
+
         $user = SecurityService::verifyJwtToken($token);
         if (!$user) {
             if ($request->expectsJson() || $request->is('api/*')) {
@@ -41,6 +58,54 @@ class JwtAuthMiddleware
                 ], 401);
             }
             return redirect('/auth/login');
+        }
+
+        // SEC-05: Inactive staff / revoked tenant account check (cache scalars only to avoid serialization class issues)
+        $staffId = $user['staffId'] ?? null;
+        if ((!empty($user['isStaff']) || !empty($staffId)) && !empty($staffId)) {
+            $staffState = \Illuminate\Support\Facades\Cache::remember(
+                "staff_active_status_{$staffId}",
+                30,
+                function () use ($staffId): array {
+                    $s = \App\Models\StaffMember::find($staffId);
+                    return $s
+                        ? ['exists' => true, 'active' => (bool) $s->is_active, 'owner_id' => (string) $s->owner_id]
+                        : ['exists' => false, 'active' => false, 'owner_id' => ''];
+                }
+            );
+            if (empty($staffState['exists']) || empty($staffState['active']) || (!empty($user['id']) && $staffState['owner_id'] !== (string) $user['id'])) {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'ACCOUNT_DEACTIVATED', 'message' => 'This staff account has been deactivated.']
+                    ], 401);
+                }
+                return redirect('/auth/login');
+            }
+        }
+
+        // Enforce suspended tenant lockout immediately for venue owners & their staff
+        $roleUpper = strtoupper((string) ($user['role'] ?? ''));
+        if ($roleUpper !== 'SUPER_ADMIN' && !empty($user['id'])) {
+            $ownerState = \Illuminate\Support\Facades\Cache::remember(
+                "owner_account_status_{$user['id']}",
+                30,
+                function () use ($user): array {
+                    $o = \App\Models\Owner::find($user['id']);
+                    return $o
+                        ? ['exists' => true, 'status' => (string) ($o->subscription_status ?? 'active')]
+                        : ['exists' => false, 'status' => 'suspended'];
+                }
+            );
+            if (empty($ownerState['exists']) || $ownerState['status'] === 'suspended') {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'ACCOUNT_SUSPENDED', 'message' => 'This venue account is suspended or unavailable.']
+                    ], 403);
+                }
+                return redirect('/auth/login');
+            }
         }
 
         $request->attributes->set('auth_user', (object) $user);

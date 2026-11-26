@@ -64,7 +64,11 @@ class CategoryController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'UNAUTHORIZED', 'message' => 'Authentication required']], 401);
         }
 
-        $name = trim((string) $request->input('name', ''));
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'description' => 'nullable|string|max:500',
+        ]);
+        $name = trim((string) $validated['name']);
         if ($name === '') {
             return response()->json([
                 'success' => false,
@@ -78,7 +82,7 @@ class CategoryController extends Controller
             $category = MenuCategory::create([
                 'owner_id' => $ownerId,
                 'name' => $name,
-                'description' => trim((string) $request->input('description', '')) ?: null,
+                'description' => trim((string) ($validated['description'] ?? '')) ?: null,
                 'sort_order' => $maxSort + 1,
             ]);
 
@@ -100,7 +104,7 @@ class CategoryController extends Controller
             Log::error('Category create failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'error' => ['code' => 'DATABASE_ERROR', 'message' => 'Failed to create category: ' . $e->getMessage()]
+                'error' => ['code' => 'DATABASE_ERROR', 'message' => 'Failed to create category']
             ], 500);
         }
     }
@@ -120,18 +124,24 @@ class CategoryController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Category not found']], 404);
         }
 
+        $validated = $request->validate([
+            'name' => 'sometimes|required|string|max:100',
+            'description' => 'nullable|string|max:500',
+            'sortOrder' => 'sometimes|integer|min:0|max:10000',
+        ]);
+
         try {
-            if ($request->has('name')) {
-                $newName = trim((string) $request->input('name'));
+            if (array_key_exists('name', $validated)) {
+                $newName = trim((string) $validated['name']);
                 if ($newName !== '') {
                     $category->name = $newName;
                 }
             }
-            if ($request->has('description')) {
-                $category->description = trim((string) $request->input('description')) ?: null;
+            if (array_key_exists('description', $validated)) {
+                $category->description = trim((string) ($validated['description'] ?? '')) ?: null;
             }
-            if ($request->has('sortOrder')) {
-                $category->sort_order = (int) $request->input('sortOrder');
+            if (array_key_exists('sortOrder', $validated)) {
+                $category->sort_order = (int) $validated['sortOrder'];
             }
 
             $category->save();
@@ -153,7 +163,7 @@ class CategoryController extends Controller
             Log::error('Category update failed: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'error' => ['code' => 'DATABASE_ERROR', 'message' => 'Failed to update category: ' . $e->getMessage()]
+                'error' => ['code' => 'DATABASE_ERROR', 'message' => 'Failed to update category']
             ], 500);
         }
     }

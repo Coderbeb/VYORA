@@ -43,28 +43,46 @@ class AuthController extends Controller
 
         // 1. If Venue is explicitly specified (via Staff tab, venue param, or compound username)
         if (!empty($venueSlug)) {
-            $venue = Owner::where('username', strtolower($venueSlug))
-                ->orWhere('username', $venueSlug)
+            $venue = Owner::whereRaw('LOWER(username) = ?', [strtolower($venueSlug)])
                 ->orWhere('id', $venueSlug)
                 ->first();
 
             if ($venue) {
-                $staff = StaffMember::where('owner_id', $venue->id)
+                if ($venue->subscription_status === 'suspended') {
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'ACCOUNT_SUSPENDED', 'message' => 'This venue account is suspended. Please contact support.']
+                    ], 403);
+                }
+
+                $candidates = StaffMember::where('owner_id', $venue->id)
+                    ->where('is_active', true)
                     ->where(function ($q) use ($username) {
                         $q->where('username', strtolower($username))
                           ->orWhere('username', $username)
                           ->orWhere('pin', $username);
                     })
-                    ->where('is_active', true)
-                    ->first();
+                    ->get();
 
-                if ($staff) {
-                    $passwordMatches = SecurityService::comparePassword($password, $staff->password_hash)
-                        || (!empty($staff->pin) && $password === (string) $staff->pin);
+                $exactUsername = $candidates->filter(
+                    fn ($s) => strtolower((string) $s->username) === strtolower($username)
+                )->values();
+                $pool = $exactUsername->isNotEmpty() ? $exactUsername : $candidates;
 
-                    if ($passwordMatches) {
-                        return $this->generateStaffAuthResponse($venue, $staff);
-                    }
+                $matched = $pool->filter(function ($st) use ($password) {
+                    return SecurityService::comparePassword($password, $st->password_hash)
+                        || (!empty($st->pin) && $password === (string) $st->pin);
+                })->values();
+
+                if ($matched->count() === 1) {
+                    return $this->generateStaffAuthResponse($venue, $matched->first());
+                }
+
+                if ($matched->count() > 1) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'AMBIGUOUS_CREDENTIALS', 'message' => 'Multiple staff share this PIN. Please log in with your staff username.']
+                    ], 422);
                 }
             }
 
@@ -75,7 +93,7 @@ class AuthController extends Controller
         }
 
         // 2. No venue specified: Check Venue Owner / Super Admin
-        $owner = Owner::where('username', $username)->first();
+        $owner = Owner::whereRaw('LOWER(username) = ?', [strtolower($username)])->first();
         if ($owner && SecurityService::comparePassword($password, $owner->password_hash)) {
             return $this->generateOwnerAuthResponse($owner);
         }
@@ -131,12 +149,20 @@ class AuthController extends Controller
 
     private function generateOwnerAuthResponse(Owner $owner)
     {
+        if ($owner->subscription_status === 'suspended' && strtoupper((string) $owner->role) !== 'SUPER_ADMIN') {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'ACCOUNT_SUSPENDED', 'message' => 'This venue account is suspended. Please contact support.']
+            ], 403);
+        }
+        $hasConnectedHotel = $owner->hasConnectedHotel();
         $token = SecurityService::generateJwtToken([
             'id' => $owner->id,
             'username' => $owner->username,
             'email' => $owner->email,
             'role' => $owner->role,
             'businessType' => $owner->business_type,
+            'hasConnectedHotel' => $hasConnectedHotel,
             'isStaff' => false,
         ]);
 
@@ -152,6 +178,7 @@ class AuthController extends Controller
                     'ownerName' => $owner->owner_name,
                     'role' => $owner->role,
                     'businessType' => $owner->business_type,
+                    'hasConnectedHotel' => $hasConnectedHotel,
                     'isStaff' => false,
                 ]
             ]
@@ -160,6 +187,13 @@ class AuthController extends Controller
 
     private function generateStaffAuthResponse(Owner $venue, StaffMember $staff)
     {
+        if ($venue->subscription_status === 'suspended') {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'ACCOUNT_SUSPENDED', 'message' => 'This venue account is suspended. Please contact support.']
+            ], 403);
+        }
+        $hasConnectedHotel = $venue->hasConnectedHotel();
         $token = SecurityService::generateJwtToken([
             'id' => $venue->id,
             'venueId' => $venue->id,
@@ -169,6 +203,7 @@ class AuthController extends Controller
             'email' => $staff->email ?? $venue->email,
             'role' => $staff->role,
             'businessType' => $venue->business_type,
+            'hasConnectedHotel' => $hasConnectedHotel,
             'isStaff' => true,
         ]);
 
@@ -187,6 +222,7 @@ class AuthController extends Controller
                     'staffName' => $staff->name,
                     'role' => $staff->role,
                     'businessType' => $venue->business_type,
+                    'hasConnectedHotel' => $hasConnectedHotel,
                     'isStaff' => true,
                 ]
             ]
@@ -195,38 +231,85 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $rawRegSetting = \App\Models\PlatformSetting::get('allow_self_registration', true);
+        if ($rawRegSetting === false || $rawRegSetting === 'false' || $rawRegSetting === 0 || $rawRegSetting === '0') {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'REGISTRATION_DISABLED', 'message' => 'Self-registration is currently disabled by the platform administrator.']
+            ], 403);
+        }
+
         $request->validate([
-            'restaurantName' => 'required|string',
-            'ownerName' => 'required|string',
-            'email' => 'required|email',
-            'username' => 'required|string|min:3',
-            'password' => 'required|string|min:6',
+            'restaurantName' => 'required|string|max:150',
+            'ownerName' => 'required|string|max:150',
+            'email' => 'required|email|max:255',
+            'username' => ['required', 'string', 'min:3', 'max:60', 'regex:/^[a-zA-Z0-9._-]+$/'],
+            'password' => 'required|string|min:6|max:128',
             'businessType' => 'nullable|in:RESTAURANT,HOTEL,BOTH',
-            'tableCount' => 'nullable|integer|min:0',
-            'roomCount' => 'nullable|integer|min:0',
-            'phone' => 'nullable|string',
+            'tableCount' => 'nullable|integer|min:0|max:200',
+            'roomCount' => 'nullable|integer|min:0|max:200',
+            'phone' => 'nullable|string|max:50',
+            'cuisine' => 'nullable|string|max:100',
+            'address' => 'required|string|max:500',
+            'googleMapsLink' => 'required_without:google_maps_link|nullable|url|max:1000',
+            'google_maps_link' => 'required_without:googleMapsLink|nullable|url|max:1000',
+            'logoUrl' => 'nullable|url|max:1000',
+            'logo_url' => 'nullable|url|max:1000',
+            'coverImageUrl' => 'nullable|url|max:1000',
+            'cover_image_url' => 'nullable|url|max:1000',
+            'logoFile' => 'nullable|file|image|max:5120|mimes:jpeg,png,webp,gif,svg',
+            'storeImageFile' => 'nullable|file|image|max:5120|mimes:jpeg,png,webp,gif',
         ]);
 
-        $username = $request->input('username');
-        $email = $request->input('email');
+        $username = strtolower(trim((string) $request->input('username')));
+        $email = strtolower(trim((string) $request->input('email')));
         $businessType = $request->input('businessType', 'RESTAURANT');
 
-        $existing = Owner::where('username', $username)->orWhere('email', $email)->first();
+        $existing = Owner::whereRaw('LOWER(username) = ?', [$username])
+            ->orWhereRaw('LOWER(email) = ?', [$email])
+            ->first();
         if ($existing) {
-            $field = $existing->username === $username ? 'Username' : 'Email';
+            $field = strtolower((string) $existing->username) === $username ? 'Username' : 'Email';
             return response()->json([
                 'success' => false,
                 'error' => ['code' => 'DUPLICATE', 'message' => "{$field} already exists"]
             ], 409);
         }
 
+        $defaultTables = (int) (SubscriptionPlan::where('tier', 'FREE')->where('business_type', 'RESTAURANT')->value('max_tables') ?? 5);
+        $defaultRooms = (int) (SubscriptionPlan::where('tier', 'FREE')->where('business_type', 'HOTEL')->value('max_rooms') ?? 5);
+
         $freePlan = SubscriptionPlan::firstOrCreate(
             ['tier' => 'FREE', 'business_type' => $businessType],
-            ['price' => 0.00, 'max_tables' => 5, 'max_rooms' => 10, 'features' => ['Basic QR access', 'Up to 5 tables / 10 rooms']]
+            [
+                'price' => 0.00,
+                'max_tables' => $businessType === 'HOTEL' ? 0 : $defaultTables,
+                'max_rooms' => $businessType === 'RESTAURANT' ? 0 : $defaultRooms,
+                'features' => ['Basic QR access', "Up to {$defaultTables} tables", "Up to {$defaultRooms} rooms"],
+            ]
         );
 
-        $tableCount = (int) $request->input('tableCount', $businessType === 'HOTEL' ? 0 : 5);
-        $roomCount = (int) $request->input('roomCount', in_array($businessType, ['HOTEL', 'BOTH']) ? 5 : 0);
+        $maxTablesCap = (int) ($freePlan->max_tables ?? 5);
+        $maxRoomsCap = (int) ($freePlan->max_rooms ?? 5);
+        $tableCount = (int) $request->input('tableCount', $businessType === 'HOTEL' ? 0 : min(5, $maxTablesCap > 0 ? $maxTablesCap : 5));
+        $roomCount = (int) $request->input('roomCount', in_array($businessType, ['HOTEL', 'BOTH'], true) ? min(5, $maxRoomsCap > 0 ? $maxRoomsCap : 5) : 0);
+
+        if ($maxTablesCap > 0) {
+            $tableCount = min($tableCount, $maxTablesCap);
+        }
+        if ($maxRoomsCap > 0) {
+            $roomCount = min($roomCount, $maxRoomsCap);
+        }
+
+        $logoUrl = $request->input('logoUrl') ?? $request->input('logo_url');
+        if ($request->hasFile('logoFile') && $request->file('logoFile')->isValid()) {
+            $logoUrl = \App\Services\StorageService::uploadFile($request->file('logoFile'));
+        }
+
+        $coverImageUrl = $request->input('coverImageUrl') ?? $request->input('cover_image_url');
+        if ($request->hasFile('storeImageFile') && $request->file('storeImageFile')->isValid()) {
+            $coverImageUrl = \App\Services\StorageService::uploadFile($request->file('storeImageFile'));
+        }
 
         $owner = Owner::create([
             'username' => $username,
@@ -235,6 +318,11 @@ class AuthController extends Controller
             'restaurant_name' => $request->input('restaurantName'),
             'owner_name' => $request->input('ownerName'),
             'phone' => $request->input('phone'),
+            'cuisine' => $request->input('cuisine'),
+            'address' => trim((string) $request->input('address')),
+            'google_maps_link' => trim((string) ($request->input('googleMapsLink') ?? $request->input('google_maps_link'))),
+            'logo_url' => $logoUrl ?: null,
+            'cover_image_url' => $coverImageUrl ?: null,
             'business_type' => $businessType,
             'plan_id' => $freePlan->id,
             'role' => 'RESTAURANT_OWNER',
@@ -323,12 +411,24 @@ class AuthController extends Controller
                     'phone' => ($staffMember && $staffMember->phone) ? $staffMember->phone : $owner->phone,
                     'role' => $staffMember ? $staffMember->role : $owner->role,
                     'businessType' => $owner->business_type,
+                    'hasConnectedHotel' => $owner->hasConnectedHotel(),
+                    'connectedHotels' => $owner->getConnectedHotels()->map(fn($h) => [
+                        'id' => $h->id,
+                        'name' => $h->restaurant_name,
+                        'phone' => $h->phone,
+                    ]),
                     'isStaff' => $isStaff,
                     'partnerRestaurant' => $owner->partnerRestaurant ? [
                         'id' => $owner->partnerRestaurant->id,
                         'name' => $owner->partnerRestaurant->restaurant_name,
                     ] : null,
                     'cuisine' => $owner->cuisine,
+                    'logoUrl' => $owner->logo_url,
+                    'coverImageUrl' => $owner->cover_image_url,
+                    'address' => $owner->address,
+                    'googleMapsLink' => $owner->google_maps_link,
+                    'takeawayEnabled' => (bool) $owner->takeaway_enabled,
+                    'hasPaymentKeys' => !empty($owner->razorpay_key_id) && !empty($owner->razorpay_key_secret),
                     'plan' => $owner->plan,
                 ]
             ]);
@@ -369,8 +469,11 @@ class AuthController extends Controller
             $staff->password_hash = SecurityService::hashPassword($newPass);
             if (strlen($newPass) <= 6 && ctype_digit($newPass)) {
                 $staff->pin = $newPass;
+            } else {
+                $staff->pin = null;
             }
             $staff->save();
+            \Illuminate\Support\Facades\Cache::forget("staff_active_status_{$staff->id}");
 
             return response()->json([
                 'success' => true,

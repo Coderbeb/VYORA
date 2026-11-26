@@ -19,15 +19,23 @@ class Order extends Model
         'room_number',
         'hotel_id',
         'hotel_name',
-        'order_type', // dine_in, room_service
+        'order_type', // dine_in, room_service, takeaway
         'booking_id',
         'billing_type', // folio, direct_restaurant
         'fulfilled_by_id',
+        'customer_name',
+        'customer_phone',
+        'pickup_token',
+        'payment_method', // cash, razorpay, upi
+        'payment_status', // pending, paid, failed
+        'razorpay_order_id',
+        'razorpay_payment_id',
         'total_amount',
         'estimated_time',
         'status', // pending, preparing, ready, completed, cancelled
         'notes',
         'cancellation_reason',
+        'pickup_ready_at',
         'completed_at',
     ];
 
@@ -35,6 +43,7 @@ class Order extends Model
         'total_amount' => 'decimal:2',
         'estimated_time' => 'integer',
         'table_number' => 'integer',
+        'pickup_ready_at' => 'datetime',
         'completed_at' => 'datetime',
     ];
 

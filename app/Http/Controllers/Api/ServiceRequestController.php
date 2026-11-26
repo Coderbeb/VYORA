@@ -8,12 +8,84 @@ use App\Models\Table;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\TableServiceRequest;
 use App\Services\SecurityService;
 use App\Services\BroadcastService;
 use Carbon\Carbon;
 
 class ServiceRequestController extends Controller
 {
+    public function index(Request $request)
+    {
+        $user = $request->attributes->get('auth_user');
+        $status = $request->query('status');
+
+        $query = TableServiceRequest::where('owner_id', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->take(50);
+
+        if ($status && $status !== 'all') {
+            $statuses = array_filter(explode(',', (string) $status));
+            $query->whereIn('status', $statuses);
+        } else {
+            $query->whereIn('status', ['pending', 'acknowledged']);
+        }
+
+        $requests = $query->get()->map(function ($sr) {
+            return [
+                'id' => $sr->id,
+                'ownerId' => $sr->owner_id,
+                'tableNumber' => $sr->table_number,
+                'type' => $sr->type,
+                'status' => $sr->status,
+                'createdAt' => $sr->created_at?->toISOString(),
+                'completedAt' => $sr->completed_at?->toISOString(),
+            ];
+        });
+
+        return response()->json(['success' => true, 'data' => $requests]);
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $user = $request->attributes->get('auth_user');
+        $validated = $request->validate([
+            'status' => 'required|in:pending,acknowledged,completed',
+        ]);
+
+        $sr = TableServiceRequest::where('owner_id', $user->id)->where('id', $id)->first();
+        if (!$sr) {
+            return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Service request not found']], 404);
+        }
+
+        $sr->status = $validated['status'];
+        if (!empty($user->staffId)) {
+            $sr->handled_by_staff_id = $user->staffId;
+        }
+        if ($validated['status'] === 'completed') {
+            $sr->completed_at = Carbon::now();
+        }
+        $sr->save();
+
+        BroadcastService::emitToRestaurant($user->id, 'service:updated', [
+            'id' => $sr->id,
+            'tableNumber' => $sr->table_number,
+            'type' => $sr->type,
+            'status' => $sr->status,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'id' => $sr->id,
+                'tableNumber' => $sr->table_number,
+                'type' => $sr->type,
+                'status' => $sr->status,
+                'completedAt' => $sr->completed_at?->toISOString(),
+            ]
+        ]);
+    }
+
     public function store(Request $request)
     {
         $ownerId = $request->input('ownerId');
@@ -50,25 +122,22 @@ class ServiceRequestController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Table not found or inactive']], 404);
         }
 
-        if (!SecurityService::verifySessionToken($sessionToken, $table->updated_at)) {
+        if (!SecurityService::verifySessionToken($sessionToken, $table->updated_at, $table->session_version, $table->id)) {
             return response()->json([
                 'success' => false,
                 'error' => ['code' => 'SESSION_EXPIRED', 'message' => 'Session expired. Please scan the QR code again.']
             ], 403);
         }
 
-        // Broadcast service alert to dashboard
-        BroadcastService::emitToRestaurant($ownerId, 'service:request', [
-            'tableNumber' => $tableNumber,
-            'type' => $type,
-            'timestamp' => Carbon::now()->toISOString(),
-        ]);
-
         if ($type === 'water') {
-            $waterItem = MenuItem::where('owner_id', $ownerId)
+            $waterCandidates = MenuItem::where('owner_id', $resolvedOwnerId)
                 ->where('is_available', true)
                 ->whereRaw('LOWER(name) LIKE ?', ['%water%'])
-                ->first();
+                ->get();
+
+            $waterItem = $waterCandidates->first(function ($candidate) {
+                return (bool) preg_match('/\bwater\b/i', (string) $candidate->name);
+            }) ?? $waterCandidates->first();
 
             if (!$waterItem) {
                 return response()->json([
@@ -77,23 +146,45 @@ class ServiceRequestController extends Controller
                 ], 404);
             }
 
-            $itemPrice = (float) $waterItem->price;
+            $itemPrice = max(0.0, (float) $waterItem->price);
 
-            $order = Order::create([
-                'owner_id' => $ownerId,
+            $order = \Illuminate\Support\Facades\DB::transaction(function () use ($resolvedOwnerId, $tableNumber, $waterItem, $itemPrice) {
+                $created = Order::create([
+                    'owner_id' => $resolvedOwnerId,
+                    'table_number' => $tableNumber,
+                    'order_type' => 'dine_in',
+                    'total_amount' => $itemPrice,
+                    'estimated_time' => $waterItem->preparation_time,
+                    'status' => 'pending',
+                    'payment_method' => 'cash',
+                    'payment_status' => 'pending',
+                    'notes' => 'Quick water order',
+                ]);
+
+                OrderItem::create([
+                    'order_id' => $created->id,
+                    'menu_item_id' => $waterItem->id,
+                    'menu_item_name' => $waterItem->name,
+                    'quantity' => 1,
+                    'price' => $itemPrice,
+                ]);
+
+                return $created;
+            });
+
+            $serviceRecord = TableServiceRequest::create([
+                'owner_id' => $resolvedOwnerId,
                 'table_number' => $tableNumber,
-                'total_amount' => $itemPrice,
-                'estimated_time' => $waterItem->preparation_time,
+                'type' => 'water',
                 'status' => 'pending',
-                'notes' => 'Quick water order',
             ]);
 
-            OrderItem::create([
-                'order_id' => $order->id,
-                'menu_item_id' => $waterItem->id,
-                'menu_item_name' => $waterItem->name,
-                'quantity' => 1,
-                'price' => $itemPrice,
+            BroadcastService::emitToRestaurant($resolvedOwnerId, 'service:request', [
+                'id' => $serviceRecord->id,
+                'tableNumber' => $tableNumber,
+                'type' => $type,
+                'status' => $serviceRecord->status,
+                'timestamp' => Carbon::now()->toISOString(),
             ]);
 
             $formatted = [
@@ -113,18 +204,35 @@ class ServiceRequestController extends Controller
                 ]],
             ];
 
-            BroadcastService::emitToRestaurant($ownerId, 'order:new', $formatted);
+            BroadcastService::emitToRestaurant($resolvedOwnerId, 'order:new', $formatted);
 
             return response()->json([
                 'success' => true,
-                'data' => ['type' => $type, 'tableNumber' => $tableNumber, 'order' => $formatted],
+                'data' => ['id' => $serviceRecord->id, 'type' => $type, 'tableNumber' => $tableNumber, 'order' => $formatted],
                 'message' => 'Water order placed!',
             ]);
         }
 
+        // Persist waiter call so polling fallback and alert queue never miss it
+        $serviceRecord = TableServiceRequest::create([
+            'owner_id' => $resolvedOwnerId,
+            'table_number' => $tableNumber,
+            'type' => 'waiter',
+            'status' => 'pending',
+        ]);
+
+        // Broadcast waiter alert to dashboard
+        BroadcastService::emitToRestaurant($resolvedOwnerId, 'service:request', [
+            'id' => $serviceRecord->id,
+            'tableNumber' => $tableNumber,
+            'type' => $type,
+            'status' => $serviceRecord->status,
+            'timestamp' => Carbon::now()->toISOString(),
+        ]);
+
         return response()->json([
             'success' => true,
-            'data' => ['type' => $type, 'tableNumber' => $tableNumber],
+            'data' => ['id' => $serviceRecord->id, 'type' => $type, 'tableNumber' => $tableNumber],
             'message' => 'Waiter has been notified!',
         ]);
     }

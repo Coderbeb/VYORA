@@ -39,227 +39,174 @@
 @endpush
 
 @section('dashboard_content')
-<div class="space-y-6">
+<div class="space-y-4">
 
-  <!-- 1. TOP OPERATIONAL HUD: METRICS & CONTROLS -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-    <!-- Metric 1: Pending (Needs Kitchen Action) -->
-    <div class="p-4 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border-2 border-orange-500/30 shadow-xs flex flex-col justify-between relative overflow-hidden transition hover:shadow-md">
-      <div class="absolute -right-4 -top-4 w-16 h-16 rounded-full bg-orange-500/10 pointer-events-none"></div>
-      <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
-        <span class="text-xs font-bold uppercase tracking-wider text-orange-600 flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-orange-500 animate-ping"></span>
-          <span>Pending Attention</span>
-        </span>
-        <i data-lucide="bell-ring" class="w-4 h-4 text-orange-500"></i>
+  <!-- 1. COMPACT KPI STATUS STRIP -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+    <!-- Metric 1: Pending -->
+    <div class="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+        <span class="text-xs font-bold text-slate-700">1. Pending</span>
       </div>
-      <div class="pt-2 flex items-baseline justify-between">
-        <h3 id="stat-pending-count" class="font-sans font-black text-2xl sm:text-3xl text-slate-900">0</h3>
-        <span id="stat-pending-sum" class="font-mono text-xs font-bold text-orange-600">₹0.00</span>
+      <div class="flex items-baseline gap-1.5">
+        <h3 id="stat-pending-count" class="font-sans font-black text-lg sm:text-xl text-slate-900">0</h3>
+        <span id="stat-pending-sum" class="font-mono text-xs font-semibold text-orange-600">₹0</span>
       </div>
-      <p class="text-xs text-slate-600 font-medium mt-1">Awaiting kitchen acceptance</p>
     </div>
 
-    <!-- Metric 2: Cooking (In the Fire) -->
-    <div class="p-4 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col justify-between relative overflow-hidden transition hover:shadow-md">
-      <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
-        <span class="text-xs font-bold uppercase tracking-wider text-amber-600 flex items-center gap-1.5">
-          <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-500"></i>
-          <span>In the Fire</span>
-        </span>
-        <span class="text-xs font-bold text-amber-700 bg-amber-500/10 px-2 py-0.5 rounded">Cooking</span>
+    <!-- Metric 2: Cooking -->
+    <div class="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+        <span class="text-xs font-bold text-slate-700">2. Cooking</span>
       </div>
-      <div class="pt-2 flex items-baseline justify-between">
-        <h3 id="stat-cooking-count" class="font-sans font-black text-2xl sm:text-3xl text-slate-900">0</h3>
-        <span id="stat-cooking-sum" class="font-mono text-xs font-bold text-amber-600">₹0.00</span>
+      <div class="flex items-baseline gap-1.5">
+        <h3 id="stat-cooking-count" class="font-sans font-black text-lg sm:text-xl text-slate-900">0</h3>
+        <span id="stat-cooking-sum" class="font-mono text-xs font-semibold text-amber-600">₹0</span>
       </div>
-      <p class="text-xs text-slate-600 font-medium mt-1">Active chef preparation</p>
     </div>
 
-    <!-- Metric 3: Ready (Plated for Pass) -->
-    <div class="p-4 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col justify-between relative overflow-hidden transition hover:shadow-md">
-      <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
-        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-1.5">
-          <i data-lucide="utensils" class="w-3.5 h-3.5 text-emerald-500"></i>
-          <span>Ready to Serve</span>
-        </span>
-        <span class="text-xs font-bold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded">Pass Ready</span>
+    <!-- Metric 3: Ready -->
+    <div class="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <span class="text-xs font-bold text-slate-700">3. Ready</span>
       </div>
-      <div class="pt-2 flex items-baseline justify-between">
-        <h3 id="stat-ready-count" class="font-sans font-black text-2xl sm:text-3xl text-slate-900">0</h3>
-        <span id="stat-ready-sum" class="font-mono text-xs font-bold text-emerald-600">₹0.00</span>
+      <div class="flex items-baseline gap-1.5">
+        <h3 id="stat-ready-count" class="font-sans font-black text-lg sm:text-xl text-slate-900">0</h3>
+        <span id="stat-ready-sum" class="font-mono text-xs font-semibold text-emerald-600">₹0</span>
       </div>
-      <p class="text-xs text-slate-600 font-medium mt-1">Waiting table / room delivery</p>
-    </div>
-
-    <!-- Metric 4: Fulfilled Today -->
-    <div class="p-4 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col justify-between relative overflow-hidden transition hover:shadow-md">
-      <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
-        <span class="text-xs font-bold uppercase tracking-wider text-[var(--accent)] flex items-center gap-1.5">
-          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
-          <span>Fulfilled Today</span>
-        </span>
-        <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded">Settled</span>
-      </div>
-      <div class="pt-2 flex items-baseline justify-between">
-        <h3 id="stat-completed-count" class="font-sans font-black text-2xl sm:text-3xl text-slate-900">0</h3>
-        <span id="stat-completed-sum" class="font-mono text-xs font-bold text-[var(--accent)]">₹0.00</span>
-      </div>
-      <p class="text-xs text-slate-600 font-medium mt-1">Completed orders</p>
     </div>
   </div>
 
-  <!-- 2. CONTROL TOOLBAR & FILTER CONSOLE -->
-  <div class="p-4 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-    <!-- Left: Search Box & Clear -->
-    <div class="relative flex-1 max-w-md">
-      <input type="text" id="order-search" oninput="filterOrders()" placeholder="Filter by table, room, hotel, item, note..." class="w-full pl-9 pr-9 py-2 text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] transition shadow-xs">
-      <i data-lucide="search" class="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+  <!-- 2. STREAMLINED CONTROL TOOLBAR -->
+  <div class="p-3 sm:p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
+    <!-- Left: Search Box -->
+    <div class="relative flex-1 max-w-sm">
+      <input type="text" id="order-search" oninput="filterOrders()" placeholder="Search table #, token, or dish..." class="w-full pl-9 pr-8 py-2 text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-lg focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] transition">
+      <i data-lucide="search" class="w-4 h-4 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
       <button id="search-clear-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]">
         <i data-lucide="x" class="w-3.5 h-3.5"></i>
       </button>
     </div>
 
     <!-- Center: Origin Filter Pills -->
-    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
-      <button onclick="setOriginFilter('all')" id="filter-origin-all" class="px-3 py-1.5 rounded-full text-xs font-bold transition bg-[var(--accent)] text-white shadow-xs shrink-0">
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0 scrollbar-none">
+      <button onclick="setOriginFilter('all')" id="filter-origin-all" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-[var(--accent)] text-white shadow-xs shrink-0 cursor-pointer">
         All Orders
       </button>
-      <button onclick="setOriginFilter('dine_in')" id="filter-origin-dine_in" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition flex items-center gap-1 shrink-0">
-        <i data-lucide="utensils" class="w-3 h-3"></i>
-        <span>Tables</span>
+      <button onclick="setOriginFilter('dine_in')" id="filter-origin-dine_in" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+        <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+        <span>Dine-In</span>
       </button>
-      <button onclick="setOriginFilter('room_service')" id="filter-origin-room_service" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition flex items-center gap-1 shrink-0">
-        <i data-lucide="hotel" class="w-3 h-3 text-purple-500"></i>
-        <span>Room Service</span>
+      <button onclick="setOriginFilter('takeaway')" id="filter-origin-takeaway" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] text-purple-700 hover:bg-purple-50 transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+        <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-purple-600"></i>
+        <span>Takeaway</span>
       </button>
-      <button onclick="setOriginFilter('urgent')" id="filter-origin-urgent" class="px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] text-red-600 hover:bg-red-500/10 transition flex items-center gap-1 shrink-0">
-        <i data-lucide="clock" class="w-3 h-3 text-red-500"></i>
+      <button onclick="setOriginFilter('urgent')" id="filter-origin-urgent" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] text-red-600 hover:bg-red-50 transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+        <i data-lucide="clock" class="w-3.5 h-3.5 text-red-500"></i>
         <span>Urgent (>10m)</span>
       </button>
+      <button onclick="setOriginFilter('room_service')" id="filter-origin-room_service" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition items-center gap-1.5 shrink-0 cursor-pointer">
+        <i data-lucide="hotel" class="w-3.5 h-3.5 text-purple-500"></i>
+        <span>Room Service</span>
+      </button>
     </div>
 
-    <!-- Right: Quick Actions & Live Indicator -->
+    <!-- Right: Quick Actions -->
     <div class="flex items-center gap-2 justify-end shrink-0">
-      <!-- Sound Chime Toggle -->
-      <button onclick="toggleAudioAlerts()" id="audio-toggle-btn" class="px-3 py-1.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] transition flex items-center gap-1.5 shadow-xs active:scale-95" title="Toggle audio chime on new orders">
+      <button onclick="toggleAudioAlerts()" id="audio-toggle-btn" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] text-xs font-semibold text-[var(--text-secondary)] transition flex items-center gap-1.5 cursor-pointer" title="Toggle audio chime">
         <i data-lucide="volume-2" id="audio-icon" class="w-3.5 h-3.5 text-emerald-600"></i>
-        <span id="audio-text" class="hidden sm:inline">Chime Active</span>
+        <span id="audio-text" class="hidden sm:inline">Chime</span>
       </button>
 
-      <!-- Manual Refresh Button -->
-      <button onclick="loadOrders()" class="p-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition active:scale-90 shadow-xs" title="Force live refresh">
-        <i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4"></i>
+      <button onclick="loadOrders()" class="p-2 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition active:scale-95 cursor-pointer" title="Refresh orders">
+        <i data-lucide="refresh-cw" id="refresh-icon" class="w-3.5 h-3.5"></i>
       </button>
-
-      <!-- Live Broadcast Badge -->
-      <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-600 font-bold text-[11px] border border-emerald-500/20 shadow-xs">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-live-beacon"></span>
-        <span>Auto-Sync 5s</span>
-      </div>
     </div>
   </div>
 
-  <!-- Mobile Stage Switcher Tabs (For smaller screens) -->
-  <div class="flex lg:hidden items-center gap-1 p-1 rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border)] overflow-x-auto text-xs font-bold scrollbar-none">
-    <button onclick="switchMobileStage('all')" id="m-stage-all" class="flex-1 min-w-[70px] py-1.5 rounded-[var(--radius-md)] bg-[var(--accent)] text-white text-center">All</button>
-    <button onclick="switchMobileStage('pending')" id="m-stage-pending" class="flex-1 min-w-[85px] py-1.5 rounded-[var(--radius-md)] text-[var(--text-secondary)] text-center">Pending (<span id="m-cnt-pending">0</span>)</button>
-    <button onclick="switchMobileStage('preparing')" id="m-stage-preparing" class="flex-1 min-w-[85px] py-1.5 rounded-[var(--radius-md)] text-[var(--text-secondary)] text-center">Cooking (<span id="m-cnt-preparing">0</span>)</button>
-    <button onclick="switchMobileStage('ready')" id="m-stage-ready" class="flex-1 min-w-[80px] py-1.5 rounded-[var(--radius-md)] text-[var(--text-secondary)] text-center">Ready (<span id="m-cnt-ready">0</span>)</button>
-    <button onclick="switchMobileStage('completed')" id="m-stage-completed" class="flex-1 min-w-[85px] py-1.5 rounded-[var(--radius-md)] text-[var(--text-secondary)] text-center">Served (<span id="m-cnt-completed">0</span>)</button>
+  <!-- Live Waiter & Water Table Calls Strip (Auto-shown when tables call) -->
+  <div id="waiter-calls-panel" class="hidden p-3.5 rounded-xl bg-amber-50/90 border-2 border-amber-300 shadow-xs space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+        <h3 class="font-bold text-xs uppercase tracking-wider text-amber-900">Active Table Service Calls</h3>
+        <span id="waiter-calls-count" class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-mono font-bold text-[11px]">0</span>
+      </div>
+      <span class="text-[11px] font-medium text-amber-800 hidden sm:inline">Tap Acknowledge when heading to the table</span>
+    </div>
+    <div id="waiter-calls-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
   </div>
 
-  <!-- 3. KANBAN 4-LANE BOARD -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 xl:gap-5 items-start">
+  <!-- Mobile Stage Switcher Tabs (Compact) -->
+  <div class="flex lg:hidden items-center gap-1 p-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border)] overflow-x-auto text-xs font-bold scrollbar-none">
+    <button onclick="switchMobileStage('all')" id="m-stage-all" class="flex-1 min-w-[60px] py-1.5 rounded-lg bg-[var(--accent)] text-white text-center cursor-pointer">All</button>
+    <button onclick="switchMobileStage('pending')" id="m-stage-pending" class="flex-1 min-w-[75px] py-1.5 rounded-lg text-[var(--text-secondary)] text-center cursor-pointer">Pending (<span id="m-cnt-pending">0</span>)</button>
+    <button onclick="switchMobileStage('preparing')" id="m-stage-preparing" class="flex-1 min-w-[75px] py-1.5 rounded-lg text-[var(--text-secondary)] text-center cursor-pointer">Cooking (<span id="m-cnt-preparing">0</span>)</button>
+    <button onclick="switchMobileStage('ready')" id="m-stage-ready" class="flex-1 min-w-[70px] py-1.5 rounded-lg text-[var(--text-secondary)] text-center cursor-pointer">Ready (<span id="m-cnt-ready">0</span>)</button>
+  </div>
+
+  <!-- 3. KANBAN 3-LANE BOARD (Active Orders: Pending, Cooking, Ready) -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 xl:gap-4 items-start">
     
-    <!-- LANE 1: PENDING (NEW TICKETS) -->
-    <div id="lane-container-pending" class="rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border-2 border-orange-500/30 shadow-xs flex flex-col overflow-hidden">
-      <!-- Sticky Lane Header -->
-      <div class="sticky top-0 z-20 px-4 py-3 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-orange-500/20 flex items-center justify-between">
+    <!-- LANE 1: PENDING -->
+    <div id="lane-container-pending" class="rounded-xl bg-[var(--bg-surface)] border border-orange-300 shadow-xs flex flex-col overflow-hidden">
+      <div class="sticky top-0 z-20 px-3.5 py-2.5 bg-orange-50/80 backdrop-blur-md border-b border-orange-200 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-orange-500 animate-ping"></span>
-          <h3 class="font-bold text-xs uppercase tracking-wider text-orange-600">1. Pending</h3>
+          <span class="w-2 h-2 rounded-full bg-orange-500"></span>
+          <h3 class="font-bold text-xs uppercase tracking-wider text-orange-800">1. Pending</h3>
         </div>
         <div class="flex items-center gap-1.5">
-          <span id="count-pending" class="px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-600 font-bold font-mono text-xs">0</span>
-          <span id="sum-pending" class="text-[10px] font-mono text-[var(--text-muted)] hidden xl:inline">₹0</span>
+          <span id="count-pending" class="px-2 py-0.5 rounded-full bg-orange-200/70 text-orange-800 font-bold font-mono text-xs">0</span>
+          <span id="sum-pending" class="text-[10px] font-mono text-slate-500 hidden xl:inline">₹0</span>
         </div>
       </div>
-      <!-- Scrollable Cards Column -->
-      <div id="col-pending" class="p-3.5 space-y-3.5 min-h-[350px] max-h-[calc(100vh-290px)] overflow-y-auto lane-scroll">
-        <div class="p-10 text-center text-xs text-[var(--text-muted)] flex flex-col items-center justify-center gap-2">
-          <i data-lucide="check-circle" class="w-8 h-8 text-emerald-500/40"></i>
-          <span class="font-semibold">All Pending Orders Accepted</span>
-          <span class="text-[10px]">New incoming orders will chime here live.</span>
+      <div id="col-pending" class="p-3 space-y-2.5 min-h-[350px] max-h-[calc(100vh-230px)] overflow-y-auto lane-scroll">
+        <div class="p-8 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-1.5">
+          <i data-lucide="check-circle" class="w-6 h-6 opacity-30"></i>
+          <span class="font-semibold text-slate-600">All tickets accepted</span>
         </div>
       </div>
     </div>
 
-    <!-- LANE 2: PREPARING (IN KITCHEN) -->
-    <div id="lane-container-preparing" class="rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col overflow-hidden">
-      <!-- Sticky Lane Header -->
-      <div class="sticky top-0 z-20 px-4 py-3 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border)] flex items-center justify-between">
+    <!-- LANE 2: PREPARING -->
+    <div id="lane-container-preparing" class="rounded-xl bg-[var(--bg-surface)] border border-amber-300 shadow-xs flex flex-col overflow-hidden">
+      <div class="sticky top-0 z-20 px-3.5 py-2.5 bg-amber-50/80 backdrop-blur-md border-b border-amber-200 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-          <h3 class="font-bold text-xs uppercase tracking-wider text-amber-600">2. Preparing</h3>
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <h3 class="font-bold text-xs uppercase tracking-wider text-amber-800">2. Cooking</h3>
         </div>
         <div class="flex items-center gap-1.5">
-          <span id="count-preparing" class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 font-bold font-mono text-xs">0</span>
-          <span id="sum-preparing" class="text-[10px] font-mono text-[var(--text-muted)] hidden xl:inline">₹0</span>
+          <span id="count-preparing" class="px-2 py-0.5 rounded-full bg-amber-200/70 text-amber-800 font-bold font-mono text-xs">0</span>
+          <span id="sum-preparing" class="text-[10px] font-mono text-slate-500 hidden xl:inline">₹0</span>
         </div>
       </div>
-      <!-- Scrollable Cards Column -->
-      <div id="col-preparing" class="p-3.5 space-y-3.5 min-h-[350px] max-h-[calc(100vh-290px)] overflow-y-auto lane-scroll">
-        <div class="p-10 text-center text-xs text-[var(--text-muted)] flex flex-col items-center justify-center gap-2">
-          <i data-lucide="chef-hat" class="w-8 h-8 text-amber-500/40"></i>
-          <span class="font-semibold">Kitchen Station Clear</span>
-          <span class="text-[10px]">Accepted tickets move here for prep.</span>
+      <div id="col-preparing" class="p-3 space-y-2.5 min-h-[350px] max-h-[calc(100vh-230px)] overflow-y-auto lane-scroll">
+        <div class="p-8 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-1.5">
+          <i data-lucide="chef-hat" class="w-6 h-6 opacity-30"></i>
+          <span class="font-semibold text-slate-600">Kitchen clear</span>
         </div>
       </div>
     </div>
 
-    <!-- LANE 3: READY TO SERVE (PLATED) -->
-    <div id="lane-container-ready" class="rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col overflow-hidden">
-      <!-- Sticky Lane Header -->
-      <div class="sticky top-0 z-20 px-4 py-3 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border)] flex items-center justify-between">
+    <!-- LANE 3: READY -->
+    <div id="lane-container-ready" class="rounded-xl bg-[var(--bg-surface)] border border-emerald-300 shadow-xs flex flex-col overflow-hidden">
+      <div class="sticky top-0 z-20 px-3.5 py-2.5 bg-emerald-50/80 backdrop-blur-md border-b border-emerald-200 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-          <h3 class="font-bold text-xs uppercase tracking-wider text-emerald-600">3. Ready</h3>
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <h3 class="font-bold text-xs uppercase tracking-wider text-emerald-800">3. Ready</h3>
         </div>
         <div class="flex items-center gap-1.5">
-          <span id="count-ready" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 font-bold font-mono text-xs">0</span>
-          <span id="sum-ready" class="text-[10px] font-mono text-[var(--text-muted)] hidden xl:inline">₹0</span>
+          <span id="count-ready" class="px-2 py-0.5 rounded-full bg-emerald-200/70 text-emerald-800 font-bold font-mono text-xs">0</span>
+          <span id="sum-ready" class="text-[10px] font-mono text-slate-500 hidden xl:inline">₹0</span>
         </div>
       </div>
-      <!-- Scrollable Cards Column -->
-      <div id="col-ready" class="p-3.5 space-y-3.5 min-h-[350px] max-h-[calc(100vh-290px)] overflow-y-auto lane-scroll">
-        <div class="p-10 text-center text-xs text-[var(--text-muted)] flex flex-col items-center justify-center gap-2">
-          <i data-lucide="bell" class="w-8 h-8 text-emerald-500/40"></i>
-          <span class="font-semibold">No Plated Orders Waiting</span>
-          <span class="text-[10px]">Dishes ready for pickup will appear here.</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- LANE 4: COMPLETED (SERVED / CLOSED) -->
-    <div id="lane-container-completed" class="rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col overflow-hidden">
-      <!-- Sticky Lane Header -->
-      <div class="sticky top-0 z-20 px-4 py-3 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border)] flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-          <h3 class="font-bold text-xs uppercase tracking-wider text-slate-600">4. Served</h3>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span id="count-completed" class="px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-600 font-bold font-mono text-xs">0</span>
-          <span id="sum-completed" class="text-[10px] font-mono text-[var(--text-muted)] hidden xl:inline">₹0</span>
-        </div>
-      </div>
-      <!-- Scrollable Cards Column -->
-      <div id="col-completed" class="p-3.5 space-y-3.5 min-h-[350px] max-h-[calc(100vh-290px)] overflow-y-auto lane-scroll">
-        <div class="p-10 text-center text-xs text-[var(--text-muted)] flex flex-col items-center justify-center gap-2">
-          <i data-lucide="receipt" class="w-8 h-8 text-slate-400/40"></i>
-          <span class="font-semibold">No Fulfilled Orders Yet</span>
-          <span class="text-[10px]">Completed orders will be archived here.</span>
+      <div id="col-ready" class="p-3 space-y-2.5 min-h-[350px] max-h-[calc(100vh-230px)] overflow-y-auto lane-scroll">
+        <div class="p-8 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-1.5">
+          <i data-lucide="bell" class="w-6 h-6 opacity-30"></i>
+          <span class="font-semibold text-slate-600">No ready dishes</span>
         </div>
       </div>
     </div>
@@ -312,40 +259,162 @@
   };
 
   let allOrders = [];
+  let activeServiceCalls = [];
   let pendingCancelOrderId = null;
   let activeOriginFilter = 'all';
   let activeMobileStage = 'all';
-  let audioAlertsActive = true;
+  let audioAlertsActive = !(window.isNotificationMuted && window.isNotificationMuted());
   let pollTimer = null;
 
   document.addEventListener('DOMContentLoaded', () => {
+    checkHotelConditionality();
+    syncOrdersChimeBtn();
     loadOrders();
-    pollTimer = setInterval(loadOrders, 5000);
-
-    window.addEventListener('qrestro:order:new', (e) => {
+    loadServiceCalls();
+    pollTimer = setInterval(() => {
       loadOrders();
-      if (audioAlertsActive && window.playNotificationSound) {
-        window.playNotificationSound();
-      }
-    });
+      loadServiceCalls();
+    }, 5000);
 
+    window.addEventListener('qrestro:order:new', () => loadOrders());
     window.addEventListener('qrestro:order:updated', () => loadOrders());
+    window.addEventListener('qrestro:service:request', () => loadServiceCalls());
+    window.addEventListener('qrestro:service:updated', () => loadServiceCalls());
+    window.addEventListener('vyora:sound:changed', () => {
+      audioAlertsActive = !(window.isNotificationMuted && window.isNotificationMuted());
+      syncOrdersChimeBtn();
+    });
   });
 
-  function toggleAudioAlerts() {
-    audioAlertsActive = !audioAlertsActive;
+  function syncOrdersChimeBtn() {
     const icon = document.getElementById('audio-icon');
     const text = document.getElementById('audio-text');
+    if (!icon || !text) return;
     if (audioAlertsActive) {
+      icon.setAttribute('data-lucide', 'volume-2');
       icon.className = 'w-3.5 h-3.5 text-emerald-600';
       text.textContent = 'Chime Active';
-      window.playNotificationSound();
-      window.showToast('Audio chime alerts enabled!', 'bell');
     } else {
+      icon.setAttribute('data-lucide', 'volume-x');
       icon.className = 'w-3.5 h-3.5 text-slate-400';
       text.textContent = 'Chime Muted';
-      window.showToast('Audio chime muted.', 'info');
     }
+    if (window.lucide) lucide.createIcons();
+  }
+
+  async function loadServiceCalls() {
+    const role = (window.VYORA_AUTH?.role || '').toUpperCase();
+    if (window.VYORA_AUTH?.isStaff && role === 'CHEF') return;
+
+    try {
+      const res = await fetch('/api/service-requests?status=pending,acknowledged', { headers: window.getAuthHeader() });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success && Array.isArray(data.data)) {
+        activeServiceCalls = data.data;
+        renderServiceCalls();
+      }
+    } catch (e) {
+      console.error('Error loading service calls:', e);
+    }
+  }
+
+  function renderServiceCalls() {
+    const panel = document.getElementById('waiter-calls-panel');
+    const listEl = document.getElementById('waiter-calls-list');
+    const countEl = document.getElementById('waiter-calls-count');
+    if (!panel || !listEl) return;
+
+    if (activeServiceCalls.length === 0) {
+      panel.classList.add('hidden');
+      listEl.innerHTML = '';
+      if (countEl) countEl.textContent = '0';
+      return;
+    }
+
+    panel.classList.remove('hidden');
+    if (countEl) countEl.textContent = activeServiceCalls.length;
+
+    listEl.innerHTML = activeServiceCalls.map(sr => {
+      const isWater = sr.type === 'water';
+      const isAck = sr.status === 'acknowledged';
+      const timeInfo = formatTimeAgo(sr.createdAt);
+      const badgeClass = isWater ? 'bg-blue-600 text-white' : 'bg-amber-600 text-white';
+      const label = isWater ? 'Water Requested' : 'Waiter Called';
+      const iconName = isWater ? 'droplet' : 'bell-ring';
+
+      return `
+        <div class="p-3 rounded-xl bg-white border ${isAck ? 'border-emerald-300' : 'border-amber-300'} shadow-xs flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-lg ${badgeClass} flex items-center justify-center shrink-0">
+              <i data-lucide="${iconName}" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="font-bold text-xs text-slate-900 truncate">Table #${Number(sr.tableNumber)} • ${label}</p>
+              <p class="text-[11px] font-medium ${isAck ? 'text-emerald-700' : 'text-amber-700'}">${isAck ? 'Acknowledged' : 'Waiting'} • ${timeInfo.text}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${!isAck ? `
+              <button onclick="updateServiceCallStatus('${sr.id}', 'acknowledged')" class="px-2.5 py-1.5 min-h-[36px] rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition cursor-pointer">
+                On My Way
+              </button>
+            ` : ''}
+            <button onclick="updateServiceCallStatus('${sr.id}', 'completed')" class="px-2.5 py-1.5 min-h-[36px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition cursor-pointer">
+              Done
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (window.lucide) lucide.createIcons();
+  }
+
+  async function updateServiceCallStatus(id, status) {
+    try {
+      const res = await fetch(`/api/service-requests/${id}`, {
+        method: 'PUT',
+        headers: window.getAuthHeader(),
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.showToast(status === 'acknowledged' ? 'Marked as On My Way' : 'Table call completed!', 'success');
+        loadServiceCalls();
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  function checkHotelConditionality() {
+    try {
+      const ownerStr = localStorage.getItem('owner');
+      const owner = ownerStr ? JSON.parse(ownerStr) : null;
+      const bType = owner ? (owner.businessType || 'RESTAURANT') : (localStorage.getItem('businessType') || 'RESTAURANT');
+
+      const roomServiceBtn = document.getElementById('filter-origin-room_service');
+      const searchInput = document.getElementById('order-search');
+
+      const hasConnectedHotel = Boolean(owner && owner.hasConnectedHotel);
+      if (bType === 'RESTAURANT' && !hasConnectedHotel) {
+        if (roomServiceBtn) roomServiceBtn.style.display = 'none';
+        if (searchInput) searchInput.placeholder = 'Search table #, token, or dish...';
+      } else {
+        if (roomServiceBtn) roomServiceBtn.style.display = 'inline-flex';
+        if (searchInput) searchInput.placeholder = 'Filter by room, table, or dish...';
+      }
+    } catch(e) {}
+  }
+
+  function toggleAudioAlerts() {
+    if (window.toggleGlobalSoundMute) {
+      window.toggleGlobalSoundMute();
+      return;
+    }
+    audioAlertsActive = !audioAlertsActive;
+    syncOrdersChimeBtn();
   }
 
   function formatTimeAgo(isoString) {
@@ -382,47 +451,41 @@
     let pCount = 0, pSum = 0;
     let cCount = 0, cSum = 0;
     let rCount = 0, rSum = 0;
-    let dCount = 0, dSum = 0;
 
     orders.forEach(o => {
       const amt = parseFloat(o.totalAmount) || 0;
       if (o.status === 'pending') { pCount++; pSum += amt; }
       else if (o.status === 'preparing') { cCount++; cSum += amt; }
       else if (o.status === 'ready') { rCount++; rSum += amt; }
-      else if (o.status === 'completed') { dCount++; dSum += amt; }
     });
 
-    document.getElementById('stat-pending-count').textContent = pCount;
-    document.getElementById('stat-pending-sum').textContent = `₹${pSum.toFixed(2)}`;
-    document.getElementById('stat-cooking-count').textContent = cCount;
-    document.getElementById('stat-cooking-sum').textContent = `₹${cSum.toFixed(2)}`;
-    document.getElementById('stat-ready-count').textContent = rCount;
-    document.getElementById('stat-ready-sum').textContent = `₹${rSum.toFixed(2)}`;
-    document.getElementById('stat-completed-count').textContent = dCount;
-    document.getElementById('stat-completed-sum').textContent = `₹${dSum.toFixed(2)}`;
+    const elPCount = document.getElementById('stat-pending-count'); if (elPCount) elPCount.textContent = pCount;
+    const elPSum = document.getElementById('stat-pending-sum'); if (elPSum) elPSum.textContent = `₹${pSum.toFixed(2)}`;
+    const elCCount = document.getElementById('stat-cooking-count'); if (elCCount) elCCount.textContent = cCount;
+    const elCSum = document.getElementById('stat-cooking-sum'); if (elCSum) elCSum.textContent = `₹${cSum.toFixed(2)}`;
+    const elRCount = document.getElementById('stat-ready-count'); if (elRCount) elRCount.textContent = rCount;
+    const elRSum = document.getElementById('stat-ready-sum'); if (elRSum) elRSum.textContent = `₹${rSum.toFixed(2)}`;
 
     // Mobile badge counters
     const mP = document.getElementById('m-cnt-pending'); if (mP) mP.textContent = pCount;
     const mC = document.getElementById('m-cnt-preparing'); if (mC) mC.textContent = cCount;
     const mR = document.getElementById('m-cnt-ready'); if (mR) mR.textContent = rCount;
-    const mD = document.getElementById('m-cnt-completed'); if (mD) mD.textContent = dCount;
 
     // Header sum labels
     const sP = document.getElementById('sum-pending'); if (sP) sP.textContent = `₹${pSum.toFixed(0)}`;
     const sC = document.getElementById('sum-preparing'); if (sC) sC.textContent = `₹${cSum.toFixed(0)}`;
     const sR = document.getElementById('sum-ready'); if (sR) sR.textContent = `₹${rSum.toFixed(0)}`;
-    const sD = document.getElementById('sum-completed'); if (sD) sD.textContent = `₹${dSum.toFixed(0)}`;
   }
 
   function setOriginFilter(filter) {
     activeOriginFilter = filter;
-    ['all', 'dine_in', 'room_service', 'urgent'].forEach(f => {
+    ['all', 'dine_in', 'room_service', 'takeaway', 'urgent'].forEach(f => {
       const btn = document.getElementById(`filter-origin-${f}`);
       if (!btn) return;
       if (f === filter) {
         btn.className = 'px-3 py-1.5 rounded-full text-xs font-bold transition bg-[var(--accent)] text-white shadow-xs shrink-0 flex items-center gap-1';
       } else {
-        const textCol = f === 'urgent' ? 'text-red-600' : 'text-[var(--text-secondary)]';
+        const textCol = f === 'urgent' ? 'text-red-600' : (f === 'takeaway' ? 'text-purple-700' : 'text-[var(--text-secondary)]');
         btn.className = `px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--border)] ${textCol} hover:bg-[var(--bg-hover)] transition flex items-center gap-1 shrink-0`;
       }
     });
@@ -431,7 +494,7 @@
 
   function switchMobileStage(stage) {
     activeMobileStage = stage;
-    ['all', 'pending', 'preparing', 'ready', 'completed'].forEach(s => {
+    ['all', 'pending', 'preparing', 'ready'].forEach(s => {
       const btn = document.getElementById(`m-stage-${s}`);
       if (!btn) return;
       if (s === stage) {
@@ -441,7 +504,7 @@
       }
     });
 
-    ['pending', 'preparing', 'ready', 'completed'].forEach(lane => {
+    ['pending', 'preparing', 'ready'].forEach(lane => {
       const container = document.getElementById(`lane-container-${lane}`);
       if (!container) return;
       if (stage === 'all' || stage === lane) {
@@ -465,9 +528,11 @@
 
     // Origin / Type Filter
     if (activeOriginFilter === 'dine_in') {
-      filtered = filtered.filter(o => o.orderType !== 'room_service');
+      filtered = filtered.filter(o => o.orderType === 'dine_in' || (!o.orderType && o.tableNumber > 0));
     } else if (activeOriginFilter === 'room_service') {
       filtered = filtered.filter(o => o.orderType === 'room_service');
+    } else if (activeOriginFilter === 'takeaway') {
+      filtered = filtered.filter(o => o.orderType === 'takeaway');
     } else if (activeOriginFilter === 'urgent') {
       filtered = filtered.filter(o => {
         if (o.status === 'completed' || o.status === 'cancelled') return false;
@@ -482,9 +547,12 @@
         const matchTable = `table #${o.tableNumber}`.toLowerCase().includes(q) || String(o.tableNumber).includes(q);
         const matchRoom = o.roomNumber ? (`room #${o.roomNumber}`.toLowerCase().includes(q) || String(o.roomNumber).includes(q)) : false;
         const matchHotel = o.hotelName ? o.hotelName.toLowerCase().includes(q) : false;
+        const matchToken = o.pickupToken ? o.pickupToken.toLowerCase().includes(q) : false;
+        const matchCust = o.customerName ? o.customerName.toLowerCase().includes(q) : false;
+        const matchPhone = o.customerPhone ? o.customerPhone.includes(q) : false;
         const matchNotes = o.notes ? o.notes.toLowerCase().includes(q) : false;
         const matchItems = (o.items || []).some(i => (i.menuItemName || '').toLowerCase().includes(q));
-        return matchTable || matchRoom || matchHotel || matchNotes || matchItems;
+        return matchTable || matchRoom || matchHotel || matchToken || matchCust || matchPhone || matchNotes || matchItems;
       });
     }
 
@@ -504,14 +572,14 @@
       pending: document.getElementById('col-pending'),
       preparing: document.getElementById('col-preparing'),
       ready: document.getElementById('col-ready'),
-      completed: document.getElementById('col-completed'),
     };
 
-    const counts = { pending: 0, preparing: 0, ready: 0, completed: 0 };
+    const counts = { pending: 0, preparing: 0, ready: 0 };
     Object.values(cols).forEach(col => { if (col) col.innerHTML = ''; });
 
     orders.forEach((order, idx) => {
-      if (order.status === 'cancelled') return;
+      // Completed and cancelled orders are excluded from live active board
+      if (order.status === 'cancelled' || order.status === 'completed') return;
       if (counts[order.status] !== undefined) counts[order.status]++;
 
       const col = cols[order.status];
@@ -541,10 +609,6 @@
           emptyIcon = 'bell';
           emptyTitle = 'No Plated Orders Waiting';
           emptySubtitle = 'Dishes ready for delivery will appear here.';
-        } else if (key === 'completed') {
-          emptyIcon = 'receipt';
-          emptyTitle = 'No Fulfilled Orders';
-          emptySubtitle = 'Completed orders will be logged here.';
         }
 
         cols[key].innerHTML = `
@@ -564,91 +628,80 @@
     const card = document.createElement('div');
     const isPending = order.status === 'pending';
     const isRoomService = order.orderType === 'room_service';
+    const isTakeaway = order.orderType === 'takeaway';
     const timeInfo = formatTimeAgo(order.createdAt);
     const isUrgent = isPending && timeInfo.minutes >= 10;
 
-    // Card Surface Styling
-    let cardBorder = 'border-[var(--border)]';
+    // Card Surface: Clean 1px border with soft micro-shadow
+    let cardAccent = 'border-slate-200 hover:border-slate-300';
     if (isUrgent) {
-      cardBorder = 'border-red-500 animate-urgent-ring';
+      cardAccent = 'border-red-400 bg-red-50/20 shadow-xs ring-1 ring-red-400';
     } else if (isPending) {
-      cardBorder = 'border-orange-500/40 hover:border-orange-500';
+      cardAccent = 'border-orange-300 hover:border-orange-400';
     } else if (order.status === 'preparing') {
-      cardBorder = 'border-amber-500/30 hover:border-amber-500';
+      cardAccent = 'border-amber-300 hover:border-amber-400';
     } else if (order.status === 'ready') {
-      cardBorder = 'border-emerald-500/30 hover:border-emerald-500';
+      cardAccent = 'border-emerald-300 hover:border-emerald-400';
     }
 
-    card.className = `p-4 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border-2 ${cardBorder} shadow-xs hover:shadow-md transition-all duration-200 space-y-3 relative overflow-hidden animate-in fade-in duration-200`;
+    card.className = `p-3.5 rounded-xl bg-white border ${cardAccent} shadow-xs hover:shadow-sm transition-all duration-150 space-y-2.5`;
 
-    // Time Urgency Pill
-    let timePillClass = 'bg-gray-500/10 text-slate-700';
-    let timeIcon = '<i data-lucide="clock" class="w-3 h-3"></i>';
-    if (timeInfo.minutes >= 15) {
-      timePillClass = 'bg-red-500/15 text-red-600 font-extrabold animate-pulse';
-      timeIcon = '<i data-lucide="alert-circle" class="w-3 h-3 text-red-600"></i>';
-    } else if (timeInfo.minutes >= 8) {
-      timePillClass = 'bg-amber-500/15 text-amber-700 font-bold';
-      timeIcon = '<i data-lucide="clock" class="w-3 h-3 text-amber-600"></i>';
+    // Location Header: Table vs Takeaway
+    let locationPill = '';
+    if (isTakeaway) {
+      locationPill = `
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="px-2 py-0.5 rounded-md bg-purple-600 text-white font-mono font-bold text-xs shrink-0">
+            ${order.pickupToken || '#TK'}
+          </span>
+          <span class="font-bold text-xs text-purple-950 truncate max-w-[130px]">
+            ${escapeHtml(order.customerName || 'Takeaway')}
+          </span>
+        </div>`;
+    } else if (isRoomService) {
+      locationPill = `
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 font-bold text-xs shrink-0">
+            Room #${order.roomNumber}
+          </span>
+          <span class="text-[11px] font-semibold text-purple-700 truncate max-w-[120px]">${escapeHtml(order.hotelName || 'Hotel')}</span>
+        </div>`;
     } else {
-      timePillClass = 'bg-emerald-500/10 text-emerald-800 font-semibold';
-      timeIcon = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>';
+      locationPill = `
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="px-2 py-0.5 rounded-md bg-[var(--accent)] text-white font-sans font-black text-xs shrink-0">
+            Table #${order.tableNumber}
+          </span>
+          <span class="text-[11px] font-bold text-slate-500">Dine-in</span>
+        </div>`;
     }
 
-    // Location Header
-    const locationBadge = isRoomService
-      ? `<div class="flex items-center gap-2.5">
-           <span class="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-700 font-bold text-sm flex items-center justify-center shrink-0">
-             <i data-lucide="hotel" class="w-4 h-4"></i>
-           </span>
-           <div class="min-w-0">
-             <div class="flex items-center gap-1.5">
-               <h4 class="font-extrabold text-sm sm:text-base text-slate-900">Room #${order.roomNumber}</h4>
-               <span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-700 font-bold uppercase tracking-wide">Folio</span>
-             </div>
-             <p class="text-xs text-purple-700 font-semibold truncate max-w-[140px]">${order.hotelName || 'Partner Hotel'}</p>
-           </div>
-         </div>`
-      : `<div class="flex items-center gap-2.5">
-           <span class="w-9 h-9 rounded-xl bg-[var(--accent-glow)] text-[var(--accent)] font-sans font-black text-sm flex items-center justify-center shrink-0 shadow-xs border border-[var(--border)]">
-             #${order.tableNumber}
-           </span>
-           <div class="min-w-0">
-             <div class="flex items-center gap-1.5">
-               <h4 class="font-extrabold text-sm sm:text-base text-slate-900">Table #${order.tableNumber}</h4>
-               <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 font-bold uppercase tracking-wide">Dine-in</span>
-             </div>
-             <p class="text-xs text-slate-600 font-medium">Dining Floor</p>
-           </div>
-         </div>`;
+    // Time pill
+    const timeDisplay = isUrgent
+      ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-700 animate-pulse flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i> ${timeInfo.text}</span>`
+      : `<span class="text-[11px] font-mono text-slate-400 flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i> ${timeInfo.text}</span>`;
 
-    // Line Items HTML
+    // Clean, readable item list (Clean bold quantities, no distracting price tags per line)
     const itemsHtml = (order.items || []).map(i => {
       const isVeg = i.isVeg !== false && i.is_veg !== false && i.isVeg !== 0 && i.is_veg !== 0;
       const dietDot = isVeg ? VYORA_DIET.vegDot : VYORA_DIET.nonVegDot;
 
       return `
-        <div class="flex items-center justify-between py-1.5 border-b border-[var(--border)] last:border-0 text-xs sm:text-sm gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-5 h-5 rounded-md bg-[var(--bg-base)] border border-slate-300 font-mono font-bold text-xs text-slate-900 flex items-center justify-center shrink-0">
-              ${i.quantity}x
-            </span>
+        <div class="flex items-center justify-between text-xs py-0.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-mono font-black text-slate-900 text-xs w-4 shrink-0">${i.quantity}×</span>
             ${dietDot}
-            <span class="font-bold text-slate-900 truncate text-xs sm:text-sm">${i.menuItemName}</span>
+            <span class="font-bold text-slate-800 truncate text-xs">${escapeHtml(i.menuItemName)}</span>
           </div>
-          <span class="font-mono font-bold text-slate-800 text-xs sm:text-sm shrink-0">₹${(i.price * i.quantity).toFixed(2)}</span>
         </div>
       `;
     }).join('');
 
-    // Chef Note Callout
+    // Chef Note Callout (Subtle, clean)
     const notesHtml = order.notes ? `
-      <div class="p-3 rounded-[var(--radius-md)] bg-amber-500/15 border-l-4 border-amber-600 border border-amber-500/30 text-xs text-amber-950 flex items-start gap-2 shadow-xs">
-        <i data-lucide="message-square" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
-        <div class="min-w-0">
-          <span class="font-extrabold text-[11px] uppercase tracking-wider text-amber-800 block">Chef Instruction</span>
-          <span class="text-xs font-bold leading-relaxed">${order.notes}</span>
-        </div>
+      <div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium flex items-start gap-1.5 leading-snug">
+        <i data-lucide="message-square" class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5"></i>
+        <span class="truncate">${escapeHtml(order.notes)}</span>
       </div>
     ` : '';
 
@@ -656,76 +709,69 @@
     let actionBtn = '';
     if (order.status === 'pending') {
       actionBtn = `
-        <button onclick="updateOrderStatus('${order.id}', 'preparing')" class="flex-1 py-2.5 px-3 rounded-[var(--radius-md)] bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-95">
-          <i data-lucide="flame" class="w-4 h-4"></i>
-          <span>Accept & Cook</span>
+        <button onclick="updateOrderStatus('${order.id}', 'preparing')" class="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1 active:scale-95 cursor-pointer">
+          <i data-lucide="flame" class="w-3.5 h-3.5"></i>
+          <span>Accept</span>
         </button>
       `;
     } else if (order.status === 'preparing') {
       actionBtn = `
-        <button onclick="updateOrderStatus('${order.id}', 'ready')" class="flex-1 py-2.5 px-3 rounded-[var(--radius-md)] bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-95">
-          <i data-lucide="check" class="w-4 h-4"></i>
-          <span>Plate Up / Ready</span>
+        <button onclick="updateOrderStatus('${order.id}', 'ready')" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition flex items-center gap-1 active:scale-95 cursor-pointer">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i>
+          <span>Ready</span>
         </button>
       `;
     } else if (order.status === 'ready') {
+      const readyLabel = isTakeaway ? 'Hand Over' : 'Mark Served';
       actionBtn = `
-        <button onclick="updateOrderStatus('${order.id}', 'completed')" class="flex-1 py-2.5 px-3 rounded-[var(--radius-md)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5 active:scale-95">
-          <i data-lucide="check-check" class="w-4 h-4"></i>
-          <span>Served at Table</span>
+        <button onclick="updateOrderStatus('${order.id}', 'completed')" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-xs transition flex items-center gap-1 active:scale-95 cursor-pointer">
+          <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+          <span>${readyLabel}</span>
         </button>
       `;
     } else if (order.status === 'completed') {
       actionBtn = `
-        <div class="flex-1 py-1.5 px-2.5 rounded-[var(--radius-md)] bg-slate-500/10 text-slate-600 font-semibold text-xs flex items-center justify-center gap-1">
-          <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-600"></i>
-          <span>Fulfilled</span>
-        </div>
+        <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 font-bold text-[11px] flex items-center gap-1">
+          <i data-lucide="check-circle" class="w-3 h-3 text-emerald-600"></i> Done
+        </span>
       `;
     }
 
-    // Cancel Button
     const cancelBtn = order.status !== 'completed' ? `
-      <button onclick="openCancelModal('${order.id}')" class="p-2.5 rounded-[var(--radius-md)] border border-red-500/20 text-red-500 hover:bg-red-500/10 hover:border-red-500/40 transition active:scale-90" title="Cancel Ticket">
-        <i data-lucide="x" class="w-4 h-4"></i>
+      <button onclick="openCancelModal('${order.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer" title="Cancel Order">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i>
       </button>
     ` : '';
 
-    const itemCount = (order.items || []).reduce((acc, curr) => acc + (curr.quantity || 1), 0);
+    const isPaid = order.paymentStatus === 'paid';
 
     card.innerHTML = `
-      <!-- Card Top: Table Info & Live Elapsed Timer -->
-      <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border)] gap-2">
-        ${locationBadge}
-        <div class="flex items-center gap-1 shrink-0">
-          <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold flex items-center gap-1.5 ${timePillClass}">
-            ${timeIcon}
-            <span>${timeInfo.text}</span>
-          </span>
-        </div>
+      <!-- Header -->
+      <div class="flex items-center justify-between pb-2 border-b border-slate-100 gap-2">
+        ${locationPill}
+        ${timeDisplay}
       </div>
 
-      <!-- Line Items List -->
-      <div class="space-y-1 py-1">
+      <!-- Items List -->
+      <div class="space-y-0.5 py-0.5">
         ${itemsHtml}
       </div>
 
-      <!-- Special Instructions Callout -->
+      <!-- Special Notes -->
       ${notesHtml}
 
-      <!-- Financial Total Bar -->
-      <div class="flex items-center justify-between pt-2.5 border-t border-[var(--border)] text-xs">
-        <span class="text-slate-600 text-xs font-bold">${itemCount} ${itemCount === 1 ? 'item' : 'items'} in ticket</span>
-        <div class="flex items-baseline gap-1.5">
-          <span class="text-xs text-slate-600 font-bold uppercase tracking-wider">Total</span>
-          <span class="font-mono font-black text-base text-slate-900">₹${parseFloat(order.totalAmount).toFixed(2)}</span>
+      <!-- Bottom Row -->
+      <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+        <div class="flex items-center gap-1.5">
+          <span class="font-mono font-black text-sm text-slate-900">₹${parseFloat(order.totalAmount).toFixed(0)}</span>
+          <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+            ${isPaid ? 'PAID' : (isTakeaway ? 'UPI DUE' : 'UNPAID')}
+          </span>
         </div>
-      </div>
-
-      <!-- Action Buttons Bar -->
-      <div class="flex items-center gap-2 pt-1">
-        ${actionBtn}
-        ${cancelBtn}
+        <div class="flex items-center gap-1">
+          ${actionBtn}
+          ${cancelBtn}
+        </div>
       </div>
     `;
 

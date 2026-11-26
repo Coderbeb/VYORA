@@ -22,7 +22,8 @@ class BillingController extends Controller
             ->get();
 
         $orders = Order::where('owner_id', $user->id)
-            ->where('status', '!=', 'cancelled')
+            ->where('table_number', '>', 0)
+            ->whereNotIn('status', ['cancelled', 'pending_payment'])
             ->with('items')
             ->orderBy('created_at', 'asc')
             ->get();
@@ -45,12 +46,17 @@ class BillingController extends Controller
             $unservedOrders = $sessionOrders->filter(fn($o) => $o->status !== 'completed')->values();
 
             $itemMap = [];
-            $totalAmount = 0;
+            $totalAmount = 0.0;
+            $paidOnlineAmount = 0.0;
             $allCompleted = $sessionOrders->isNotEmpty() && $sessionOrders->every(fn($o) => $o->status === 'completed');
 
-            // Strictly include ONLY served (completed) orders into the billable items and total
+            // Include served (completed) orders, separating already online-paid orders from cash due
             foreach ($servedOrders as $order) {
-                $totalAmount += (float) $order->total_amount;
+                if ($order->payment_status === 'paid' && $order->payment_method === 'razorpay') {
+                    $paidOnlineAmount += (float) $order->total_amount;
+                } else {
+                    $totalAmount += (float) $order->total_amount;
+                }
                 foreach ($order->items as $item) {
                     $key = $item->menu_item_name . '|' . ($item->selected_variant ?? '') . '|' . json_encode($item->selected_addons ?? []);
                     $price = (float) $item->price;
@@ -88,7 +94,7 @@ class BillingController extends Controller
             return [
                 'tableId' => $table->id,
                 'tableNumber' => $table->table_number,
-                'status' => $allCompleted ? 'completed_unpaid' : ($servedOrders->isNotEmpty() ? 'active' : 'cooking'),
+                'status' => $allCompleted ? 'completed_unpaid' : 'active',
                 'session' => [
                     'orders' => $sessionOrders->map(function ($o) {
                         return [
@@ -100,7 +106,8 @@ class BillingController extends Controller
                         ];
                     }),
                     'items' => array_values($itemMap),
-                    'totalAmount' => $totalAmount,
+                    'totalAmount' => round($totalAmount, 2),
+                    'paidOnlineAmount' => round($paidOnlineAmount, 2),
                     'servedOrdersCount' => $servedOrders->count(),
                     'unservedOrdersCount' => $unservedOrders->count(),
                     'unservedItems' => $unservedItems,
@@ -132,21 +139,38 @@ class BillingController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Table not found']], 404);
         }
 
-        $activeOrders = Order::where('owner_id', $user->id)
-            ->where('table_number', $tableNumber)
-            ->where('created_at', '>', $table->updated_at)
-            ->whereIn('status', ['pending', 'preparing', 'ready'])
-            ->get();
+        $activeOrders = DB::transaction(function () use ($user, $tableNumber, $table) {
+            $lockedTable = Table::where('id', $table->id)->lockForUpdate()->first();
 
-        DB::transaction(function () use ($activeOrders, $table) {
-            if ($activeOrders->isNotEmpty()) {
-                Order::whereIn('id', $activeOrders->pluck('id'))
+            $pending = Order::where('owner_id', $user->id)
+                ->where('table_number', $tableNumber)
+                ->where('created_at', '>', $lockedTable->updated_at)
+                ->whereIn('status', ['pending', 'preparing', 'ready'])
+                ->get();
+
+            if ($pending->isNotEmpty()) {
+                Order::whereIn('id', $pending->pluck('id'))
                     ->update([
                         'status' => 'completed',
                         'completed_at' => Carbon::now(),
                     ]);
             }
-            $table->touch(); // updates updated_at, invalidating old sessions
+
+            // Mark all unsettled cash orders in this session as paid
+            Order::where('owner_id', $user->id)
+                ->where('table_number', $tableNumber)
+                ->where('created_at', '>', $lockedTable->updated_at)
+                ->where('status', 'completed')
+                ->where('payment_status', '!=', 'paid')
+                ->update([
+                    'payment_status' => 'paid',
+                ]);
+
+            $lockedTable->session_version = ($lockedTable->session_version ?? 1) + 1;
+            $lockedTable->touch();
+            $lockedTable->save();
+
+            return $pending;
         });
 
         // Realtime notifications

@@ -367,6 +367,45 @@ html[data-business-type="BOTH"] .restaurant-only-nav {
   display: block !important;
 }
 
+/* Zero-FOUC Rules for Unconnected Restaurants */
+html[data-business-type="RESTAURANT"]:not([data-has-hotel="true"]) #filter-origin-room_service,
+html[data-has-hotel="false"] #filter-origin-room_service {
+  display: none !important;
+}
+html[data-business-type="RESTAURANT"]:not([data-has-hotel="true"]) #sett-plan-rooms-card,
+html[data-has-hotel="false"] #sett-plan-rooms-card {
+  display: none !important;
+}
+
+/* Modal and Drawer Accessibility & Scroll Containment (Modern Web Guidance) */
+#dish-detail-modal,
+#checkout-modal,
+#cancel-modal,
+#password-modal,
+#rzp-sandbox-modal {
+  overscroll-behavior: contain;
+}
+#dish-detail-sheet,
+#checkout-modal > div,
+#cancel-modal > div,
+#password-modal > div {
+  overscroll-behavior: contain;
+}
+
+/* Touch Targets on Mobile (WCAG 2.5.5 / Apple HIG min 44px) */
+@media (max-width: 640px) {
+  button, 
+  a[role="button"],
+  input[type="button"],
+  input[type="submit"] {
+    min-height: 40px;
+  }
+  .touch-target-44 {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
 body {
   font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   background-color: var(--bg-base);
