@@ -27,6 +27,7 @@ class PlanUpgradeController extends Controller
             ], 404);
         }
 
+        $owner->syncSubscriptionExpiry();
         $businessType = $owner->business_type ?? 'RESTAURANT';
         $currentPlanId = $owner->plan_id;
 
@@ -89,6 +90,7 @@ class PlanUpgradeController extends Controller
             ], 404);
         }
 
+        $owner->syncSubscriptionExpiry();
         $newPlan = SubscriptionPlan::find($request->input('plan_id'));
 
         if (!$newPlan) {
@@ -112,11 +114,11 @@ class PlanUpgradeController extends Controller
             ], 422);
         }
 
-        // Don't allow "upgrading" to same plan
-        if ($owner->plan_id === $newPlan->id) {
+        // Don't allow "upgrading" to the same FREE plan (paid plans can be renewed)
+        if ($owner->plan_id === $newPlan->id && (float) $newPlan->price <= 0) {
             return response()->json([
                 'success' => false,
-                'error' => ['code' => 'SAME_PLAN', 'message' => 'You are already on this plan']
+                'error' => ['code' => 'SAME_PLAN', 'message' => 'You are already on this free plan']
             ], 400);
         }
 
@@ -124,6 +126,8 @@ class PlanUpgradeController extends Controller
         if ((float) $newPlan->price <= 0) {
             $owner->plan_id = $newPlan->id;
             $owner->subscription_status = 'active';
+            $owner->subscription_expires_at = null;
+            $owner->billing_cycle = null;
             $owner->save();
             \Illuminate\Support\Facades\Cache::forget("owner_account_status_{$owner->id}");
 
@@ -350,8 +354,19 @@ class PlanUpgradeController extends Controller
                 ]);
 
             $oldPlanTier = $owner->plan ? $owner->plan->tier : 'FREE';
+            $billingCycle = ($pendingOrder->billing_cycle ?? 'monthly') === 'half_yearly' ? 'half_yearly' : 'monthly';
+            $isRenewal = $owner->plan_id === $newPlan->id
+                && $owner->subscription_expires_at
+                && $owner->subscription_expires_at->isFuture();
+            $baseDate = $isRenewal ? $owner->subscription_expires_at->copy() : now();
+            $expiresAt = $billingCycle === 'half_yearly'
+                ? $baseDate->addMonths(6)
+                : $baseDate->addMonth();
+
             $owner->plan_id = $newPlan->id;
             $owner->subscription_status = 'active';
+            $owner->billing_cycle = $billingCycle;
+            $owner->subscription_expires_at = $expiresAt;
             $owner->save();
             \Illuminate\Support\Facades\Cache::forget("owner_account_status_{$owner->id}");
 
@@ -360,6 +375,8 @@ class PlanUpgradeController extends Controller
                 'owner_username' => $owner->username,
                 'old_plan' => $oldPlanTier,
                 'new_plan' => $newPlan->tier,
+                'billing_cycle' => $billingCycle,
+                'expires_at' => $expiresAt->toIso8601String(),
                 'razorpay_payment_id' => $paymentId,
                 'razorpay_order_id' => $orderId,
             ]);
@@ -367,8 +384,10 @@ class PlanUpgradeController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => [
-                    'message' => 'Payment verified! Your plan has been upgraded to ' . $newPlan->tier,
+                    'message' => ($isRenewal ? 'Plan renewed! Active until ' : 'Payment verified! Your plan has been upgraded to ') . $newPlan->tier,
                     'plan' => $newPlan,
+                    'billing_cycle' => $billingCycle,
+                    'subscription_expires_at' => $expiresAt->toIso8601String(),
                     'payment_id' => $paymentId,
                 ]
             ]);

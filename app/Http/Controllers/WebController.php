@@ -220,6 +220,29 @@ class WebController extends Controller
         ]);
     }
 
+    private function legalSettings(): array
+    {
+        return [
+            'platform_name' => (string) PlatformSetting::get('platform_name', 'Vyora'),
+            'support_email' => (string) PlatformSetting::get('support_email', 'support@vyora.com'),
+            'support_phone' => (string) PlatformSetting::get('support_phone', ''),
+        ];
+    }
+
+    public function terms()
+    {
+        return view('legal.terms', [
+            'settings' => $this->legalSettings(),
+        ]);
+    }
+
+    public function policy()
+    {
+        return view('legal.policy', [
+            'settings' => $this->legalSettings(),
+        ]);
+    }
+
     public function login()
     {
         return view('auth.login');

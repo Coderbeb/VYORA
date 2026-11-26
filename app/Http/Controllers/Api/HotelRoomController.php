@@ -110,6 +110,7 @@ class HotelRoomController extends Controller
         if (!$owner) {
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Owner not found']], 404);
         }
+        $owner->syncSubscriptionExpiry();
         $maxRooms = (int) ($owner->plan ? $owner->plan->max_rooms : 10);
         $currentCount = Room::where('owner_id', $ownerId)->count();
 

@@ -305,6 +305,16 @@
 
             <div id="register-error" role="status" aria-live="polite" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 hidden"></div>
 
+            <label class="flex items-start gap-2.5 py-1 cursor-pointer select-none">
+              <input type="checkbox" id="reg-accept-terms" required class="mt-0.5 w-4 h-4 rounded border-emerald-950/25 text-brand-700 focus:ring-brand-700 accent-[#034d37] shrink-0 cursor-pointer" />
+              <span class="text-xs text-inkSecondary leading-relaxed">
+                I agree to the
+                <a href="/terms" target="_blank" rel="noopener" class="text-brand-700 font-semibold underline">Terms of Service</a>
+                and
+                <a href="/policy" target="_blank" rel="noopener" class="text-brand-700 font-semibold underline">Privacy Policy</a>.
+              </span>
+            </label>
+
             <button type="submit" id="register-btn" class="btn-brand w-full py-3.5 min-h-[46px] rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer">
               <span>Create Account &amp; Setup Portal</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>

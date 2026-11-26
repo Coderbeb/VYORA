@@ -809,9 +809,13 @@
     // Snapshot initial Blade values
     snapshotInitialData();
 
-    // Check initial hash (e.g. #payments, #profile)
+    // Check initial query/hash (e.g. ?tab=plan&renew=1 or #payments)
+    const urlParams = new URLSearchParams(window.location.search);
+    const queryTab = urlParams.get('tab');
     const hash = window.location.hash.replace('#', '');
-    if (hash) {
+    if (queryTab) {
+      switchSettingsTab(queryTab, false);
+    } else if (hash) {
       switchSettingsTab(hash, false);
     }
 
@@ -827,6 +831,10 @@
     }
     await loadVenueSettings();
     snapshotInitialData();
+
+    if (urlParams.get('renew') === '1' && typeof openUpgradeModal === 'function') {
+      openUpgradeModal();
+    }
   });
 
   // Handle browser back/forward with hash
@@ -1218,11 +1226,12 @@
         if (window.lucide) lucide.createIcons();
       }
 
-      // If not on FREE tier, change button text
+      // If not on FREE tier, change button text (and show Renew when expiring soon)
       if (u.plan.tier !== 'FREE') {
         const btn = document.querySelector('[onclick="openUpgradeModal()"]');
         if (btn) {
-          btn.innerHTML = '<i data-lucide="repeat" class="w-4 h-4"></i><span>Change Plan</span>';
+          const label = u.isExpiringSoon ? 'Renew / Change Plan' : 'Change Plan';
+          btn.innerHTML = `<i data-lucide="repeat" class="w-4 h-4"></i><span>${label}</span>`;
           if (window.lucide) lucide.createIcons();
         }
       }
@@ -1315,10 +1324,15 @@
       const isUpgrade = !isCurrent && basePrice > (currentProfile?.plan?.price || 0);
 
       let buttonHtml = '';
-      if (isCurrent) {
+      if (isCurrent && isFree) {
         buttonHtml = `<button disabled class="w-full py-3 px-4 rounded-[var(--radius-md)] bg-[var(--bg-base)] text-[var(--text-muted)] font-bold text-xs cursor-not-allowed flex items-center justify-center gap-2">
           <i data-lucide="check-circle" class="w-4 h-4"></i>
           Current Plan
+        </button>`;
+      } else if (isCurrent && !isFree) {
+        buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-xs shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          Renew Current Plan — ${upgradeCurrencySymbol}${formattedDisplay}/mo
         </button>`;
       } else if (isFree) {
         buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-bold text-xs transition flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">

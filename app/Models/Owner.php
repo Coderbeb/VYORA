@@ -26,6 +26,8 @@ class Owner extends Model
         'plan_id',
         'partner_restaurant_id',
         'subscription_status',
+        'subscription_expires_at',
+        'billing_cycle',
         'show_on_landing',
         'cuisine',
         'address',
@@ -44,7 +46,82 @@ class Owner extends Model
     protected $casts = [
         'show_on_landing' => 'boolean',
         'takeaway_enabled' => 'boolean',
+        'subscription_expires_at' => 'datetime',
     ];
+
+    /**
+     * Automatically fall back to the matching FREE plan if a paid subscription has expired.
+     */
+    public function syncSubscriptionExpiry(): bool
+    {
+        if (!$this->subscription_expires_at || !$this->subscription_expires_at->isPast()) {
+            return false;
+        }
+
+        $currentPlan = $this->relationLoaded('plan') ? $this->plan : $this->plan()->first();
+        if (!$currentPlan || (float) $currentPlan->price <= 0) {
+            return false;
+        }
+
+        $targetBiz = $this->business_type === 'BOTH' ? 'COMBO' : ($this->business_type ?: 'RESTAURANT');
+        $freePlan = SubscriptionPlan::where('tier', 'FREE')
+            ->where('business_type', $targetBiz)
+            ->first()
+            ?? SubscriptionPlan::where('tier', 'FREE')
+                ->where('price', '<=', 0)
+                ->orderBy('price', 'asc')
+                ->first();
+
+        if (!$freePlan) {
+            return false;
+        }
+
+        $previousTier = $currentPlan->tier;
+        $this->plan_id = $freePlan->id;
+        $this->subscription_status = 'active';
+        $this->subscription_expires_at = null;
+        $this->billing_cycle = null;
+        $this->save();
+
+        $this->setRelation('plan', $freePlan);
+        \Illuminate\Support\Facades\Cache::forget("owner_account_status_{$this->id}");
+
+        \Illuminate\Support\Facades\Log::info('Subscription expired; auto-downgraded to FREE plan', [
+            'owner_id' => $this->id,
+            'owner_username' => $this->username,
+            'previous_tier' => $previousTier,
+            'fallback_plan_id' => $freePlan->id,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Return expiry metadata for dashboard warning popups (last 7 days before expiry).
+     */
+    public function getSubscriptionWarningMeta(): array
+    {
+        $currentPlan = $this->relationLoaded('plan') ? $this->plan : $this->plan()->first();
+        $isPaidPlan = $currentPlan && (float) $currentPlan->price > 0;
+
+        if (!$isPaidPlan || !$this->subscription_expires_at || $this->subscription_expires_at->isPast()) {
+            return [
+                'subscriptionExpiresAt' => null,
+                'billingCycle' => $this->billing_cycle,
+                'daysRemaining' => null,
+                'isExpiringSoon' => false,
+            ];
+        }
+
+        $daysRemaining = (int) max(0, now()->startOfDay()->diffInDays($this->subscription_expires_at->copy()->startOfDay(), false));
+
+        return [
+            'subscriptionExpiresAt' => $this->subscription_expires_at->toIso8601String(),
+            'billingCycle' => $this->billing_cycle,
+            'daysRemaining' => $daysRemaining,
+            'isExpiringSoon' => $daysRemaining <= 7,
+        ];
+    }
 
     public function plan()
     {

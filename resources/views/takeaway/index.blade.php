@@ -383,7 +383,7 @@
           <div class="p-3 rounded-[var(--radius-md)] border-2 border-emerald-600 bg-emerald-50/60 flex items-center justify-between gap-2">
             <div>
               <span class="block text-xs font-bold text-slate-900">Prepaid Online via Razorpay</span>
-              <span class="text-[10px] text-slate-600">Pay via UPI (GPay, PhonePe, Paytm), Cards or Netbanking</span>
+              <span class="text-[10px] text-slate-600">Pay via UPI (GPay, PhonePe, Paytm), Cards or Netbanking &bull; <a href="/terms" class="underline hover:text-slate-900">Terms</a> &bull; <a href="/policy" class="underline hover:text-slate-900">Policy</a></span>
             </div>
             <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
           </div>

@@ -80,6 +80,7 @@ class TableController extends Controller
         if (!$owner) {
             return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Owner not found']], 404);
         }
+        $owner->syncSubscriptionExpiry();
         $currentCount = Table::where('owner_id', $user->id)->count();
         $maxAllowed = (int) ($owner->plan?->max_tables ?? 5);
 

@@ -230,6 +230,11 @@
         Don't have an account yet?
         <a href="/auth/register" class="font-bold text-brand-700 hover:underline ml-1">Register your property &rarr;</a>
       </p>
+      <p class="text-center text-[11px] text-inkMuted mt-3">
+        <a href="/terms" class="hover:text-ink underline">Terms of Service</a>
+        <span class="mx-1.5">&bull;</span>
+        <a href="/policy" class="hover:text-ink underline">Privacy Policy</a>
+      </p>
     </div>
   </main>
 

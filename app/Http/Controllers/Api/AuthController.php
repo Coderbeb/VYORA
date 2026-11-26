@@ -155,6 +155,7 @@ class AuthController extends Controller
                 'error' => ['code' => 'ACCOUNT_SUSPENDED', 'message' => 'This venue account is suspended. Please contact support.']
             ], 403);
         }
+        $owner->syncSubscriptionExpiry();
         $hasConnectedHotel = $owner->hasConnectedHotel();
         $token = SecurityService::generateJwtToken([
             'id' => $owner->id,
@@ -193,6 +194,7 @@ class AuthController extends Controller
                 'error' => ['code' => 'ACCOUNT_SUSPENDED', 'message' => 'This venue account is suspended. Please contact support.']
             ], 403);
         }
+        $venue->syncSubscriptionExpiry();
         $hasConnectedHotel = $venue->hasConnectedHotel();
         $token = SecurityService::generateJwtToken([
             'id' => $venue->id,
@@ -392,6 +394,9 @@ class AuthController extends Controller
                 return response()->json(['success' => false, 'error' => ['message' => 'User not found']], 404);
             }
 
+            $owner->syncSubscriptionExpiry();
+            $expiryMeta = $owner->getSubscriptionWarningMeta();
+
             $isStaff = !empty($user->isStaff);
             $staffMember = null;
             if ($isStaff && !empty($user->staffId)) {
@@ -430,6 +435,10 @@ class AuthController extends Controller
                     'takeawayEnabled' => (bool) $owner->takeaway_enabled,
                     'hasPaymentKeys' => !empty($owner->razorpay_key_id) && !empty($owner->razorpay_key_secret),
                     'plan' => $owner->plan,
+                    'subscriptionExpiresAt' => $expiryMeta['subscriptionExpiresAt'],
+                    'billingCycle' => $expiryMeta['billingCycle'],
+                    'daysRemaining' => $expiryMeta['daysRemaining'],
+                    'isExpiringSoon' => $expiryMeta['isExpiringSoon'],
                 ]
             ]);
         } catch (\Throwable $e) {

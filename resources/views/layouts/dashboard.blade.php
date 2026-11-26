@@ -245,6 +245,41 @@
   </div>
 </div>
 
+<!-- Subscription Expiring Soon Daily Pop-up -->
+<div id="expiry-warning-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
+  <div class="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-xl)] shadow-2xl overflow-hidden">
+    <div class="px-6 py-4 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </span>
+        <div>
+          <h3 class="font-serif font-bold text-base text-[var(--text-primary)]">Subscription Expiring Soon</h3>
+          <p id="expiry-modal-subtitle" class="text-[11px] font-semibold text-amber-700"></p>
+        </div>
+      </div>
+      <button type="button" onclick="closeExpiryWarningModal()" aria-label="Close notification" class="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+    <div class="p-6 space-y-4">
+      <p id="expiry-modal-message" class="text-sm text-[var(--text-secondary)] leading-relaxed"></p>
+      <div class="p-3 rounded-[var(--radius-md)] bg-[var(--bg-base)] border border-[var(--border)] text-xs text-[var(--text-muted)]">
+        After expiration, your account will automatically switch to the <strong class="text-[var(--text-primary)]">Free</strong> plan. Renew now to keep your current limits and features uninterrupted.
+      </div>
+      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-1">
+        <button type="button" onclick="closeExpiryWarningModal()" class="px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-[var(--radius-md)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition">
+          Close
+        </button>
+        <button type="button" onclick="renewFromExpiryModal()" class="px-5 py-2.5 min-h-[44px] text-xs font-bold rounded-[var(--radius-md)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-sm flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Renew Now</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   let isSidebarCollapsed = false;
   let activeOwnerId = null;
@@ -493,6 +528,9 @@
       // Apply Staff RBAC (also notifies child views of current role)
       applyStaffRbac(u);
 
+      // Show daily expiry reminder popup during the last 7 days before plan expiration
+      maybeShowExpiryWarning(u);
+
       // Init Pusher + Polling fallback for realtime orders & waiter calls
       initPusherForOwner(u.id);
       initRealtimeFallbackPolling(u);
@@ -689,6 +727,62 @@
     document.getElementById('modal-curr-pass').value = '';
     document.getElementById('modal-new-pass').value = '';
     document.getElementById('modal-pass-error').classList.add('hidden');
+  }
+
+  function getLocalDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function maybeShowExpiryWarning(u) {
+    if (!u || !u.isExpiringSoon) return;
+    const role = String(u.role || '').toUpperCase();
+    if (u.isStaff && role !== 'MANAGER') return;
+
+    const storageKey = `vyora_expiry_dismissed_${u.id}`;
+    const todayKey = getLocalDateKey();
+    if (localStorage.getItem(storageKey) === todayKey) return;
+
+    const days = Number(u.daysRemaining ?? 0);
+    const tier = u.plan?.tier || 'Paid';
+    const expiryDate = u.subscriptionExpiresAt ? new Date(u.subscriptionExpiresAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const sub = document.getElementById('expiry-modal-subtitle');
+    const msg = document.getElementById('expiry-modal-message');
+    const modal = document.getElementById('expiry-warning-modal');
+    if (!modal || !sub || !msg) return;
+
+    sub.textContent = days <= 0 ? 'Expires today' : `${days} day${days === 1 ? '' : 's'} remaining`;
+    msg.innerHTML = days <= 0
+      ? `Your <strong>${tier}</strong> plan expires <strong>today</strong>${expiryDate ? ` (${expiryDate})` : ''}. Renew now to avoid service interruption.`
+      : `Your <strong>${tier}</strong> plan is expiring soon — <strong>${days} day${days === 1 ? '' : 's'} left</strong>${expiryDate ? ` (expires on ${expiryDate})` : ''}.`;
+
+    modal.dataset.ownerId = u.id;
+    modal.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function closeExpiryWarningModal() {
+    const modal = document.getElementById('expiry-warning-modal');
+    if (!modal) return;
+    const ownerId = modal.dataset.ownerId || activeOwnerId;
+    if (ownerId) {
+      localStorage.setItem(`vyora_expiry_dismissed_${ownerId}`, getLocalDateKey());
+    }
+    modal.classList.add('hidden');
+  }
+
+  function renewFromExpiryModal() {
+    const modal = document.getElementById('expiry-warning-modal');
+    if (modal) modal.classList.add('hidden');
+    if (window.location.pathname === '/dashboard/settings' && typeof switchSettingsTab === 'function' && typeof openUpgradeModal === 'function') {
+      switchSettingsTab('plan', true);
+      openUpgradeModal();
+      return;
+    }
+    window.location.href = '/dashboard/settings?tab=plan&renew=1';
   }
 
   async function submitChangePassword(e) {

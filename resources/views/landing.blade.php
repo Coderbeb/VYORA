@@ -1174,6 +1174,12 @@
                 ? 'For busy restaurants needing kitchen display, table billing & detailed reports.'
                 : 'For small cafés & eateries getting started with contactless QR ordering.',
             };
+            $filteredFeatures = collect($plan->features ?? [])->reject(function ($feat) use ($plan) {
+              $text = trim((string) $feat);
+              $isTableQuota = $plan->max_tables > 0 && preg_match('/^(up\s+to\s+\d+|unlimited)\s+.*\btables?\b/i', $text);
+              $isRoomQuota = $plan->max_rooms > 0 && preg_match('/^(up\s+to\s+\d+|unlimited)\s+.*\brooms?\b/i', $text);
+              return $isTableQuota || $isRoomQuota;
+            })->values();
           @endphp
 
           @if($isFeatured)
@@ -1220,7 +1226,7 @@
                           <span>Up to {{ $plan->max_rooms }} Hotel Rooms</span>
                         </li>
                       @endif
-                      @foreach($plan->features ?? [] as $feat)
+                      @foreach($filteredFeatures as $feat)
                         <li class="flex items-start gap-2.5">
                           <span class="w-4 h-4 rounded-full bg-brand-500/25 text-brand-200 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="check" class="w-2.5 h-2.5"></i></span>
                           <span>{{ $feat }}</span>
@@ -1276,7 +1282,7 @@
                           <span>Up to {{ $plan->max_rooms }} Hotel Rooms</span>
                         </li>
                       @endif
-                      @foreach($plan->features ?? [] as $feat)
+                      @foreach($filteredFeatures as $feat)
                         <li class="flex items-start gap-2.5">
                           <span class="w-4 h-4 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="check" class="w-2.5 h-2.5"></i></span>
                           <span>{{ $feat }}</span>
@@ -1405,6 +1411,8 @@
         <a href="/takeaway" class="hover:text-ink transition-colors">Takeaway</a>
         <a href="#why-vyora" class="hover:text-ink transition-colors">Why {{ $settings['platform_name'] }}</a>
         <a href="#pricing" class="hover:text-ink transition-colors">Pricing</a>
+        <a href="/terms" class="hover:text-ink transition-colors">Terms</a>
+        <a href="/policy" class="hover:text-ink transition-colors">Privacy Policy</a>
         <button type="button" onclick="openModal('signin')" class="hover:text-ink transition-colors">Log in</button>
       </div>
     </div>
@@ -1473,6 +1481,16 @@
           </div>
 
           <div id="modal-reg-error" role="status" aria-live="polite" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"></div>
+
+          <label class="flex items-start gap-2.5 pt-0.5 cursor-pointer select-none">
+            <input type="checkbox" id="modal-reg-accept-terms" required class="mt-0.5 w-4 h-4 rounded border-emerald-950/25 text-brand-700 focus:ring-brand-700 accent-[#034d37] shrink-0 cursor-pointer" />
+            <span class="text-[11px] text-inkSecondary leading-relaxed">
+              I agree to the
+              <a href="/terms" target="_blank" rel="noopener" class="text-brand-700 font-semibold underline">Terms of Service</a>
+              and
+              <a href="/policy" target="_blank" rel="noopener" class="text-brand-700 font-semibold underline">Privacy Policy</a>.
+            </span>
+          </label>
 
           <button type="submit" id="modal-reg-submit" class="btn-brand w-full py-3 min-h-[44px] rounded-xl text-sm font-semibold mt-1">
             Create Property Account
@@ -1845,6 +1863,33 @@
         setTimeout(() => el.remove(), 300);
       }, 3200);
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const bar = document.getElementById('cookie-consent-bar');
+      if (bar && localStorage.getItem('vyora_cookies_accepted') !== '1') {
+        bar.classList.remove('hidden');
+      }
+    });
+
+    function acceptCookies() {
+      localStorage.setItem('vyora_cookies_accepted', '1');
+      const bar = document.getElementById('cookie-consent-bar');
+      if (bar) bar.classList.add('hidden');
+    }
   </script>
+
+  <!-- Simple Classic Cookie Consent Bar -->
+  <div id="cookie-consent-bar" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <p class="text-xs text-gray-700 leading-relaxed">
+        We use essential cookies to keep your session secure and improve your experience. By continuing, you agree to our
+        <a href="/policy" class="text-[#034d37] font-semibold underline">Privacy Policy</a> and
+        <a href="/terms" class="text-[#034d37] font-semibold underline">Terms of Service</a>.
+      </p>
+      <button type="button" onclick="acceptCookies()" class="shrink-0 px-4 py-2.5 min-h-[44px] rounded-md bg-[#034d37] hover:bg-[#023828] text-white text-xs font-semibold transition-colors cursor-pointer">
+        Accept Cookies
+      </button>
+    </div>
+  </div>
 </body>
 </html>

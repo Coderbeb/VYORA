@@ -5,6 +5,8 @@ use App\Http\Controllers\WebController;
 
 // Public Pages
 Route::get('/', [WebController::class, 'landing'])->name('landing');
+Route::get('/terms', [WebController::class, 'terms'])->name('terms');
+Route::get('/policy', [WebController::class, 'policy'])->name('policy');
 Route::get('/auth/login', [WebController::class, 'login'])->name('login');
 Route::get('/auth/register', [WebController::class, 'register'])->name('register');
 
