@@ -58,8 +58,10 @@ Route::middleware(['jwt.auth'])->group(function () {
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     Route::get('/auth/verify', [AuthController::class, 'verify']);
 
-    // Dashboard Overview
+    // Dashboard Overview & Live Sidebar Status Dots
     Route::get('/stats', [DashboardController::class, 'stats'])
+        ->middleware('tenant.role:MANAGER,CHEF,WAITER,CASHIER,FRONT_DESK,HOUSEKEEPING');
+    Route::get('/sidebar-status', [DashboardController::class, 'sidebarStatus'])
         ->middleware('tenant.role:MANAGER,CHEF,WAITER,CASHIER,FRONT_DESK,HOUSEKEEPING');
 
     // Orders & Operations

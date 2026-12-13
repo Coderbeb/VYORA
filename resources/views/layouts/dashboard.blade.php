@@ -63,17 +63,23 @@
         <div id="nav-restaurant-section" class="restaurant-only-nav">
           <div class="sidebar-section-title px-3 mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-inkMuted">Dining &amp; Kitchen</div>
           <div class="space-y-1">
-            <a href="/dashboard/orders" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/orders*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+            @php $actOrders = request()->is('dashboard/orders*'); @endphp
+            <a href="/dashboard/orders" class="nav-link relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actOrders ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Live Orders</span>
+              <span id="nav-dot-orders" class="hidden ml-auto w-2 h-2 rounded-full bg-orange-500 shrink-0 {{ $actOrders ? 'ring-2 ring-white/80' : '' }}" aria-hidden="true" title="Pending orders or table calls"></span>
             </a>
-            <a href="/dashboard/kds" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/kds*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+            @php $actKds = request()->is('dashboard/kds*'); @endphp
+            <a href="/dashboard/kds" class="nav-link relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actKds ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="chef-hat" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Kitchen KDS</span>
+              <span id="nav-dot-kds" class="hidden ml-auto w-2 h-2 rounded-full bg-amber-500 shrink-0 {{ $actKds ? 'ring-2 ring-white/80' : '' }}" aria-hidden="true" title="Orders cooking in kitchen"></span>
             </a>
-            <a href="/dashboard/billing" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/billing*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+            @php $actBilling = request()->is('dashboard/billing*'); @endphp
+            <a href="/dashboard/billing" class="nav-link relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actBilling ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Table Billing</span>
+              <span id="nav-dot-billing" class="hidden ml-auto w-2 h-2 rounded-full bg-emerald-500 shrink-0 {{ $actBilling ? 'ring-2 ring-white/80' : '' }}" aria-hidden="true" title="Active or unsettled table bills"></span>
             </a>
             <a href="/dashboard/menu" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/menu*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="utensils-crossed" class="w-4 h-4 shrink-0"></i>
@@ -91,9 +97,10 @@
           <div class="sidebar-section-title px-3 mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-700">Hotel PMS</div>
           <div class="space-y-1">
             @php $actRooms = request()->is('dashboard/hotel/rooms*'); @endphp
-            <a href="/dashboard/hotel/rooms" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actRooms ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+            <a href="/dashboard/hotel/rooms" class="nav-link relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actRooms ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="bed-double" class="w-4 h-4 shrink-0 {{ $actRooms ? 'text-white' : 'text-amber-600' }}"></i>
               <span class="sidebar-label truncate">Rooms &amp; Grid</span>
+              <span id="nav-dot-hotel-rooms" class="hidden ml-auto w-2 h-2 rounded-full bg-amber-500 shrink-0 {{ $actRooms ? 'ring-2 ring-white/80' : '' }}" aria-hidden="true" title="Rooms needing cleaning"></span>
             </a>
             @php $actGuests = request()->is('dashboard/hotel/guests*'); @endphp
             <a href="/dashboard/hotel/guests" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actGuests ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
@@ -101,9 +108,10 @@
               <span class="sidebar-label truncate">Guests &amp; Stays</span>
             </a>
             @php $actServices = request()->is('dashboard/hotel/services*'); @endphp
-            <a href="/dashboard/hotel/services" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actServices ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+            <a href="/dashboard/hotel/services" class="nav-link relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actServices ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="bell" class="w-4 h-4 shrink-0 {{ $actServices ? 'text-white' : 'text-amber-600' }}"></i>
               <span class="sidebar-label truncate">Housekeeping</span>
+              <span id="nav-dot-hotel-services" class="hidden ml-auto w-2 h-2 rounded-full bg-orange-500 shrink-0 {{ $actServices ? 'ring-2 ring-white/80' : '' }}" aria-hidden="true" title="Pending housekeeping requests"></span>
             </a>
             @php $actPartner = request()->is('dashboard/hotel/partner*'); @endphp
             <a href="/dashboard/hotel/partner" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actPartner ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
@@ -111,9 +119,10 @@
               <span class="sidebar-label truncate">Partner Dining</span>
             </a>
             @php $actHotelOrders = request()->is('dashboard/orders*'); @endphp
-            <a href="/dashboard/orders" id="hotel-orders-nav-link" style="display: none;" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actHotelOrders ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+            <a href="/dashboard/orders" id="hotel-orders-nav-link" style="display: none;" class="nav-link relative flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actHotelOrders ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0 {{ $actHotelOrders ? 'text-white' : 'text-amber-600' }}"></i>
               <span class="sidebar-label truncate">Room Dining Orders</span>
+              <span id="nav-dot-hotel-orders" class="hidden ml-auto w-2 h-2 rounded-full bg-orange-500 shrink-0 {{ $actHotelOrders ? 'ring-2 ring-white/80' : '' }}" aria-hidden="true" title="Pending room service orders"></span>
             </a>
           </div>
         </div>
@@ -597,6 +606,28 @@
     }
   }
 
+  window.syncSidebarDots = async function() {
+    try {
+      const res = await fetch('/api/sidebar-status', { headers: window.getAuthHeader() });
+      if (!res.ok) return;
+      const json = await res.json();
+      const s = json?.data;
+      if (!s) return;
+
+      const setDot = (id, active) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !active);
+      };
+
+      setDot('nav-dot-orders', Boolean(s.liveOrdersPending));
+      setDot('nav-dot-hotel-orders', Boolean(s.liveOrdersPending));
+      setDot('nav-dot-kds', Boolean(s.kdsActive));
+      setDot('nav-dot-billing', Boolean(s.tableBillingActive));
+      setDot('nav-dot-hotel-rooms', Boolean(s.hotelRoomsDirty));
+      setDot('nav-dot-hotel-services', Boolean(s.hotelServicesPending));
+    } catch (e) {}
+  };
+
   function initRealtimeFallbackPolling(u) {
     if (window.__realtimePollTimer) clearInterval(window.__realtimePollTimer);
     const role = (u.role || '').toUpperCase();
@@ -606,6 +637,7 @@
 
     const pollOnce = async (isInitial) => {
       try {
+        window.syncSidebarDots();
         if (canPollWaiterCalls) {
           const res = await fetch('/api/service-requests?status=pending,acknowledged', { headers: window.getAuthHeader() });
           if (res.ok) {
@@ -672,26 +704,32 @@
             ? `Room #${data.roomNumber || ''}`
             : `Table #${data.tableNumber || ''}`);
         window.showToast(`New ${label} Order!`, 'order');
+        window.syncSidebarDots();
         window.dispatchEvent(new CustomEvent('qrestro:order:new', { detail: data }));
       });
 
       channel.bind('order:updated', function(data) {
+        window.syncSidebarDots();
         window.dispatchEvent(new CustomEvent('qrestro:order:updated', { detail: data }));
       });
 
       channel.bind('service:request', function(data) {
+        window.syncSidebarDots();
         handleIncomingServiceRequest(data, true);
       });
 
       channel.bind('service:updated', function(data) {
+        window.syncSidebarDots();
         window.dispatchEvent(new CustomEvent('qrestro:service:updated', { detail: data }));
       });
 
       channel.bind('room:status', function(data) {
+        window.syncSidebarDots();
         window.dispatchEvent(new CustomEvent('qrestro:room:status', { detail: data }));
       });
 
       channel.bind('table:reset', function(data) {
+        window.syncSidebarDots();
         window.dispatchEvent(new CustomEvent('qrestro:table:reset', { detail: data }));
       });
     }

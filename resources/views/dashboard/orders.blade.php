@@ -791,6 +791,7 @@
         
         window.showToast(msg, newStatus === 'preparing' ? 'order' : 'success');
         loadOrders();
+        window.syncSidebarDots?.();
       }
     } catch(e) {
       console.error(e);
@@ -829,6 +830,7 @@
         window.showToast('Order ticket cancelled.', 'info');
         closeCancelModal();
         loadOrders();
+        window.syncSidebarDots?.();
       }
     } catch(e) {
       console.error(e);

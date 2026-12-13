@@ -558,6 +558,7 @@
       if (data.success) {
         window.showToast('Room status updated');
         loadRooms();
+        window.syncSidebarDots?.();
       }
     } catch(err) {
       console.error(err);

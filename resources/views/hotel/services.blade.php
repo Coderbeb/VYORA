@@ -182,6 +182,7 @@
       if (data.success) {
         window.showToast(`Request marked as ${status.replace('_', ' ')}!`);
         loadServices();
+        window.syncSidebarDots?.();
       }
     } catch(err) {
       console.error(err);

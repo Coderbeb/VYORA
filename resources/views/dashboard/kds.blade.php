@@ -321,6 +321,7 @@
         const msg = nextStatus === 'preparing' ? 'Ticket moved to Cooking queue' : 'Ticket marked Ready for serving!';
         window.showToast(msg, nextStatus === 'preparing' ? 'order' : 'success');
         loadKDS();
+        window.syncSidebarDots?.();
       }
     } catch(e) {
       console.error('Error updating order:', e);

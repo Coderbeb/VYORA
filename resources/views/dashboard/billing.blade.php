@@ -328,6 +328,7 @@
         window.showToast(`Table #${activeSelectedTable.tableNumber} bill settled and session reset!`);
         closeReceiptModal();
         loadBillingData();
+        window.syncSidebarDots?.();
       } else {
         alert(data.error?.message || 'Failed to settle bill');
       }
