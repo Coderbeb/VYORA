@@ -23,11 +23,6 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .dish-card { contain: layout style paint; }
-  .takeaway-deferred-section {
-    content-visibility: auto;
-    contain-intrinsic-size: auto none auto 380px;
-  }
 </style>
 @endpush
 
@@ -888,7 +883,6 @@
     const container = document.getElementById('menu-container');
     const query = (document.getElementById('cust-search')?.value || '').toLowerCase().trim();
     let renderedImageIndex = 0;
-    let visibleSectionIndex = 0;
 
     const sectionsHtml = allCategories.map(cat => {
       if (activeCategoryFilter !== 'all' && activeCategoryFilter !== cat.id) return '';
@@ -911,9 +905,6 @@
       }
 
       if (items.length === 0) return '';
-
-      const isDeferredSection = visibleSectionIndex >= 2 && !query && activeCategoryFilter === 'all' && activeDietFilter === 'all';
-      visibleSectionIndex++;
 
       const itemsGrid = items.map(dish => {
         const isNonVeg = isNonVegDish(dish);
@@ -940,12 +931,10 @@
             ${t('customizable')}
           </span>` : '';
 
-        let imgPriorityAttrs = 'loading="lazy" decoding="async"';
+        let imgPriorityAttrs = 'loading="eager" decoding="async"';
         if (dish.imageUrl) {
           if (renderedImageIndex < 2) {
             imgPriorityAttrs = 'loading="eager" fetchpriority="high" decoding="async"';
-          } else if (renderedImageIndex < 4) {
-            imgPriorityAttrs = 'loading="eager" decoding="async"';
           }
           renderedImageIndex++;
         }
@@ -975,7 +964,7 @@
         const actionControl = buildDishActionControl(dish, totalQtyInCart, hasModifiers);
 
         return `
-          <div onclick="openDishDetailModal('${dish.id}')" class="dish-card group p-3 sm:p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-shadow duration-200 active:scale-[0.99] flex flex-col justify-between space-y-2 relative overflow-hidden cursor-pointer">
+          <div onclick="openDishDetailModal('${dish.id}')" class="group p-3 sm:p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-shadow duration-200 active:scale-[0.99] flex flex-col justify-between space-y-2 relative overflow-hidden cursor-pointer">
             <div class="overflow-hidden">
               ${imgHtml}
               <h4 class="font-sans font-black text-sm sm:text-base text-slate-900 leading-snug line-clamp-1 group-hover:text-[#034d37] transition-colors mt-1">${escapeHtml(dish.name)}</h4>
@@ -993,7 +982,7 @@
       }).join('');
 
       return `
-        <section class="space-y-3 ${isDeferredSection ? 'takeaway-deferred-section' : ''}">
+        <section class="space-y-3">
           <div class="flex items-baseline justify-between border-b border-slate-200 pb-2">
             <h3 class="font-serif font-black text-xl text-slate-900">${escapeHtml(cat.name)}</h3>
             <span class="text-[11px] font-bold text-slate-500 uppercase">${items.length} dishes</span>
