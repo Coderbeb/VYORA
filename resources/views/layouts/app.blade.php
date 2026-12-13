@@ -75,22 +75,32 @@
       return window.__vyoraAudioCtx;
     };
     window.unlockNotificationAudio = function() {
+      if (window.__vyoraAudioUnlocked) return;
       try {
         const ctx = window.getAudioContext();
         if (!ctx) return;
+        const cleanup = () => {
+          ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
+            document.removeEventListener(evt, window.unlockNotificationAudio);
+          });
+        };
         if (ctx.state === 'suspended') {
           ctx.resume().then(() => {
             window.__vyoraAudioUnlocked = true;
+            cleanup();
             window.dispatchEvent(new CustomEvent('vyora:audio:unlocked'));
           }).catch(() => {});
         } else {
           window.__vyoraAudioUnlocked = true;
+          cleanup();
         }
       } catch (e) {}
     };
+    @if(request()->is('dashboard*') || request()->is('order*') || request()->is('room*') || request()->is('takeaway/*/track*'))
     ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
       document.addEventListener(evt, window.unlockNotificationAudio, { passive: true });
     });
+    @endif
 
     window.isNotificationMuted = function() {
       return localStorage.getItem('vyora_audio_muted') === 'true';

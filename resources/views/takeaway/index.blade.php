@@ -6,11 +6,10 @@
 <style>
   @keyframes cartBarBounce {
     0% { transform: translateY(100%); }
-    70% { transform: translateY(-4px); }
     100% { transform: translateY(0); }
   }
   .animate-cart-slide-up {
-    animation: cartBarBounce 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: cartBarBounce 0.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   @keyframes pulseRing {
     0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.5); }
@@ -208,7 +207,7 @@
   <!-- ═══════════════════════════════════════════════════════════════════
        4. STICKY BOTTOM CART DRAWER BAR
        ═══════════════════════════════════════════════════════════════════ -->
-  <div id="cart-bar" class="fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border)] shadow-2xl p-3.5 transition-transform duration-150 translate-y-full">
+  <div id="cart-bar" class="fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border)] shadow-2xl p-3.5 transition-transform duration-100 translate-y-full">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center font-bold relative">
@@ -232,8 +231,8 @@
   <!-- ═══════════════════════════════════════════════════════════════════
        5. SINGLE PRODUCT DETAILS MODAL / BOTTOM SHEET (Exact Customizer)
        ═══════════════════════════════════════════════════════════════════ -->
-  <div id="dish-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden overscroll-contain transition-opacity" role="dialog" aria-modal="true" aria-labelledby="detail-title">
-    <div id="dish-detail-sheet" class="bg-white border-2 border-slate-200 rounded-t-[28px] sm:rounded-2xl shadow-2xl w-full max-w-lg p-5 sm:p-6 max-h-[88vh] flex flex-col justify-between animate-in slide-in-from-bottom duration-300 relative overscroll-contain">
+  <div id="dish-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden overscroll-contain" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div id="dish-detail-sheet" class="bg-white border-2 border-slate-200 rounded-t-[28px] sm:rounded-2xl shadow-2xl w-full max-w-lg p-5 sm:p-6 max-h-[88vh] flex flex-col justify-between relative overscroll-contain">
       <!-- Swipe Down Drag Handle -->
       <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-3 cursor-grab"></div>
 
@@ -698,11 +697,12 @@
     // 1. Instant zero-waterfall hydration from server-embedded payload
     const initialBody = window.__INITIAL_TAKEAWAY_MENU__?.body;
     if (initialBody && initialBody.success && initialBody.data) {
-      hydratedSnapshot = JSON.stringify(initialBody.data);
       applyMenuPayload(initialBody.data);
-      try {
-        localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: initialBody.data }));
-      } catch (e) {}
+      setTimeout(() => {
+        try {
+          localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: initialBody.data }));
+        } catch (e) {}
+      }, 0);
       return;
     } else if (initialBody && initialBody.success === false) {
       renderMenuError(initialBody.error?.message);
@@ -835,7 +835,7 @@
     }
     if (totalQtyInCart === 0) {
       return `
-        <button onclick="event.stopPropagation(); ${hasModifiers ? `openDishDetailModal('${dish.id}')` : `addToCartSimple('${dish.id}', event)`}" class="w-full py-2 rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white font-black text-xs shadow-xs transition-transform duration-75 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+        <button onclick="event.stopPropagation(); ${hasModifiers ? `openDishDetailModal('${dish.id}')` : `addToCartSimple('${dish.id}', event)`}" class="w-full py-2 rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white font-black text-xs shadow-xs flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
           ${VYORA_ICONS.plus}
           <span>${t('add')}</span>
         </button>`;
@@ -843,11 +843,11 @@
     if (hasModifiers) {
       return `
         <div class="flex items-center justify-between bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-xs" onclick="event.stopPropagation()">
-          <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition-transform duration-75 flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+          <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 flex items-center justify-center shadow-xs active:scale-90 cursor-pointer">
             ${VYORA_ICONS.minus}
           </button>
-          <span class="font-mono font-black text-xs text-slate-900 px-1">${totalQtyInCart} ${t('inOrder')}</span>
-          <button onclick="event.stopPropagation(); openDishDetailModal('${dish.id}')" class="px-2 py-1.5 rounded-lg bg-[#034d37] text-white font-bold text-[11px] hover:bg-[#023d2b] transition-transform duration-75 flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer">
+          <span class="font-mono font-black text-xs text-slate-900 px-1"><span id="dish-qty-${dish.id}">${totalQtyInCart}</span> ${t('inOrder')}</span>
+          <button onclick="event.stopPropagation(); openDishDetailModal('${dish.id}')" class="px-2 py-1.5 rounded-lg bg-[#034d37] text-white font-bold text-[11px] hover:bg-[#023d2b] flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer">
             ${VYORA_ICONS.plus}
             <span>${t('add')}</span>
           </button>
@@ -855,11 +855,11 @@
     }
     return `
       <div class="flex items-center justify-between bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-xs" onclick="event.stopPropagation()">
-        <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition-transform duration-75 flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+        <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 flex items-center justify-center shadow-xs active:scale-90 cursor-pointer">
           ${VYORA_ICONS.minus}
         </button>
-        <span class="font-mono font-black text-xs text-slate-900 px-2">${totalQtyInCart}</span>
-        <button onclick="event.stopPropagation(); addToCartSimple('${dish.id}', event)" class="w-7 h-7 rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition-transform duration-75 flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+        <span id="dish-qty-${dish.id}" class="font-mono font-black text-xs text-slate-900 px-2">${totalQtyInCart}</span>
+        <button onclick="event.stopPropagation(); addToCartSimple('${dish.id}', event)" class="w-7 h-7 rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] flex items-center justify-center shadow-xs active:scale-90 cursor-pointer">
           ${VYORA_ICONS.plus}
         </button>
       </div>`;
@@ -870,12 +870,19 @@
     const dish = allMenuItems.find(i => i.id === dishId);
     if (!slot || !dish) return;
 
-    const mods = getDishModifiers(dish);
-    const hasModifiers = mods && ((mods.variants && mods.variants.length > 0) || (mods.addons && mods.addons.length > 0));
     let totalQtyInCart = 0;
     cart.forEach(entry => {
       if (entry.item.id === dish.id) totalQtyInCart += entry.quantity;
     });
+
+    const existingQtyEl = document.getElementById('dish-qty-' + dishId);
+    if (existingQtyEl && totalQtyInCart > 0) {
+      existingQtyEl.textContent = totalQtyInCart;
+      return;
+    }
+
+    const mods = getDishModifiers(dish);
+    const hasModifiers = mods && ((mods.variants && mods.variants.length > 0) || (mods.addons && mods.addons.length > 0));
     slot.innerHTML = buildDishActionControl(dish, totalQtyInCart, hasModifiers);
   }
 
@@ -941,7 +948,7 @@
 
         const imgHtml = dish.imageUrl ? `
           <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-200 mb-1">
-            <img src="${dish.imageUrl}" alt="${escapeHtml(dish.name)}" width="400" height="300" ${imgPriorityAttrs} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+            <img src="${dish.imageUrl}" alt="${escapeHtml(dish.name)}" width="400" height="300" ${imgPriorityAttrs} class="w-full h-full object-cover">
             <div class="absolute top-2 left-2 flex flex-col gap-1">
               ${emblemBadge}
               ${customizableTag}
@@ -964,10 +971,10 @@
         const actionControl = buildDishActionControl(dish, totalQtyInCart, hasModifiers);
 
         return `
-          <div onclick="openDishDetailModal('${dish.id}')" class="group p-3 sm:p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-shadow duration-200 active:scale-[0.99] flex flex-col justify-between space-y-2 relative overflow-hidden cursor-pointer">
+          <div onclick="openDishDetailModal('${dish.id}')" class="group p-3 sm:p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md flex flex-col justify-between space-y-2 relative overflow-hidden cursor-pointer">
             <div class="overflow-hidden">
               ${imgHtml}
-              <h4 class="font-sans font-black text-sm sm:text-base text-slate-900 leading-snug line-clamp-1 group-hover:text-[#034d37] transition-colors mt-1">${escapeHtml(dish.name)}</h4>
+              <h4 class="font-sans font-black text-sm sm:text-base text-slate-900 leading-snug line-clamp-1 group-hover:text-[#034d37] mt-1">${escapeHtml(dish.name)}</h4>
               <p class="text-[11px] sm:text-xs text-slate-600 font-medium line-clamp-2 mt-0.5 leading-relaxed min-h-[30px]">${escapeHtml(dish.description || 'Prepared fresh with fine spices and quality ingredients.')}</p>
               <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100">
                 <span class="font-mono font-black text-base text-slate-900">₹${parseFloat(dish.price).toFixed(2)}</span>
