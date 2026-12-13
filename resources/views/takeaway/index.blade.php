@@ -23,11 +23,16 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   button, a { -webkit-tap-highlight-color: transparent; }
+  .dish-card { contain: layout style paint; }
+  .takeaway-deferred-section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto none auto 380px;
+  }
 </style>
 @endpush
 
 @section('content')
-<div class="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-36 select-none transition-colors">
+<div class="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-36 transition-colors">
   
   <!-- ═══════════════════════════════════════════════════════════════════
        1. STICKY TOP APP BAR
@@ -38,7 +43,7 @@
       <div class="flex items-center gap-2.5 min-w-0">
         <div id="topbar-logo-box" class="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--accent)] text-white flex items-center justify-center font-serif font-black text-base shadow-sm ring-2 ring-[var(--accent)]/20 shrink-0 overflow-hidden">
           <span id="topbar-logo-fallback" class="w-full h-full flex items-center justify-center"><i data-lucide="utensils" class="w-4 h-4"></i></span>
-          <img id="topbar-logo-img" src="" alt="Venue logo" class="hidden w-full h-full object-cover">
+          <img id="topbar-logo-img" src="" alt="Venue logo" width="36" height="36" decoding="async" class="hidden w-full h-full object-cover">
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
@@ -84,7 +89,7 @@
         <div class="flex items-center gap-3 min-w-0">
           <div id="hero-logo-box" class="w-14 h-14 sm:w-16 sm:h-16 rounded-[16px] bg-[var(--accent)] text-white flex items-center justify-center font-serif font-black text-2xl shadow-md border-2 border-white overflow-hidden shrink-0">
             <span id="hero-logo-fallback" class="w-full h-full flex items-center justify-center"><i data-lucide="store" class="w-6 h-6"></i></span>
-            <img id="hero-logo-img" src="" alt="Venue logo" class="hidden w-full h-full object-cover">
+            <img id="hero-logo-img" src="" alt="Venue logo" width="64" height="64" decoding="async" class="hidden w-full h-full object-cover">
           </div>
           <div class="min-w-0">
             <h2 id="hero-rest-name" class="font-serif font-black text-xl sm:text-2xl text-[var(--text-primary)] leading-tight truncate">-</h2>
@@ -232,17 +237,17 @@
   <!-- ═══════════════════════════════════════════════════════════════════
        5. SINGLE PRODUCT DETAILS MODAL / BOTTOM SHEET (Exact Customizer)
        ═══════════════════════════════════════════════════════════════════ -->
-  <div id="dish-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden backdrop-blur-sm transition-opacity" role="dialog" aria-modal="true" aria-labelledby="detail-title">
-    <div id="dish-detail-sheet" class="bg-white border-2 border-slate-200 rounded-t-[28px] sm:rounded-2xl shadow-2xl w-full max-w-lg p-5 sm:p-6 max-h-[88vh] flex flex-col justify-between animate-in slide-in-from-bottom duration-300 relative">
+  <div id="dish-detail-modal" class="fixed inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 hidden overscroll-contain transition-opacity" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+    <div id="dish-detail-sheet" class="bg-white border-2 border-slate-200 rounded-t-[28px] sm:rounded-2xl shadow-2xl w-full max-w-lg p-5 sm:p-6 max-h-[88vh] flex flex-col justify-between animate-in slide-in-from-bottom duration-300 relative overscroll-contain">
       <!-- Swipe Down Drag Handle -->
       <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-3 cursor-grab"></div>
 
       <!-- Close Button -->
-      <button onclick="closeDishDetailModal()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-slate-950 text-white transition flex items-center justify-center cursor-pointer active:scale-95 shadow-sm" aria-label="Close dish details">
+      <button onclick="closeDishDetailModal()" class="absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full bg-slate-900/85 hover:bg-slate-950 text-white transition flex items-center justify-center cursor-pointer active:scale-95 shadow-sm" aria-label="Close dish details">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
 
-      <div class="overflow-y-auto pr-1 space-y-4">
+      <div class="overflow-y-auto pr-2 pt-2 space-y-4 overscroll-contain">
         <!-- Hero Dish Image -->
         <div id="detail-image-container" class="relative w-full h-48 sm:h-56 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
           <img id="detail-image" src="" alt="" class="w-full h-full object-cover">
@@ -330,8 +335,8 @@
   <!-- ═══════════════════════════════════════════════════════════════════
        6. CHECKOUT MODAL (Zero Login — Name + Phone + Verification)
        ═══════════════════════════════════════════════════════════════════ -->
-  <div id="checkout-modal" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 hidden backdrop-blur-md">
-    <div class="bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-xl)] shadow-2xl w-full max-w-lg relative max-h-[92vh] overflow-y-auto">
+  <div id="checkout-modal" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 hidden overscroll-contain">
+    <div class="bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-xl)] shadow-2xl w-full max-w-lg relative max-h-[92vh] overflow-y-auto overscroll-contain">
       <!-- Modal Header -->
       <div class="sticky top-0 z-10 bg-[var(--bg-surface)] border-b border-[var(--border)] px-5 py-4 flex items-center justify-between rounded-t-[var(--radius-xl)]">
         <div class="flex items-center gap-2.5">
@@ -366,8 +371,11 @@
             <p class="text-[11px] text-[var(--text-muted)] mt-1">Used by the restaurant counter to verify your pickup token when collecting.</p>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Kitchen / Packaging Notes</label>
-            <input type="text" id="cust-notes" placeholder="e.g. Extra napkins, less spicy, pack gravy separately" class="w-full px-3.5 py-2 text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium">
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-[var(--text-secondary)]">Kitchen / Packaging Notes</label>
+              <span id="notes-char-count" class="text-[10px] font-mono text-[var(--text-muted)]">0/500</span>
+            </div>
+            <input type="text" id="cust-notes" maxlength="500" oninput="document.getElementById('notes-char-count').textContent = this.value.length + '/500'" placeholder="e.g. Extra napkins, less spicy, pack gravy separately" class="w-full px-3.5 py-2 text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium">
           </div>
         </div>
 
@@ -418,10 +426,12 @@
 </div>
 
 <!-- Razorpay Checkout SDK -->
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>
 
 <script>
   const RESTAURANT_SLUG = "{{ $username }}";
+  const MENU_CACHE_KEY = 'vyora_takeaway_menu_v1_' + RESTAURANT_SLUG.toLowerCase();
+  window.__INITIAL_TAKEAWAY_MENU__ = @json($initialMenu ?? null);
   let venueData = null;
   let allCategories = [];
   let allMenuItems = [];
@@ -549,8 +559,23 @@
   document.addEventListener('DOMContentLoaded', async () => {
     applyLanguageUI();
     checkActiveOrderTracking();
+    handleRedirectPaymentError();
     await loadMenu();
   });
+
+  function handleRedirectPaymentError() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const paymentErr = params.get('payment_error');
+      if (paymentErr) {
+        if (window.showToast) window.showToast(paymentErr, 'error');
+        params.delete('payment_error');
+        const cleanSearch = params.toString();
+        const cleanUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + window.location.hash;
+        history.replaceState(null, '', cleanUrl);
+      }
+    } catch (e) {}
+  }
 
   // Zero-Login Active Order Detection from LocalStorage
   function checkActiveOrderTracking() {
@@ -563,125 +588,169 @@
     }
   }
 
+  function applyMenuPayload(menuData) {
+    venueData = menuData.restaurant;
+    allCategories = menuData.categories || [];
+    allMenuItems = [];
+    allCategories.forEach(cat => {
+      if (cat.items) {
+        cat.items.forEach(item => {
+          item.categoryName = cat.name;
+          item.categoryId = cat.id;
+          allMenuItems.push(item);
+        });
+      }
+    });
+
+    // Populate Header & Hero
+    document.getElementById('header-rest-name').textContent = venueData.name;
+    document.getElementById('hero-rest-name').textContent = venueData.name;
+    document.getElementById('hero-cuisine').textContent = venueData.cuisine || 'Restaurant & Kitchen';
+    document.getElementById('hero-address').textContent = venueData.address || 'Address on file with restaurant';
+    const prepMins = menuData.estimatedPrepTime || 20;
+    document.getElementById('hero-prep-time').textContent = '~' + prepMins;
+    document.getElementById('header-prep-badge').textContent = `• Ready ~${prepMins}m`;
+
+    // Brand Logo
+    if (venueData.logoUrl) {
+      const logoImg = document.getElementById('hero-logo-img');
+      const logoFallback = document.getElementById('hero-logo-fallback');
+      const topLogoImg = document.getElementById('topbar-logo-img');
+      const topLogoFallback = document.getElementById('topbar-logo-fallback');
+      if (logoImg && logoFallback) {
+        logoImg.src = venueData.logoUrl;
+        logoImg.classList.remove('hidden');
+        logoFallback.classList.add('hidden');
+      }
+      if (topLogoImg && topLogoFallback) {
+        topLogoImg.src = venueData.logoUrl;
+        topLogoImg.classList.remove('hidden');
+        topLogoFallback.classList.add('hidden');
+      }
+    } else {
+      const char = (venueData.name || 'V').charAt(0).toUpperCase();
+      document.getElementById('hero-logo-fallback').textContent = char;
+      document.getElementById('topbar-logo-fallback').textContent = char;
+    }
+
+    // Maps & Phone Links
+    const mapsUrl = venueData.googleMapsLink
+      ? venueData.googleMapsLink
+      : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((venueData.name || '') + ' ' + (venueData.address || ''));
+    document.getElementById('btn-maps-directions').href = mapsUrl;
+    const unavailDirectionsBtn = document.getElementById('unavail-directions-btn');
+    if (unavailDirectionsBtn) unavailDirectionsBtn.href = mapsUrl;
+
+    const unavailCallBtn = document.getElementById('unavail-call-btn');
+    if (venueData.phone) {
+      document.getElementById('btn-call-store').href = 'tel:' + venueData.phone;
+      if (unavailCallBtn) {
+        unavailCallBtn.href = 'tel:' + venueData.phone;
+        unavailCallBtn.classList.remove('hidden');
+      }
+    } else {
+      document.getElementById('btn-call-store').style.display = 'none';
+    }
+
+    // Enforce prepaid Razorpay-only takeaway rule on frontend UI
+    const unavailBanner = document.getElementById('takeaway-unavailable-banner');
+    const liveDot = document.getElementById('header-live-dot');
+    const pickupBadge = document.getElementById('header-pickup-badge');
+    const pickupLabel = document.getElementById('header-pickup-label');
+
+    if (!venueData.hasPaymentKeys) {
+      cart.clear();
+      updateCartBar();
+      if (unavailBanner) unavailBanner.classList.remove('hidden');
+      if (liveDot) {
+        liveDot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+        liveDot.title = 'Online Takeaway Unavailable — Visit Restaurant';
+      }
+      if (pickupBadge) {
+        pickupBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-900 font-bold uppercase tracking-wider text-[10px] border border-amber-500/30';
+      }
+      if (pickupLabel) pickupLabel.textContent = 'Visit Restaurant';
+    } else {
+      if (unavailBanner) unavailBanner.classList.add('hidden');
+      if (liveDot) {
+        liveDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0';
+        liveDot.title = 'Takeaway Ordering Live';
+      }
+      if (pickupBadge) {
+        pickupBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 font-bold uppercase tracking-wider text-[10px] border border-emerald-500/20';
+      }
+      if (pickupLabel) pickupLabel.textContent = 'Self-Pickup';
+    }
+
+    applyLanguageUI();
+    renderCategoryPills();
+    renderMenuItems();
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function renderMenuError(message) {
+    document.getElementById('menu-container').innerHTML = `
+      <div class="p-10 text-center max-w-md mx-auto bg-amber-50 border border-amber-200 rounded-2xl space-y-3">
+        <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 mx-auto flex items-center justify-center text-xl font-bold">!</div>
+        <h3 class="font-serif font-bold text-lg text-amber-950">${escapeHtml(message || 'Online Takeaway Unavailable')}</h3>
+        <p class="text-xs text-amber-900 leading-relaxed">Online takeaway ordering is unavailable right now. Please visit the restaurant directly to place your order.</p>
+      </div>`;
+  }
+
   async function loadMenu() {
+    let hydratedSnapshot = null;
+
+    // 1. Instant zero-waterfall hydration from server-embedded payload
+    const initialBody = window.__INITIAL_TAKEAWAY_MENU__?.body;
+    if (initialBody && initialBody.success && initialBody.data) {
+      hydratedSnapshot = JSON.stringify(initialBody.data);
+      applyMenuPayload(initialBody.data);
+      try {
+        localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: initialBody.data }));
+      } catch (e) {}
+      return;
+    } else if (initialBody && initialBody.success === false) {
+      renderMenuError(initialBody.error?.message);
+      return;
+    }
+
+    // 2. Client SWR cache fallback before network completes
+    try {
+      const cachedRaw = localStorage.getItem(MENU_CACHE_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (cached?.data && Date.now() - (cached.ts || 0) < 10 * 60 * 1000) {
+          hydratedSnapshot = JSON.stringify(cached.data);
+          applyMenuPayload(cached.data);
+        }
+      }
+    } catch (e) {}
+
     try {
       const res = await fetch('/api/public/takeaway/menu?restaurant=' + encodeURIComponent(RESTAURANT_SLUG));
       const data = await res.json();
 
       if (!data.success) {
-        document.getElementById('menu-container').innerHTML = `
-          <div class="p-10 text-center max-w-md mx-auto bg-amber-50 border border-amber-200 rounded-2xl space-y-3">
-            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-700 mx-auto flex items-center justify-center text-xl font-bold">!</div>
-            <h3 class="font-serif font-bold text-lg text-amber-950">${escapeHtml(data.error?.message || 'Online Takeaway Unavailable')}</h3>
-            <p class="text-xs text-amber-900 leading-relaxed">Online takeaway ordering is unavailable right now. Please visit the restaurant directly to place your order.</p>
-          </div>`;
+        renderMenuError(data.error?.message);
         return;
       }
 
-      venueData = data.data.restaurant;
-      allCategories = data.data.categories || [];
-      allMenuItems = [];
-      allCategories.forEach(cat => {
-        if (cat.items) {
-          cat.items.forEach(item => {
-            item.categoryName = cat.name;
-            item.categoryId = cat.id;
-            allMenuItems.push(item);
-          });
-        }
-      });
+      const freshSnapshot = JSON.stringify(data.data);
+      try {
+        localStorage.setItem(MENU_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: data.data }));
+      } catch (e) {}
 
-      // Populate Header & Hero
-      document.getElementById('header-rest-name').textContent = venueData.name;
-      document.getElementById('hero-rest-name').textContent = venueData.name;
-      document.getElementById('hero-cuisine').textContent = venueData.cuisine || 'Restaurant & Kitchen';
-      document.getElementById('hero-address').textContent = venueData.address || 'Address on file with restaurant';
-      const prepMins = data.data.estimatedPrepTime || 20;
-      document.getElementById('hero-prep-time').textContent = '~' + prepMins;
-      document.getElementById('header-prep-badge').textContent = `• Ready ~${prepMins}m`;
-
-      // Brand Logo
-      if (venueData.logoUrl) {
-        const logoImg = document.getElementById('hero-logo-img');
-        const logoFallback = document.getElementById('hero-logo-fallback');
-        const topLogoImg = document.getElementById('topbar-logo-img');
-        const topLogoFallback = document.getElementById('topbar-logo-fallback');
-        if (logoImg && logoFallback) {
-          logoImg.src = venueData.logoUrl;
-          logoImg.classList.remove('hidden');
-          logoFallback.classList.add('hidden');
-        }
-        if (topLogoImg && topLogoFallback) {
-          topLogoImg.src = venueData.logoUrl;
-          topLogoImg.classList.remove('hidden');
-          topLogoFallback.classList.add('hidden');
-        }
-      } else {
-        const char = (venueData.name || 'V').charAt(0).toUpperCase();
-        document.getElementById('hero-logo-fallback').textContent = char;
-        document.getElementById('topbar-logo-fallback').textContent = char;
+      if (freshSnapshot !== hydratedSnapshot) {
+        applyMenuPayload(data.data);
       }
-
-      // Maps & Phone Links
-      const mapsUrl = venueData.googleMapsLink
-        ? venueData.googleMapsLink
-        : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((venueData.name || '') + ' ' + (venueData.address || ''));
-      document.getElementById('btn-maps-directions').href = mapsUrl;
-      const unavailDirectionsBtn = document.getElementById('unavail-directions-btn');
-      if (unavailDirectionsBtn) unavailDirectionsBtn.href = mapsUrl;
-
-      const unavailCallBtn = document.getElementById('unavail-call-btn');
-      if (venueData.phone) {
-        document.getElementById('btn-call-store').href = 'tel:' + venueData.phone;
-        if (unavailCallBtn) {
-          unavailCallBtn.href = 'tel:' + venueData.phone;
-          unavailCallBtn.classList.remove('hidden');
-        }
-      } else {
-        document.getElementById('btn-call-store').style.display = 'none';
-      }
-
-      // Enforce prepaid Razorpay-only takeaway rule on frontend UI
-      const unavailBanner = document.getElementById('takeaway-unavailable-banner');
-      const liveDot = document.getElementById('header-live-dot');
-      const pickupBadge = document.getElementById('header-pickup-badge');
-      const pickupLabel = document.getElementById('header-pickup-label');
-
-      if (!venueData.hasPaymentKeys) {
-        cart.clear();
-        updateCartBar();
-        if (unavailBanner) unavailBanner.classList.remove('hidden');
-        if (liveDot) {
-          liveDot.className = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
-          liveDot.title = 'Online Takeaway Unavailable — Visit Restaurant';
-        }
-        if (pickupBadge) {
-          pickupBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-900 font-bold uppercase tracking-wider text-[10px] border border-amber-500/30';
-        }
-        if (pickupLabel) pickupLabel.textContent = 'Visit Restaurant';
-      } else {
-        if (unavailBanner) unavailBanner.classList.add('hidden');
-        if (liveDot) {
-          liveDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0';
-          liveDot.title = 'Takeaway Ordering Live';
-        }
-        if (pickupBadge) {
-          pickupBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 font-bold uppercase tracking-wider text-[10px] border border-emerald-500/20';
-        }
-        if (pickupLabel) pickupLabel.textContent = 'Self-Pickup';
-      }
-
-      applyLanguageUI();
-      renderCategoryPills();
-      renderMenuItems();
-      if (window.lucide) lucide.createIcons();
-
     } catch (err) {
       console.error(err);
-      document.getElementById('menu-container').innerHTML = `
-        <div class="p-8 text-center text-xs text-red-500">
-          Failed to load takeaway menu. Please check your connection.
-        </div>`;
+      if (!hydratedSnapshot) {
+        document.getElementById('menu-container').innerHTML = `
+          <div class="p-8 text-center text-xs text-red-500">
+            Failed to load takeaway menu. Please check your connection.
+          </div>`;
+      }
     }
   }
 
@@ -761,9 +830,65 @@
     return dish.isVeg === false || dish.is_veg === false || dish.isVeg === 0 || dish.is_veg === 0;
   }
 
+  function buildDishActionControl(dish, totalQtyInCart, hasModifiers) {
+    const canOrderOnline = Boolean(venueData && venueData.hasPaymentKeys);
+    if (!canOrderOnline) {
+      return `
+        <button type="button" disabled class="w-full py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-not-allowed opacity-90">
+          <span>${t('visitToOrder')}</span>
+        </button>`;
+    }
+    if (totalQtyInCart === 0) {
+      return `
+        <button onclick="event.stopPropagation(); ${hasModifiers ? `openDishDetailModal('${dish.id}')` : `addToCartSimple('${dish.id}', event)`}" class="w-full py-2 rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+          ${VYORA_ICONS.plus}
+          <span>${t('add')}</span>
+        </button>`;
+    }
+    if (hasModifiers) {
+      return `
+        <div class="flex items-center justify-between bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-xs" onclick="event.stopPropagation()">
+          <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+            ${VYORA_ICONS.minus}
+          </button>
+          <span class="font-mono font-black text-xs text-slate-900 px-1">${totalQtyInCart} ${t('inOrder')}</span>
+          <button onclick="event.stopPropagation(); openDishDetailModal('${dish.id}')" class="px-2 py-1.5 rounded-lg bg-[#034d37] text-white font-bold text-[11px] hover:bg-[#023d2b] transition flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer">
+            ${VYORA_ICONS.plus}
+            <span>${t('add')}</span>
+          </button>
+        </div>`;
+    }
+    return `
+      <div class="flex items-center justify-between bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-xs" onclick="event.stopPropagation()">
+        <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+          ${VYORA_ICONS.minus}
+        </button>
+        <span class="font-mono font-black text-xs text-slate-900 px-2">${totalQtyInCart}</span>
+        <button onclick="event.stopPropagation(); addToCartSimple('${dish.id}', event)" class="w-7 h-7 rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+          ${VYORA_ICONS.plus}
+        </button>
+      </div>`;
+  }
+
+  function updateDishActionControl(dishId) {
+    const slot = document.getElementById('dish-action-' + dishId);
+    const dish = allMenuItems.find(i => i.id === dishId);
+    if (!slot || !dish) return;
+
+    const mods = getDishModifiers(dish);
+    const hasModifiers = mods && ((mods.variants && mods.variants.length > 0) || (mods.addons && mods.addons.length > 0));
+    let totalQtyInCart = 0;
+    cart.forEach(entry => {
+      if (entry.item.id === dish.id) totalQtyInCart += entry.quantity;
+    });
+    slot.innerHTML = buildDishActionControl(dish, totalQtyInCart, hasModifiers);
+  }
+
   function renderMenuItems() {
     const container = document.getElementById('menu-container');
     const query = (document.getElementById('cust-search')?.value || '').toLowerCase().trim();
+    let renderedImageIndex = 0;
+    let visibleSectionIndex = 0;
 
     const sectionsHtml = allCategories.map(cat => {
       if (activeCategoryFilter !== 'all' && activeCategoryFilter !== cat.id) return '';
@@ -787,6 +912,9 @@
 
       if (items.length === 0) return '';
 
+      const isDeferredSection = visibleSectionIndex >= 2 && !query && activeCategoryFilter === 'all' && activeDietFilter === 'all';
+      visibleSectionIndex++;
+
       const itemsGrid = items.map(dish => {
         const isNonVeg = isNonVegDish(dish);
         const mods = getDishModifiers(dish);
@@ -798,28 +926,38 @@
           if (entry.item.id === dish.id) totalQtyInCart += entry.quantity;
         });
 
-        // Floating Diet Emblem
+        // Floating Diet Emblem (solid semi-opaque pill avoids GPU backdrop-blur tile drops on fast mobile scroll)
         const emblemBadge = isNonVeg ? `
-          <span class="inline-flex items-center gap-1 bg-white/95 backdrop-blur-md px-1.5 py-0.5 rounded-md border border-red-200 text-[10px] font-black text-red-700 shadow-xs">
+          <span class="inline-flex items-center gap-1 bg-white/95 px-1.5 py-0.5 rounded-md border border-red-200 text-[10px] font-black text-red-700 shadow-xs">
             ${VYORA_ICONS.nonVegDot} Non-Veg
           </span>` : `
-          <span class="inline-flex items-center gap-1 bg-white/95 backdrop-blur-md px-1.5 py-0.5 rounded-md border border-emerald-200 text-[10px] font-black text-emerald-800 shadow-xs">
+          <span class="inline-flex items-center gap-1 bg-white/95 px-1.5 py-0.5 rounded-md border border-emerald-200 text-[10px] font-black text-emerald-800 shadow-xs">
             ${VYORA_ICONS.vegDot} Veg
           </span>`;
 
         const customizableTag = hasModifiers ? `
-          <span class="inline-flex items-center gap-1 bg-amber-500/15 border border-amber-500/30 text-[9px] font-bold text-amber-800 px-1.5 py-0.5 rounded shadow-2xs">
+          <span class="inline-flex items-center gap-1 bg-amber-50/95 border border-amber-500/30 text-[9px] font-bold text-amber-800 px-1.5 py-0.5 rounded shadow-2xs">
             ${t('customizable')}
           </span>` : '';
 
+        let imgPriorityAttrs = 'loading="lazy" decoding="async"';
+        if (dish.imageUrl) {
+          if (renderedImageIndex < 2) {
+            imgPriorityAttrs = 'loading="eager" fetchpriority="high" decoding="async"';
+          } else if (renderedImageIndex < 4) {
+            imgPriorityAttrs = 'loading="eager" decoding="async"';
+          }
+          renderedImageIndex++;
+        }
+
         const imgHtml = dish.imageUrl ? `
           <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-200 mb-1">
-            <img src="${dish.imageUrl}" alt="${escapeHtml(dish.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+            <img src="${dish.imageUrl}" alt="${escapeHtml(dish.name)}" width="400" height="300" ${imgPriorityAttrs} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
             <div class="absolute top-2 left-2 flex flex-col gap-1">
               ${emblemBadge}
               ${customizableTag}
             </div>
-            <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-mono font-bold flex items-center gap-1 shadow-xs">
+            <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-mono font-bold flex items-center gap-1 shadow-xs">
               ${VYORA_ICONS.clock} ${dish.preparationTime || 15}m
             </div>
           </div>` : `
@@ -829,54 +967,15 @@
               ${emblemBadge}
               ${customizableTag}
             </div>
-            <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-mono font-bold flex items-center gap-1 shadow-xs">
+            <div class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/80 text-white text-[10px] font-mono font-bold flex items-center gap-1 shadow-xs">
               ${VYORA_ICONS.clock} ${dish.preparationTime || 15}m
             </div>
           </div>`;
 
-        // Action Stepper Control (Locked when venue lacks prepaid Razorpay setup)
-        const canOrderOnline = Boolean(venueData && venueData.hasPaymentKeys);
-        let actionControl = '';
-        if (!canOrderOnline) {
-          actionControl = `
-            <button type="button" disabled class="w-full py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-[11px] flex items-center justify-center gap-1.5 cursor-not-allowed opacity-90">
-              <span>${t('visitToOrder')}</span>
-            </button>`;
-        } else if (totalQtyInCart === 0) {
-          actionControl = `
-            <button onclick="event.stopPropagation(); ${hasModifiers ? `openDishDetailModal('${dish.id}')` : `addToCartSimple('${dish.id}', event)`}" class="w-full py-2 rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
-              ${VYORA_ICONS.plus}
-              <span>${t('add')}</span>
-            </button>`;
-        } else {
-          if (hasModifiers) {
-            actionControl = `
-              <div class="flex items-center justify-between bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-xs" onclick="event.stopPropagation()">
-                <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
-                  ${VYORA_ICONS.minus}
-                </button>
-                <span class="font-mono font-black text-xs text-slate-900 px-1">${totalQtyInCart} ${t('inOrder')}</span>
-                <button onclick="event.stopPropagation(); openDishDetailModal('${dish.id}')" class="px-2 py-1.5 rounded-lg bg-[#034d37] text-white font-bold text-[11px] hover:bg-[#023d2b] transition flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer">
-                  ${VYORA_ICONS.plus}
-                  <span>${t('add')}</span>
-                </button>
-              </div>`;
-          } else {
-            actionControl = `
-              <div class="flex items-center justify-between bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-xs" onclick="event.stopPropagation()">
-                <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
-                  ${VYORA_ICONS.minus}
-                </button>
-                <span class="font-mono font-black text-xs text-slate-900 px-2">${totalQtyInCart}</span>
-                <button onclick="event.stopPropagation(); addToCartSimple('${dish.id}', event)" class="w-7 h-7 rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
-                  ${VYORA_ICONS.plus}
-                </button>
-              </div>`;
-          }
-        }
+        const actionControl = buildDishActionControl(dish, totalQtyInCart, hasModifiers);
 
         return `
-          <div onclick="openDishDetailModal('${dish.id}')" class="group p-3 sm:p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-all duration-200 active:scale-[0.99] flex flex-col justify-between space-y-2 relative overflow-hidden cursor-pointer">
+          <div onclick="openDishDetailModal('${dish.id}')" class="dish-card group p-3 sm:p-3.5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:shadow-md transition-shadow duration-200 active:scale-[0.99] flex flex-col justify-between space-y-2 relative overflow-hidden cursor-pointer">
             <div class="overflow-hidden">
               ${imgHtml}
               <h4 class="font-sans font-black text-sm sm:text-base text-slate-900 leading-snug line-clamp-1 group-hover:text-[#034d37] transition-colors mt-1">${escapeHtml(dish.name)}</h4>
@@ -886,7 +985,7 @@
                 <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">${hasModifiers ? t('customizable') : 'Tap for details'}</span>
               </div>
             </div>
-            <div class="pt-1 relative">
+            <div id="dish-action-${dish.id}" class="pt-1 relative">
               ${actionControl}
             </div>
           </div>
@@ -894,7 +993,7 @@
       }).join('');
 
       return `
-        <div class="space-y-3">
+        <section class="space-y-3 ${isDeferredSection ? 'takeaway-deferred-section' : ''}">
           <div class="flex items-baseline justify-between border-b border-slate-200 pb-2">
             <h3 class="font-serif font-black text-xl text-slate-900">${escapeHtml(cat.name)}</h3>
             <span class="text-[11px] font-bold text-slate-500 uppercase">${items.length} dishes</span>
@@ -902,7 +1001,7 @@
           <div class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
             ${itemsGrid}
           </div>
-        </div>
+        </section>
       `;
     }).join('');
 
@@ -991,7 +1090,6 @@
 
     updateDetailPriceUI();
     document.getElementById('dish-detail-modal').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
   }
 
   function renderVariantsUI(variants) {
@@ -1059,7 +1157,6 @@
   function closeDishDetailModal() {
     activeDetailDish = null;
     document.getElementById('dish-detail-modal').classList.add('hidden');
-    document.body.style.overflow = '';
   }
 
   function incrementDetailQty() {
@@ -1115,7 +1212,8 @@
       });
     }
 
-    renderMenuItems();
+    const addedDishId = activeDetailDish.id;
+    updateDishActionControl(addedDishId);
     updateCartBar();
     closeDishDetailModal();
   }
@@ -1140,7 +1238,7 @@
       });
     }
 
-    renderMenuItems();
+    updateDishActionControl(dishId);
     updateCartBar();
   }
 
@@ -1155,7 +1253,7 @@
         break;
       }
     }
-    renderMenuItems();
+    updateDishActionControl(dishId);
     updateCartBar();
   }
 
@@ -1236,17 +1334,31 @@
 
     document.getElementById('checkout-error').classList.add('hidden');
     document.getElementById('checkout-modal').classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
   }
 
   function closeCheckoutModal() {
     document.getElementById('checkout-modal').classList.add('hidden');
-    document.body.style.overflow = '';
+  }
+
+  function reopenCheckoutWithError(message) {
+    const modal = document.getElementById('checkout-modal');
+    const errEl = document.getElementById('checkout-error');
+    const btn = document.getElementById('btn-pay-submit');
+    if (modal) modal.classList.remove('hidden');
+    if (errEl) {
+      errEl.textContent = message;
+      errEl.classList.remove('hidden');
+    }
+    if (btn) resetPayBtn(btn);
   }
 
   async function verifyTakeawayPayment(orderInfo, paymentResponse) {
+    const modal = document.getElementById('checkout-modal');
     const btn = document.getElementById('btn-pay-submit');
     const errEl = document.getElementById('checkout-error');
+    if (modal) modal.classList.remove('hidden');
+    if (errEl) errEl.classList.add('hidden');
+    btn.disabled = true;
     btn.innerHTML = `<svg class="w-4 h-4 animate-spin inline mr-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m-7.07-3.93l2.83-2.83m8.49-8.49l2.83-2.83M2 12h4m12 0h4m-3.93 7.07l-2.83-2.83M7.76 7.76L4.93 4.93"/></svg> Verifying Online Payment...`;
 
     try {
@@ -1294,12 +1406,25 @@
       return;
     }
 
+    if (typeof Razorpay === 'undefined') {
+      errEl.textContent = 'Payment gateway SDK failed to load. Please disable ad-blockers or refresh the page.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    if (!window.isSecureContext) {
+      errEl.textContent = 'Online payment requires a secure HTTPS connection on mobile browsers.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
     btn.disabled = true;
     btn.innerHTML = `<svg class="w-4 h-4 animate-spin inline mr-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4m-7.07-3.93l2.83-2.83m8.49-8.49l2.83-2.83M2 12h4m12 0h4m-3.93 7.07l-2.83-2.83M7.76 7.76L4.93 4.93"/></svg> Connecting to Razorpay...`;
     errEl.classList.add('hidden');
 
     const customerName = document.getElementById('cust-name').value.trim();
     const customerPhone = window.vyoraGetPhoneValue('cust-phone');
+    const rzpContact = String(customerPhone || '').replace(/\s+/g, '');
     const customerNotes = document.getElementById('cust-notes').value.trim();
 
     const itemsPayload = [];
@@ -1330,25 +1455,30 @@
       const data = await res.json();
 
       if (!data.success) {
-        errEl.textContent = data.error?.message || 'Failed to initialize payment';
+        const firstValidationError = data.errors ? Object.values(data.errors).flat()[0] : null;
+        errEl.textContent = data.error?.message || firstValidationError || data.message || 'Failed to initialize payment';
         errEl.classList.remove('hidden');
         resetPayBtn(btn);
         return;
       }
 
       const orderInfo = data.data;
+      const displayToken = String(orderInfo.pickup_token || '').startsWith('#')
+        ? orderInfo.pickup_token
+        : '#' + orderInfo.pickup_token;
 
-      // Official Razorpay Checkout Modal
+      // Official Razorpay Checkout Modal (close local overlay so mobile viewport stays clean)
       const rzpOptions = {
         key: orderInfo.razorpay_key_id,
         amount: orderInfo.amount,
         currency: orderInfo.currency || 'INR',
         name: orderInfo.restaurant_name,
-        description: `Takeaway Order #${orderInfo.pickup_token}`,
+        description: `Takeaway Order ${displayToken}`,
         order_id: orderInfo.razorpay_order_id,
+        callback_url: orderInfo.callback_url,
         prefill: {
           name: customerName,
-          contact: customerPhone,
+          contact: rzpContact,
         },
         notes: {
           pickup_token: orderInfo.pickup_token,
@@ -1359,9 +1489,7 @@
         },
         modal: {
           ondismiss: function() {
-            errEl.textContent = 'Payment cancelled. Your order was not transmitted to the kitchen.';
-            errEl.classList.remove('hidden');
-            resetPayBtn(btn);
+            reopenCheckoutWithError('Payment cancelled. Your order was not transmitted to the kitchen.');
           },
           confirm_close: true,
         },
@@ -1372,25 +1500,23 @@
 
       const rzp = new Razorpay(rzpOptions);
       rzp.on('payment.failed', function(resp) {
-        errEl.textContent = 'Payment failed: ' + (resp.error?.description || 'Transaction declined');
-        errEl.classList.remove('hidden');
-        resetPayBtn(btn);
+        reopenCheckoutWithError('Payment failed: ' + (resp.error?.description || 'Transaction declined'));
       });
 
+      // Hide checkout modal right before opening Razorpay so mobile checkout owns the viewport cleanly
+      closeCheckoutModal();
       rzp.open();
 
     } catch(err) {
       console.error(err);
-      errEl.textContent = 'Network error communicating with server.';
-      errEl.classList.remove('hidden');
-      resetPayBtn(btn);
+      reopenCheckoutWithError('Network error communicating with server.');
     }
   }
 
   function resetPayBtn(btn) {
     btn.disabled = false;
     const totalAmt = document.getElementById('summary-total-amount').textContent;
-    btn.innerHTML = `<i data-lucide="lock" class="w-4 h-4"></i><span>Pay Online (UPI / Card) • ₹${totalAmt}</span>`;
+    btn.innerHTML = `<i data-lucide="lock" class="w-4 h-4"></i><span>Pay Online (UPI / Card) • ₹<span id="btn-pay-amount">${totalAmt}</span></span>`;
     if (window.lucide) lucide.createIcons();
   }
 

@@ -26,7 +26,16 @@ class EnsureTenantRole
 
         $currentRole = strtoupper((string) ($user['role'] ?? ''));
         if ($currentRole === 'SUPER_ADMIN') {
-            return $next($request);
+            if (!$request->expectsJson() && !$request->is('api/*')) {
+                return redirect('/superadmin');
+            }
+            return response()->json([
+                'success' => false,
+                'error' => [
+                    'code' => 'FORBIDDEN',
+                    'message' => 'Super Admin accounts cannot access tenant restaurant or hotel routes.',
+                ],
+            ], 403);
         }
 
         $requireHotelVenue = in_array('HOTEL_VENUE', $roles, true);

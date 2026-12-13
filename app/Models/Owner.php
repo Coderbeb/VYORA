@@ -9,6 +9,18 @@ class Owner extends Model
 {
     use HasUuids;
 
+    protected static function booted(): void
+    {
+        $invalidate = static function (self $owner): void {
+            if ($owner->id) {
+                \Illuminate\Support\Facades\Cache::forget("takeaway_menu_v1_{$owner->id}");
+            }
+        };
+
+        static::saved($invalidate);
+        static::deleted($invalidate);
+    }
+
     protected $table = 'owners';
 
     protected $fillable = [

@@ -42,6 +42,7 @@ Route::get('/public/takeaway/venues', [TakeawayController::class, 'venues'])->mi
 Route::get('/public/takeaway/menu', [TakeawayController::class, 'menu'])->middleware('throttle:120,1,takeaway_menu');
 Route::post('/public/takeaway/create-order', [TakeawayController::class, 'createOrder'])->middleware('throttle:30,1,takeaway_create');
 Route::post('/public/takeaway/verify-payment', [TakeawayController::class, 'verifyPayment'])->middleware('throttle:30,1,takeaway_verify');
+Route::post('/public/takeaway/payment-callback', [TakeawayController::class, 'paymentCallback'])->middleware('throttle:30,1,takeaway_callback');
 Route::get('/public/takeaway/track', [TakeawayController::class, 'track'])->middleware('throttle:60,1,takeaway_track');
 
 // Public In-Room Guest Portal Endpoints (Hotel)

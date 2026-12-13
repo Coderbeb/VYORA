@@ -512,6 +512,7 @@ class WebController extends Controller
     {
         return view('takeaway.index', [
             'username' => $username,
+            'initialMenu' => \App\Http\Controllers\Api\TakeawayController::buildMenuPayload($username),
         ]);
     }
 

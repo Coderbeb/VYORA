@@ -436,6 +436,10 @@
     // 1. Instant Cache Hydration (Zero Millisecond Flash)
     try {
       const cachedOwner = JSON.parse(localStorage.getItem('owner') || '{}');
+      if (String(cachedOwner.role || '').toUpperCase() === 'SUPER_ADMIN') {
+        window.location.replace('/superadmin');
+        return;
+      }
       if (cachedOwner.businessType) {
         document.documentElement.setAttribute('data-business-type', cachedOwner.businessType);
         applyBusinessNavVisibility(cachedOwner);
@@ -501,6 +505,11 @@
       }
 
       const u = data.data;
+      if (String(u.role || '').toUpperCase() === 'SUPER_ADMIN') {
+        localStorage.setItem('owner', JSON.stringify(u));
+        window.location.replace('/superadmin');
+        return;
+      }
       activeOwnerId = u.id;
       localStorage.setItem('owner', JSON.stringify(u));
       localStorage.setItem('businessType', u.businessType || 'RESTAURANT');

@@ -10,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\MenuItem;
 use App\Models\MenuCategory;
 use App\Services\BroadcastService;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Log;
@@ -66,20 +67,12 @@ class TakeawayController extends Controller
     }
 
     /**
-     * GET /api/public/takeaway/menu
-     * Returns restaurant public profile + menu categories & items for takeaway ordering.
+     * Build (and cache) the public takeaway menu response payload for a venue.
+     *
+     * @return array{status: int, body: array<string, mixed>}
      */
-    public function menu(Request $request)
+    public static function buildMenuPayload(string $restaurantIdentifier): array
     {
-        $restaurantIdentifier = $request->query('restaurant');
-
-        if (!$restaurantIdentifier) {
-            return response()->json([
-                'success' => false,
-                'error' => ['code' => 'MISSING_RESTAURANT', 'message' => 'Restaurant identifier is required']
-            ], 400);
-        }
-
         $owner = Owner::where('role', '!=', 'SUPER_ADMIN')
             ->where(function ($q) use ($restaurantIdentifier) {
                 $q->where('username', strtolower($restaurantIdentifier))
@@ -89,37 +82,41 @@ class TakeawayController extends Controller
             ->first();
 
         if (!$owner) {
-            return response()->json([
-                'success' => false,
-                'error' => ['code' => 'NOT_FOUND', 'message' => 'Restaurant venue not found']
-            ], 404);
+            return [
+                'status' => 404,
+                'body' => [
+                    'success' => false,
+                    'error' => ['code' => 'NOT_FOUND', 'message' => 'Restaurant venue not found'],
+                ],
+            ];
         }
 
         if (!$owner->takeaway_enabled) {
-            return response()->json([
-                'success' => false,
-                'error' => ['code' => 'TAKEAWAY_DISABLED', 'message' => 'Online takeaway ordering is currently paused. Please visit the restaurant directly to place your order.']
-            ], 403);
+            return [
+                'status' => 403,
+                'body' => [
+                    'success' => false,
+                    'error' => [
+                        'code' => 'TAKEAWAY_DISABLED',
+                        'message' => 'Online takeaway ordering is currently paused. Please visit the restaurant directly to place your order.',
+                    ],
+                ],
+            ];
         }
 
-        $categories = MenuCategory::where('owner_id', $owner->id)
-            ->orderBy('sort_order', 'asc')
-            ->with(['menuItems' => function ($q) {
-                $q->where('is_available', true);
-            }])
-            ->get();
+        $data = Cache::remember("takeaway_menu_v1_{$owner->id}", 300, function () use ($owner) {
+            $categories = MenuCategory::where('owner_id', $owner->id)
+                ->orderBy('sort_order', 'asc')
+                ->with(['menuItems' => function ($q) {
+                    $q->where('is_available', true);
+                }])
+                ->get();
 
-        $allAvailableItems = MenuItem::where('owner_id', $owner->id)
-            ->where('is_available', true)
-            ->get();
+            $allItems = $categories->flatMap(fn ($cat) => $cat->menuItems);
+            $avgPrepTime = (int) ($allItems->avg('preparation_time') ?: 20);
+            $hasPaymentKeys = !empty($owner->razorpay_key_id) && !empty($owner->razorpay_key_secret);
 
-        $avgPrepTime = (int) ($allAvailableItems->avg('preparation_time') ?: 20);
-
-        $hasPaymentKeys = !empty($owner->razorpay_key_id) && !empty($owner->razorpay_key_secret);
-
-        return response()->json([
-            'success' => true,
-            'data' => [
+            return [
                 'restaurant' => [
                     'id' => $owner->id,
                     'name' => $owner->restaurant_name,
@@ -152,11 +149,44 @@ class TakeawayController extends Controller
                                 'isVeg' => (bool) $item->is_veg,
                                 'modifiers' => $item->modifiers,
                             ];
-                        })
+                        })->values()->all(),
                     ];
-                })
-            ]
-        ]);
+                })->values()->all(),
+            ];
+        });
+
+        return [
+            'status' => 200,
+            'body' => [
+                'success' => true,
+                'data' => $data,
+            ],
+        ];
+    }
+
+    /**
+     * GET /api/public/takeaway/menu
+     * Returns restaurant public profile + menu categories & items for takeaway ordering.
+     */
+    public function menu(Request $request)
+    {
+        $restaurantIdentifier = $request->query('restaurant');
+
+        if (!$restaurantIdentifier) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'MISSING_RESTAURANT', 'message' => 'Restaurant identifier is required']
+            ], 400);
+        }
+
+        $result = self::buildMenuPayload((string) $restaurantIdentifier);
+        $response = response()->json($result['body'], $result['status']);
+
+        if ($result['status'] === 200) {
+            $response->header('Cache-Control', 'public, max-age=30, stale-while-revalidate=120');
+        }
+
+        return $response;
     }
 
     /**
@@ -403,6 +433,7 @@ class TakeawayController extends Controller
                     'restaurant_name' => $owner->restaurant_name,
                     'customer_name' => $validated['customer_name'],
                     'customer_phone' => $validated['customer_phone'],
+                    'callback_url' => url('/api/public/takeaway/payment-callback?order_id=' . urlencode($order->id)),
                 ]
             ], 201);
 
@@ -416,93 +447,109 @@ class TakeawayController extends Controller
     }
 
     /**
-     * POST /api/public/takeaway/verify-payment
-     * Verifies the Razorpay payment signature using the RESTAURANT'S secret key,
-     * updates order status to 'pending', and pushes to KDS.
+     * Atomically verify Razorpay payment signature and dispatch confirmed takeaway order to kitchen.
+     *
+     * @return array{ok: bool, status: int, code?: string, message: string, order?: Order, owner?: Owner, tracking_url?: string}
      */
-    public function verifyPayment(Request $request)
+    private function finalizeVerifiedPayment(string $orderId, string $razorpayOrderId, string $razorpayPaymentId, string $razorpaySignature, bool $idempotentOnAlreadyPaid = false): array
     {
-        $validated = $request->validate([
-            'order_id' => 'required|uuid|exists:orders,id',
-            'razorpay_order_id' => 'required|string',
-            'razorpay_payment_id' => 'required|string',
-            'razorpay_signature' => 'required|string',
-        ]);
-
-        return DB::transaction(function () use ($validated) {
-            $order = Order::with('items')->lockForUpdate()->find($validated['order_id']);
+        return DB::transaction(function () use ($orderId, $razorpayOrderId, $razorpayPaymentId, $razorpaySignature, $idempotentOnAlreadyPaid) {
+            $order = Order::with('items')->lockForUpdate()->find($orderId);
             if (!$order) {
-                return response()->json([
-                    'success' => false,
-                    'error' => ['code' => 'NOT_FOUND', 'message' => 'Order not found']
-                ], 404);
-            }
-
-            if ($order->payment_status === 'paid' || $order->status !== 'pending_payment') {
-                return response()->json([
-                    'success' => false,
-                    'error' => ['code' => 'ORDER_ALREADY_FINALIZED', 'message' => 'This order payment has already been finalized.']
-                ], 409);
-            }
-
-            if (empty($order->razorpay_order_id) || !hash_equals((string) $order->razorpay_order_id, (string) $validated['razorpay_order_id'])) {
-                return response()->json([
-                    'success' => false,
-                    'error' => ['code' => 'ORDER_MISMATCH', 'message' => 'Razorpay order ID does not match this order.']
-                ], 400);
-            }
-
-            $replayExists = Order::where('razorpay_payment_id', $validated['razorpay_payment_id'])
-                ->where('id', '!=', $order->id)
-                ->exists();
-            if ($replayExists) {
-                return response()->json([
-                    'success' => false,
-                    'error' => ['code' => 'REPLAY_DETECTED', 'message' => 'This payment ID has already been redeemed.']
-                ], 409);
+                return ['ok' => false, 'status' => 404, 'code' => 'NOT_FOUND', 'message' => 'Order not found'];
             }
 
             $owner = Owner::find($order->owner_id);
             if (!$owner) {
-                return response()->json([
-                    'success' => false,
-                    'error' => ['code' => 'NOT_FOUND', 'message' => 'Venue not found']
-                ], 404);
+                return ['ok' => false, 'status' => 404, 'code' => 'NOT_FOUND', 'message' => 'Venue not found'];
+            }
+
+            $cleanToken = ltrim((string) $order->pickup_token, '#');
+            $trackingUrl = "/takeaway/{$owner->username}/track/{$cleanToken}";
+
+            if ($order->payment_status === 'paid' && $idempotentOnAlreadyPaid && $order->razorpay_payment_id === $razorpayPaymentId) {
+                return [
+                    'ok' => true,
+                    'status' => 200,
+                    'order' => $order,
+                    'owner' => $owner,
+                    'tracking_url' => $trackingUrl,
+                    'message' => 'Order confirmed! Show your token at the counter.',
+                ];
+            }
+
+            if ($order->payment_status === 'paid' || $order->status !== 'pending_payment') {
+                return [
+                    'ok' => false,
+                    'status' => 409,
+                    'code' => 'ORDER_ALREADY_FINALIZED',
+                    'message' => 'This order payment has already been finalized.',
+                    'owner' => $owner,
+                ];
+            }
+
+            if (empty($order->razorpay_order_id) || !hash_equals((string) $order->razorpay_order_id, $razorpayOrderId)) {
+                return [
+                    'ok' => false,
+                    'status' => 400,
+                    'code' => 'ORDER_MISMATCH',
+                    'message' => 'Razorpay order ID does not match this order.',
+                    'owner' => $owner,
+                ];
+            }
+
+            $replayExists = Order::where('razorpay_payment_id', $razorpayPaymentId)
+                ->where('id', '!=', $order->id)
+                ->exists();
+            if ($replayExists) {
+                return [
+                    'ok' => false,
+                    'status' => 409,
+                    'code' => 'REPLAY_DETECTED',
+                    'message' => 'This payment ID has already been redeemed.',
+                    'owner' => $owner,
+                ];
             }
 
             if (empty($owner->razorpay_key_id) || empty($owner->razorpay_key_secret)) {
-                return response()->json([
-                    'success' => false,
-                    'error' => ['code' => 'GATEWAY_NOT_CONFIGURED', 'message' => 'Payment gateway is not configured for this venue.']
-                ], 422);
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'code' => 'GATEWAY_NOT_CONFIGURED',
+                    'message' => 'Payment gateway is not configured for this venue.',
+                    'owner' => $owner,
+                ];
             }
 
             // Venue's own Razorpay secret is mandatory for cryptographic HMAC verification
             $expectedSignature = hash_hmac(
                 'sha256',
-                $validated['razorpay_order_id'] . '|' . $validated['razorpay_payment_id'],
+                $razorpayOrderId . '|' . $razorpayPaymentId,
                 $owner->razorpay_key_secret
             );
 
-            if (!hash_equals($expectedSignature, $validated['razorpay_signature'])) {
+            if (!hash_equals($expectedSignature, $razorpaySignature)) {
                 Log::warning('Takeaway payment signature mismatch', [
                     'order_id' => $order->id,
                     'owner_id' => $order->owner_id,
-                    'razorpay_order_id' => $validated['razorpay_order_id'],
+                    'razorpay_order_id' => $razorpayOrderId,
                 ]);
 
-                return response()->json([
-                    'success' => false,
-                    'error' => ['code' => 'INVALID_SIGNATURE', 'message' => 'Payment verification failed. If money was debited, it will be refunded.']
-                ], 400);
+                return [
+                    'ok' => false,
+                    'status' => 400,
+                    'code' => 'INVALID_SIGNATURE',
+                    'message' => 'Payment verification failed. If money was debited, it will be refunded.',
+                    'owner' => $owner,
+                ];
             }
 
             // Payment verified! Order moves to 'pending' (visible to kitchen)
             $order->status = 'pending';
             $order->payment_status = 'paid';
             $order->payment_method = 'razorpay';
-            $order->razorpay_order_id = $validated['razorpay_order_id'];
-            $order->razorpay_payment_id = $validated['razorpay_payment_id'];
+            $order->razorpay_order_id = $razorpayOrderId;
+            $order->razorpay_payment_id = $razorpayPaymentId;
             $order->save();
 
             $formatted = [
@@ -537,18 +584,99 @@ class TakeawayController extends Controller
             // Broadcast to KDS and Kitchen
             BroadcastService::emitToRestaurant($owner->id, 'order:new', $formatted);
 
-            $cleanToken = ltrim((string) $order->pickup_token, '#');
-
-            return response()->json([
-                'success' => true,
-                'data' => [
-                    'order_id' => $order->id,
-                    'pickup_token' => $order->pickup_token,
-                    'tracking_url' => "/takeaway/{$owner->username}/track/{$cleanToken}",
-                    'message' => 'Order confirmed! Show your token at the counter.',
-                ]
-            ]);
+            return [
+                'ok' => true,
+                'status' => 200,
+                'order' => $order,
+                'owner' => $owner,
+                'tracking_url' => $trackingUrl,
+                'message' => 'Order confirmed! Show your token at the counter.',
+            ];
         });
+    }
+
+    /**
+     * POST /api/public/takeaway/verify-payment
+     * Verifies the Razorpay payment signature using the RESTAURANT'S secret key,
+     * updates order status to 'pending', and pushes to KDS.
+     */
+    public function verifyPayment(Request $request)
+    {
+        $validated = $request->validate([
+            'order_id' => 'required|uuid|exists:orders,id',
+            'razorpay_order_id' => 'required|string',
+            'razorpay_payment_id' => 'required|string',
+            'razorpay_signature' => 'required|string',
+        ]);
+
+        $result = $this->finalizeVerifiedPayment(
+            $validated['order_id'],
+            $validated['razorpay_order_id'],
+            $validated['razorpay_payment_id'],
+            $validated['razorpay_signature']
+        );
+
+        if (!$result['ok']) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => $result['code'] ?? 'VERIFICATION_FAILED', 'message' => $result['message']],
+            ], $result['status']);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'order_id' => $result['order']->id,
+                'pickup_token' => $result['order']->pickup_token,
+                'tracking_url' => $result['tracking_url'],
+                'message' => $result['message'],
+            ],
+        ]);
+    }
+
+    /**
+     * POST /api/public/takeaway/payment-callback
+     * Server-side Razorpay redirect callback for mobile UPI Intent / WebView browsers.
+     */
+    public function paymentCallback(Request $request)
+    {
+        $orderId = (string) ($request->query('order_id') ?? $request->input('order_id') ?? '');
+        $razorpayOrderId = (string) $request->input('razorpay_order_id', '');
+        $razorpayPaymentId = (string) $request->input('razorpay_payment_id', '');
+        $razorpaySignature = (string) $request->input('razorpay_signature', '');
+
+        $order = $orderId !== ''
+            ? Order::find($orderId)
+            : ($razorpayOrderId !== '' ? Order::where('razorpay_order_id', $razorpayOrderId)->first() : null);
+
+        $owner = $order ? Owner::find($order->owner_id) : null;
+        $fallbackBase = $owner ? "/takeaway/{$owner->username}" : '/takeaway';
+
+        $errorPayload = $request->input('error');
+        if (is_array($errorPayload) || $razorpayPaymentId === '' || $razorpaySignature === '' || $razorpayOrderId === '') {
+            $errDesc = is_array($errorPayload)
+                ? (string) ($errorPayload['description'] ?? $errorPayload['reason'] ?? 'Payment was cancelled or failed.')
+                : 'Payment was cancelled or incomplete. Please try again.';
+            return redirect($fallbackBase . '?payment_error=' . urlencode($errDesc));
+        }
+
+        if (!$order) {
+            return redirect($fallbackBase . '?payment_error=' . urlencode('Order could not be matched.'));
+        }
+
+        $result = $this->finalizeVerifiedPayment(
+            $order->id,
+            $razorpayOrderId,
+            $razorpayPaymentId,
+            $razorpaySignature,
+            true
+        );
+
+        if (!$result['ok']) {
+            return redirect($fallbackBase . '?payment_error=' . urlencode($result['message']));
+        }
+
+        return redirect($result['tracking_url']);
     }
 
     /**

@@ -4,10 +4,23 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Support\Facades\Cache;
 
 class MenuItem extends Model
 {
     use HasUuids;
+
+    protected static function booted(): void
+    {
+        $invalidate = static function (self $item): void {
+            if ($item->owner_id) {
+                Cache::forget("takeaway_menu_v1_{$item->owner_id}");
+            }
+        };
+
+        static::saved($invalidate);
+        static::deleted($invalidate);
+    }
 
     protected $table = 'menu_items';
 
