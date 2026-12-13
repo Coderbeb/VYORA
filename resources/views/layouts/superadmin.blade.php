@@ -411,9 +411,14 @@
             <p class="text-[10px] font-mono text-inkMuted truncate" id="sa-admin-email">@superadmin</p>
           </div>
         </div>
-        <button type="button" onclick="handleLogout()" title="Sign Out" aria-label="Sign out of Super Admin" class="p-2 rounded-lg text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0">
-          <i data-lucide="log-out" class="w-4 h-4"></i>
-        </button>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="openSaPasswordModal()" title="Change Admin Password" aria-label="Change Super Admin password" class="p-2 rounded-lg text-inkSecondary hover:text-brand-700 hover:bg-brand-50 border border-transparent hover:border-brand-200 transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="handleLogout()" title="Sign Out" aria-label="Sign out of Super Admin" class="p-2 rounded-lg text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200 transition min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
     </div>
   </aside>
@@ -462,7 +467,10 @@
           </div>
         </div>
 
-        <div class="pt-3 border-t border-emerald-950/10">
+        <div class="pt-3 border-t border-emerald-950/10 space-y-2">
+          <button type="button" onclick="toggleMobileSidebar(); openSaPasswordModal()" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold text-ink bg-canvas hover:bg-brand-50 border border-emerald-950/10 transition min-h-[44px]">
+            <i data-lucide="key-round" class="w-4 h-4 text-brand-700"></i> Change Password
+          </button>
           <button type="button" onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 transition min-h-[44px]">
             <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
           </button>
@@ -552,6 +560,47 @@
       <div id="sa-cmd-results" class="max-h-80 overflow-y-auto p-2 space-y-1 text-xs">
         <div class="p-4 text-center text-inkMuted">Type to filter pages or tenants...</div>
       </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Super Admin Change Password Dialog -->
+<dialog id="sa-password-modal" closedby="any" aria-labelledby="sa-pwd-title" class="sa-dialog" style="--dialog-max-w: 28rem;">
+  <div class="ui-tray rounded-[24px] p-2 shadow-layer-2">
+    <div class="ui-sheet rounded-[18px] p-6">
+      <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-emerald-950/10 mb-4">
+        <div>
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-brand-700">Account Security</span>
+          <h2 id="sa-pwd-title" class="font-display font-bold text-lg text-ink">Change Admin Password</h2>
+        </div>
+        <button type="button" onclick="closeSaDialog('sa-password-modal')" aria-label="Close password modal" class="p-2 rounded-lg text-inkMuted hover:text-ink hover:bg-canvas min-h-[40px] min-w-[40px] flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitSaPasswordChange(event)" class="space-y-4">
+        <div>
+          <label for="sa-current-pwd" class="block text-xs font-semibold text-ink mb-1">Current Password *</label>
+          <input type="password" id="sa-current-pwd" required autocomplete="current-password" placeholder="Enter current password" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink min-h-[42px]">
+        </div>
+
+        <div>
+          <label for="sa-new-pwd" class="block text-xs font-semibold text-ink mb-1">New Password * <span class="font-normal text-inkMuted">(min 6 chars)</span></label>
+          <input type="password" id="sa-new-pwd" required minlength="6" autocomplete="new-password" placeholder="Create strong new password" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink min-h-[42px]">
+        </div>
+
+        <div>
+          <label for="sa-confirm-pwd" class="block text-xs font-semibold text-ink mb-1">Confirm New Password *</label>
+          <input type="password" id="sa-confirm-pwd" required minlength="6" autocomplete="new-password" placeholder="Re-enter new password" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink min-h-[42px]">
+        </div>
+
+        <p id="sa-pwd-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></p>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-emerald-950/10">
+          <button type="button" onclick="closeSaDialog('sa-password-modal')" class="btn-surface px-4 py-2 rounded-xl text-xs font-semibold min-h-[40px]">Cancel</button>
+          <button type="submit" id="sa-pwd-submit-btn" class="btn-brand px-5 py-2 rounded-xl text-xs font-bold min-h-[40px]">Update Password</button>
+        </div>
+      </form>
     </div>
   </div>
 </dialog>
@@ -678,6 +727,7 @@
     { label: 'Subscription Tiers & Half-Yearly Pricing', sub: '/superadmin/settings?tab=plans', href: '/superadmin/settings?tab=plans', icon: 'layers' },
     { label: 'Payment Gateways (Razorpay / Stripe)', sub: '/superadmin/settings?tab=gateways', href: '/superadmin/settings?tab=gateways', icon: 'credit-card' },
     { label: 'Live Sync & Infrastructure Diagnostics', sub: '/superadmin/settings?tab=realtime', href: '/superadmin/settings?tab=realtime', icon: 'cpu' },
+    { label: 'Change Admin Password', sub: 'Security', action: 'openSaPasswordModal', icon: 'key-round' },
   ];
 
   async function openCommandDialog() {
@@ -723,21 +773,88 @@
     }
     if (routes.length) {
       html += '<p class="px-2.5 pt-2 pb-1 font-mono text-[10px] uppercase tracking-wider text-inkMuted">Control Plane Pages</p>';
-      html += routes.map(r => `
-        <a href="${r.href}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-canvas transition">
-          <span class="flex items-center gap-2.5 font-medium text-ink">
-            <i data-lucide="${r.icon}" class="w-3.5 h-3.5 text-brand-700"></i>
-            ${window.escHtml(r.label)}
-          </span>
-          <span class="font-mono text-[10px] text-inkMuted">${window.escHtml(r.sub)}</span>
-        </a>
-      `).join('');
+      html += routes.map(r => r.action
+        ? `<button type="button" onclick="closeSaDialog('sa-command-dialog'); window['${r.action}']();" class="w-full text-left flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-canvas transition">
+            <span class="flex items-center gap-2.5 font-medium text-ink">
+              <i data-lucide="${r.icon}" class="w-3.5 h-3.5 text-brand-700"></i>
+              ${window.escHtml(r.label)}
+            </span>
+            <span class="font-mono text-[10px] text-inkMuted">${window.escHtml(r.sub)}</span>
+          </button>`
+        : `<a href="${r.href}" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-canvas transition">
+            <span class="flex items-center gap-2.5 font-medium text-ink">
+              <i data-lucide="${r.icon}" class="w-3.5 h-3.5 text-brand-700"></i>
+              ${window.escHtml(r.label)}
+            </span>
+            <span class="font-mono text-[10px] text-inkMuted">${window.escHtml(r.sub)}</span>
+          </a>`).join('');
     }
     if (!html) {
       html = '<div class="p-6 text-center text-inkMuted">No matching pages or tenants.</div>';
     }
     box.innerHTML = html;
     if (window.lucide) lucide.createIcons();
+  }
+
+  window.openSaPasswordModal = function() {
+    const errEl = document.getElementById('sa-pwd-error');
+    if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+    ['sa-current-pwd', 'sa-new-pwd', 'sa-confirm-pwd'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    window.openSaDialog('sa-password-modal');
+    setTimeout(() => document.getElementById('sa-current-pwd')?.focus(), 60);
+  };
+
+  async function submitSaPasswordChange(e) {
+    e.preventDefault();
+    const currentPassword = document.getElementById('sa-current-pwd').value;
+    const newPassword = document.getElementById('sa-new-pwd').value;
+    const confirmPassword = document.getElementById('sa-confirm-pwd').value;
+    const errEl = document.getElementById('sa-pwd-error');
+    const btn = document.getElementById('sa-pwd-submit-btn');
+
+    const showErr = (msg) => {
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      }
+      window.showToast?.(msg, 'error');
+    };
+
+    if (errEl) errEl.classList.add('hidden');
+
+    if (newPassword.length < 6) {
+      showErr('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showErr('New password and confirmation do not match.');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Updating...';
+    try {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: window.getAuthHeader(),
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.closeSaDialog('sa-password-modal');
+        window.showToast('Super Admin password updated successfully!', 'success');
+      } else {
+        showErr(data.error?.message || data.message || 'Could not update password');
+      }
+    } catch (err) {
+      showErr('Network error while updating password');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Update Password';
+    }
   }
 
   function handleLogout() {

@@ -640,7 +640,7 @@
                   <div class="p-2.5 space-y-2 bg-canvas/60">
                     <div class="grid grid-cols-3 gap-1.5 text-center">
                       <div class="p-1.5 rounded-lg bg-white border border-emerald-950/10 shadow-micro">
-                        <i data-lucide="sparkles" class="w-3 h-3 text-brand-700 mx-auto"></i>
+                        <i data-lucide="spray-can" class="w-3 h-3 text-brand-700 mx-auto"></i>
                         <span class="block text-[8px] font-semibold text-ink mt-0.5">Cleaning</span>
                       </div>
                       <div class="p-1.5 rounded-lg bg-white border border-emerald-950/10 shadow-micro">
@@ -1126,7 +1126,7 @@
           <div class="inline-flex p-1 rounded-xl bg-tray border border-emerald-950/10 shadow-tray-inset">
             <button type="button" id="bill-m" onclick="setBilling('monthly')" class="px-5 py-2 rounded-lg text-xs font-semibold bg-white text-ink shadow-micro transition-all">Monthly</button>
             <button type="button" id="bill-hy" onclick="setBilling('halfyearly')" class="px-5 py-2 rounded-lg text-xs font-medium text-inkSecondary hover:text-ink transition-all flex items-center gap-1.5">
-              Half-Yearly <span class="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 font-mono text-[10px] font-semibold border border-brand-200">Save 15%</span>
+              Half-Yearly <span class="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 font-mono text-[10px] font-semibold border border-brand-200">6 Months</span>
             </button>
           </div>
           <span id="billing-subnote" class="font-mono text-[11px] text-inkMuted">Monthly billing &bull; Upgrade or cancel anytime</span>
@@ -1146,11 +1146,27 @@
         @foreach($plans as $plan)
           @php
             $price = (float) $plan->price;
-            $halfYearlyMonthly = round($price * 0.85, 2);
-            $halfYearlySavings = round($price * 6 * 0.15, 0);
+            $allowMonthly = $plan->allow_monthly !== null ? (bool) $plan->allow_monthly : true;
+            $allowHalfYearly = $plan->allow_half_yearly !== null ? (bool) $plan->allow_half_yearly : true;
+            $halfYearlyTotal = $plan->getHalfYearlyTotal();
+            $halfYearlyMonthly = round($halfYearlyTotal / 6, 2);
+            $isPaid = $price > 0 || $halfYearlyTotal > 0;
+            $halfYearlySavings = ($allowMonthly && $price > 0) ? max(0, round(($price * 6) - $halfYearlyTotal, 0)) : 0;
             $formatNum = fn (float $n): string => rtrim(rtrim(number_format($n, 2), '0'), '.');
             $monthlyLabel = $settings['currency_symbol'] . $formatNum($price);
-            $halfYearlyLabel = $settings['currency_symbol'] . $formatNum($halfYearlyMonthly);
+            $halfYearlyTotalLabel = $settings['currency_symbol'] . $formatNum($halfYearlyTotal);
+            $halfYearlyMoLabel = $settings['currency_symbol'] . $formatNum($halfYearlyMonthly);
+            $defaultFigure = $allowMonthly ? $monthlyLabel : $halfYearlyTotalLabel;
+            $defaultUnit = $allowMonthly ? '/month' : '/6 months';
+            $hyFigure = $allowHalfYearly ? $halfYearlyTotalLabel : $monthlyLabel;
+            $hyUnit = $allowHalfYearly ? '/6 months' : '/month';
+            $ctaPriceSummary = ($allowMonthly && $allowHalfYearly && $isPaid)
+              ? "{$monthlyLabel}/mo or {$halfYearlyTotalLabel}/6mo"
+              : ($allowMonthly ? "{$monthlyLabel}/mo" : "{$halfYearlyTotalLabel}/6mo");
+            $cycleLabel = ($allowMonthly && $allowHalfYearly)
+              ? 'Monthly & Half-Yearly'
+              : ($allowHalfYearly ? 'Half-Yearly Only' : 'Monthly Only');
+
             $isFeatured = $plan->id === $featuredPlanId;
             $bizLabel = match($plan->business_type) {
               'HOTEL' => 'Hotel OS',
@@ -1162,17 +1178,17 @@
               'FREE' => $plan->business_type === 'HOTEL' ? 'Hotel Starter' : 'Starter',
               'PRO' => $plan->business_type === 'COMBO' ? 'Combo OS Pro' : 'Pro Dining',
               'PREMIUM' => 'Premium Suite',
-              default => ucfirst(strtolower($plan->tier)),
+              default => ucwords(strtolower(str_replace('_', ' ', (string) $plan->tier))),
             };
             $iconName = match($plan->business_type) {
               'HOTEL' => 'bed-double',
               'COMBO' => 'building-2',
-              default => $price > 0 ? 'chef-hat' : 'coffee',
+              default => $isPaid ? 'chef-hat' : 'coffee',
             };
             $planDesc = match($plan->business_type) {
               'HOTEL' => 'Complete hotel software for room bookings, housekeeping & guest QR services.',
               'COMBO' => 'Complete hotel & restaurant suite—with your own kitchen or nearby partner restaurants.',
-              default => $price > 0
+              default => $isPaid
                 ? 'For busy restaurants needing kitchen display, table billing & detailed reports.'
                 : 'For small cafés & eateries getting started with contactless QR ordering.',
             };
@@ -1203,14 +1219,27 @@
                   </div>
 
                   <div class="mt-6 pb-5 border-b border-white/15">
-                    <div class="flex items-baseline gap-1.5">
-                      <span class="font-display font-extrabold text-4xl tracking-tight text-white price-figure" data-monthly="{{ $monthlyLabel }}" data-halfyearly="{{ $halfYearlyLabel }}">{{ $monthlyLabel }}</span>
-                      <span class="text-xs font-medium text-emerald-100/70">/month</span>
-                      @if($price > 0)
+                    <div class="flex items-baseline gap-1.5 flex-wrap">
+                      <span class="font-display font-extrabold text-4xl tracking-tight text-white price-figure" data-monthly="{{ $defaultFigure }}" data-halfyearly="{{ $hyFigure }}">{{ $defaultFigure }}</span>
+                      <span class="text-xs font-medium text-emerald-100/70 price-unit" data-monthly="{{ $defaultUnit }}" data-halfyearly="{{ $hyUnit }}">{{ $defaultUnit }}</span>
+                      @if($isPaid && $allowHalfYearly && $halfYearlySavings > 0)
                         <span class="halfyearly-save-tag hidden ml-auto px-2 py-0.5 rounded-md bg-white/15 text-brand-200 font-mono text-[10px] font-semibold">Save {{ $settings['currency_symbol'] }}{{ number_format($halfYearlySavings, 0) }} / 6mo</span>
+                      @elseif($isPaid && !$allowHalfYearly)
+                        <span class="halfyearly-save-tag hidden ml-auto px-2 py-0.5 rounded-md bg-white/15 text-emerald-100/80 font-mono text-[10px] font-semibold">Monthly Only</span>
                       @endif
                     </div>
-                    <p class="text-xs text-emerald-100/80 mt-2.5 leading-relaxed">{{ $planDesc }}</p>
+                    @if($isPaid)
+                      <p class="font-mono text-[11px] text-brand-200/90 mt-2">
+                        @if($allowMonthly && $allowHalfYearly)
+                          {{ $cycleLabel }} &bull; {{ $halfYearlyTotalLabel }} / 6 mo ({{ $halfYearlyMoLabel }}/mo)
+                        @elseif($allowHalfYearly)
+                          {{ $cycleLabel }} &bull; {{ $halfYearlyMoLabel }}/mo equivalent
+                        @else
+                          {{ $cycleLabel }}
+                        @endif
+                      </p>
+                    @endif
+                    <p class="text-xs text-emerald-100/80 mt-2 leading-relaxed">{{ $planDesc }}</p>
                   </div>
 
                   <div class="mt-5">
@@ -1237,7 +1266,7 @@
                     </ul>
                   </div>
                 </div>
-                <button type="button" onclick="openModal('connect', '{{ addslashes($tierDisplay) }} ({{ $monthlyLabel }}/mo)', '{{ $bizModalValue }}')" class="w-full py-3 rounded-xl text-xs font-bold mt-8 bg-white hover:bg-brand-50 text-brand-800 shadow-layer-1 transition-all flex items-center justify-center gap-1.5 group">
+                <button type="button" onclick="openModal('connect', '{{ addslashes($tierDisplay) }} ({{ $ctaPriceSummary }})', '{{ $bizModalValue }}')" class="w-full py-3 rounded-xl text-xs font-bold mt-8 bg-white hover:bg-brand-50 text-brand-800 shadow-layer-1 transition-all flex items-center justify-center gap-1.5 group">
                   <span>Start {{ $tierDisplay }}</span>
                   <i data-lucide="arrow-right" class="w-3.5 h-3.5 arrow-glide"></i>
                 </button>
@@ -1250,23 +1279,36 @@
                 <div>
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5">
-                      <div class="w-8 h-8 rounded-xl {{ $price > 0 ? 'bg-brand-50 border-brand-200/80' : 'bg-canvas border-emerald-950/10' }} border flex items-center justify-center text-brand-700 shadow-micro">
+                      <div class="w-8 h-8 rounded-xl {{ $isPaid ? 'bg-brand-50 border-brand-200/80' : 'bg-canvas border-emerald-950/10' }} border flex items-center justify-center text-brand-700 shadow-micro">
                         <i data-lucide="{{ $iconName }}" class="w-4 h-4"></i>
                       </div>
                       <span class="font-display font-bold text-base text-ink">{{ $tierDisplay }}</span>
                     </div>
-                    <span class="px-2 py-0.5 rounded-md {{ $price > 0 ? 'bg-brand-50 border-brand-200/80 text-brand-700 font-semibold' : 'bg-canvas border-emerald-950/10 text-inkMuted' }} border font-mono text-[10px]">{{ $bizLabel }}</span>
+                    <span class="px-2 py-0.5 rounded-md {{ $isPaid ? 'bg-brand-50 border-brand-200/80 text-brand-700 font-semibold' : 'bg-canvas border-emerald-950/10 text-inkMuted' }} border font-mono text-[10px]">{{ $bizLabel }}</span>
                   </div>
 
                   <div class="mt-6 pb-5 border-b border-emerald-950/10">
-                    <div class="flex items-baseline gap-1.5">
-                      <span class="font-display font-extrabold text-4xl tracking-tight text-ink @if($price > 0) price-figure @endif" @if($price > 0) data-monthly="{{ $monthlyLabel }}" data-halfyearly="{{ $halfYearlyLabel }}" @endif>{{ $monthlyLabel }}</span>
-                      <span class="text-xs font-medium text-inkMuted">/month</span>
-                      @if($price > 0)
+                    <div class="flex items-baseline gap-1.5 flex-wrap">
+                      <span class="font-display font-extrabold text-4xl tracking-tight text-ink @if($isPaid) price-figure @endif" @if($isPaid) data-monthly="{{ $defaultFigure }}" data-halfyearly="{{ $hyFigure }}" @endif>{{ $defaultFigure }}</span>
+                      <span class="text-xs font-medium text-inkMuted @if($isPaid) price-unit @endif" @if($isPaid) data-monthly="{{ $defaultUnit }}" data-halfyearly="{{ $hyUnit }}" @endif>{{ $defaultUnit }}</span>
+                      @if($isPaid && $allowHalfYearly && $halfYearlySavings > 0)
                         <span class="halfyearly-save-tag hidden ml-auto px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 font-mono text-[10px] font-semibold">Save {{ $settings['currency_symbol'] }}{{ number_format($halfYearlySavings, 0) }} / 6mo</span>
+                      @elseif($isPaid && !$allowHalfYearly)
+                        <span class="halfyearly-save-tag hidden ml-auto px-2 py-0.5 rounded-md bg-canvas border border-emerald-950/10 text-inkMuted font-mono text-[10px] font-semibold">Monthly Only</span>
                       @endif
                     </div>
-                    <p class="text-xs text-inkSecondary mt-2.5 leading-relaxed">{{ $planDesc }}</p>
+                    @if($isPaid)
+                      <p class="font-mono text-[11px] text-brand-700 font-medium mt-2">
+                        @if($allowMonthly && $allowHalfYearly)
+                          {{ $cycleLabel }} &bull; {{ $halfYearlyTotalLabel }} / 6 mo ({{ $halfYearlyMoLabel }}/mo)
+                        @elseif($allowHalfYearly)
+                          {{ $cycleLabel }} &bull; {{ $halfYearlyMoLabel }}/mo equivalent
+                        @else
+                          {{ $cycleLabel }}
+                        @endif
+                      </p>
+                    @endif
+                    <p class="text-xs text-inkSecondary mt-2 leading-relaxed">{{ $planDesc }}</p>
                   </div>
 
                   <div class="mt-5">
@@ -1293,8 +1335,8 @@
                     </ul>
                   </div>
                 </div>
-                <button type="button" onclick="openModal('connect', '{{ addslashes($tierDisplay) }} ({{ $monthlyLabel }}/mo)', '{{ $bizModalValue }}')" class="btn-surface w-full py-3 rounded-xl text-xs font-semibold mt-8">
-                  {{ $price == 0 ? 'Start Free' : 'Choose ' . $tierDisplay }}
+                <button type="button" onclick="openModal('connect', '{{ addslashes($tierDisplay) }} ({{ $ctaPriceSummary }})', '{{ $bizModalValue }}')" class="btn-surface w-full py-3 rounded-xl text-xs font-semibold mt-8">
+                  {{ !$isPaid ? 'Start Free' : 'Choose ' . $tierDisplay }}
                 </button>
               </div>
             </div>
@@ -1639,11 +1681,15 @@
       } else {
         hyBtn.className = 'px-5 py-2 rounded-lg text-xs font-semibold bg-white text-ink shadow-micro transition-all flex items-center gap-1.5';
         mBtn.className = 'px-5 py-2 rounded-lg text-xs font-medium text-inkSecondary hover:text-ink transition-all';
-        if (subnote) subnote.textContent = 'Half-yearly billing (6 months) • Save 15% on every paid plan';
+        if (subnote) subnote.textContent = 'Half-yearly billing (6 months) • Custom or discounted 6-month rates';
       }
 
       document.querySelectorAll('.price-figure').forEach((el) => {
-        el.textContent = el.dataset[cycle];
+        if (el.dataset[cycle]) el.textContent = el.dataset[cycle];
+      });
+
+      document.querySelectorAll('.price-unit').forEach((el) => {
+        if (el.dataset[cycle]) el.textContent = el.dataset[cycle];
       });
 
       document.querySelectorAll('.halfyearly-save-tag').forEach((tag) => {

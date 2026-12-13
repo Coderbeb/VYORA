@@ -44,6 +44,9 @@ class PlanUpgradeController extends Controller
                     'tier' => $plan->tier,
                     'business_type' => $plan->business_type,
                     'price' => (float) $plan->price,
+                    'half_yearly_price' => $plan->getHalfYearlyTotal(),
+                    'allow_monthly' => $plan->allow_monthly !== null ? (bool) $plan->allow_monthly : true,
+                    'allow_half_yearly' => $plan->allow_half_yearly !== null ? (bool) $plan->allow_half_yearly : true,
                     'max_tables' => $plan->max_tables,
                     'max_rooms' => $plan->max_rooms,
                     'features' => $plan->features ?? [],
@@ -114,16 +117,44 @@ class PlanUpgradeController extends Controller
             ], 422);
         }
 
+        $allowMonthly = $newPlan->allow_monthly !== null ? (bool) $newPlan->allow_monthly : true;
+        $allowHalfYearly = $newPlan->allow_half_yearly !== null ? (bool) $newPlan->allow_half_yearly : true;
+        $isFreePlan = (float) $newPlan->price <= 0
+            && (float) ($newPlan->half_yearly_price ?? 0) <= 0
+            && strtoupper((string) $newPlan->tier) === 'FREE';
+
         // Don't allow "upgrading" to the same FREE plan (paid plans can be renewed)
-        if ($owner->plan_id === $newPlan->id && (float) $newPlan->price <= 0) {
+        if ($owner->plan_id === $newPlan->id && $isFreePlan) {
             return response()->json([
                 'success' => false,
                 'error' => ['code' => 'SAME_PLAN', 'message' => 'You are already on this free plan']
             ], 400);
         }
 
-        // Free plans (price <= 0) switch immediately without calling Razorpay
-        if ((float) $newPlan->price <= 0) {
+        // Enforce allowed billing cycles for paid plans before gateway dispatch
+        if (!$isFreePlan) {
+            if ($billingCycle === 'monthly' && !$allowMonthly) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'BILLING_CYCLE_DISABLED', 'message' => 'Monthly billing is not enabled for this plan. Please choose Half-Yearly.'],
+                ], 422);
+            }
+            if ($billingCycle === 'half_yearly' && !$allowHalfYearly) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'BILLING_CYCLE_DISABLED', 'message' => 'Half-Yearly billing is not enabled for this plan. Please choose Monthly.'],
+                ], 422);
+            }
+        }
+
+        // Compute exact charge amount for selected billing cycle
+        $monthlyPrice = (float) $newPlan->price;
+        $chargeAmount = $billingCycle === 'half_yearly'
+            ? $newPlan->getHalfYearlyTotal()
+            : $monthlyPrice;
+
+        // Free plans switch immediately without calling Razorpay
+        if ($isFreePlan || $chargeAmount <= 0) {
             $owner->plan_id = $newPlan->id;
             $owner->subscription_status = 'active';
             $owner->subscription_expires_at = null;
@@ -157,11 +188,6 @@ class PlanUpgradeController extends Controller
             ], 422);
         }
 
-        // Create Razorpay Order via API (Monthly or Half-Yearly 6 months with 15% discount)
-        $monthlyPrice = (float) $newPlan->price;
-        $chargeAmount = $billingCycle === 'half_yearly'
-            ? round($monthlyPrice * 6 * 0.85, 2)
-            : $monthlyPrice;
         $amountInPaise = (int) round($chargeAmount * 100);
         $currencyCode = PlatformSetting::get('currency_code', 'INR');
         $receiptId = 'plan_' . Str::random(16);

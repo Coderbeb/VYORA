@@ -170,6 +170,21 @@
               </div>
               <p class="text-[11px] text-inkMuted leading-relaxed">Changes sync live to your public landing header, pricing calculator, and tenant onboarding defaults.</p>
             </div>
+
+            <!-- Super Admin Security Card -->
+            <div class="p-4 rounded-2xl bg-white border border-emerald-950/10 shadow-layer-1 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-ink flex items-center gap-1.5">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-brand-700 shrink-0"></i>
+                  Admin Account Security
+                </p>
+                <p class="text-[11px] text-inkSecondary mt-0.5">Update your Super Admin login password.</p>
+              </div>
+              <button type="button" onclick="window.openSaPasswordModal()" class="btn-surface px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shrink-0 min-h-[40px]">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-brand-700"></i>
+                Change Password
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -180,7 +195,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="font-display font-bold text-base sm:text-lg text-ink">SaaS Subscription Tiers &amp; MRR</h2>
-              <p class="text-xs text-inkSecondary">Configure pricing packages for Restaurants, Hotels, and Combo properties. Half-Yearly applies 15% savings over 6 months.</p>
+              <p class="text-xs text-inkSecondary">Configure Monthly and Half-Yearly billing cycles &amp; pricing for Restaurants, Hotels, and Combo properties. Changes reflect on the public homepage.</p>
             </div>
             <button type="button" onclick="openPlanModal()" class="btn-brand px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 min-h-[40px]">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -353,11 +368,42 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div>
-            <label id="plan-price-label" for="plan-form-price" class="block text-xs font-semibold text-ink mb-1">Price / Month (₹)</label>
-            <input type="number" step="0.01" id="plan-form-price" value="0.00" oninput="updatePlanHalfYearlyPreview()" class="w-full px-3 py-2 text-sm font-mono bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink">
+        <div class="p-3.5 rounded-xl bg-canvas border border-emerald-950/10 space-y-2">
+          <span class="block text-xs font-semibold text-ink">Billing Cycles Enabled *</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-emerald-950/10 cursor-pointer min-h-[42px]">
+              <input type="checkbox" id="plan-form-allow-monthly" checked onchange="syncPlanBillingFields()" class="rounded border-emerald-950/20 text-brand-700 w-4 h-4">
+              <div>
+                <span class="block text-xs font-bold text-ink">Monthly Billing</span>
+                <span class="block text-[10px] text-inkMuted">Billed every 1 month</span>
+              </div>
+            </label>
+            <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-emerald-950/10 cursor-pointer min-h-[42px]">
+              <input type="checkbox" id="plan-form-allow-half-yearly" checked onchange="syncPlanBillingFields()" class="rounded border-emerald-950/20 text-brand-700 w-4 h-4">
+              <div>
+                <span class="block text-xs font-bold text-ink">Half-Yearly Billing</span>
+                <span class="block text-[10px] text-inkMuted">Billed once every 6 months</span>
+              </div>
+            </label>
           </div>
+          <p id="plan-cycle-error" class="hidden text-[11px] font-semibold text-red-600">Select at least one billing cycle (Monthly or Half-Yearly).</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div id="plan-monthly-wrap">
+            <label id="plan-price-label" for="plan-form-price" class="block text-xs font-semibold text-ink mb-1">Monthly Price (₹)</label>
+            <input type="number" step="0.01" min="0" id="plan-form-price" value="0.00" oninput="onMonthlyPlanPriceInput()" class="w-full px-3 py-2 text-sm font-mono bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink">
+          </div>
+          <div id="plan-hy-wrap">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label id="plan-hy-price-label" for="plan-form-half-yearly-price" class="block text-xs font-semibold text-ink">Half-Yearly 6-Mo Price (₹)</label>
+              <button type="button" onclick="autoFillHalfYearlyPrice()" class="text-[10px] font-mono font-bold text-brand-700 hover:underline">Auto -15%</button>
+            </div>
+            <input type="number" step="0.01" min="0" id="plan-form-half-yearly-price" value="0.00" oninput="onHalfYearlyPlanPriceInput()" class="w-full px-3 py-2 text-sm font-mono bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label for="plan-form-tables" class="block text-xs font-semibold text-ink mb-1">Max Tables (0 = ∞)</label>
             <input type="number" id="plan-form-tables" value="10" oninput="syncPlanFeaturesInput()" class="w-full px-3 py-2 text-sm font-mono bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink">
@@ -368,8 +414,8 @@
           </div>
         </div>
 
-        <div id="plan-hy-preview" class="px-3.5 py-2 rounded-xl bg-brand-50/70 border border-brand-200/80 text-xs font-mono text-brand-800">
-          Half-Yearly (6 mo, -15%): ₹0.00/mo • ₹0.00 billed every 6 months
+        <div id="plan-hy-preview" class="px-3.5 py-2.5 rounded-xl bg-brand-50/70 border border-brand-200/80 text-xs font-mono text-brand-800">
+          Half-Yearly (6 mo): ₹0.00/mo • ₹0.00 billed every 6 months
         </div>
 
         <div>
@@ -604,10 +650,38 @@
 
     container.innerHTML = currentPlans.map(p => {
       const monthly = parseFloat(p.price || 0);
-      const halfYearlyMo = window.formatPlanPrice(monthly * 0.85);
-      const halfYearly6m = window.formatPlanPrice(monthly * 0.85 * 6);
+      const allowM = p.allow_monthly !== undefined ? !!p.allow_monthly : true;
+      const allowHY = p.allow_half_yearly !== undefined ? !!p.allow_half_yearly : true;
+      const hyTotal = p.half_yearly_price !== null && p.half_yearly_price !== undefined
+        ? parseFloat(p.half_yearly_price)
+        : Math.round(monthly * 6 * 0.85 * 100) / 100;
+      const hyMo = window.formatPlanPrice(hyTotal / 6);
+      const hy6m = window.formatPlanPrice(hyTotal);
+      const isFree = monthly <= 0 && hyTotal <= 0 && String(p.tier || '').toUpperCase() === 'FREE';
       const subs = p.subscriber_count ?? 0;
-      const tierMrr = window.formatMoney(monthly * subs, sym);
+      const effectiveMonthlyForMrr = allowM && monthly > 0 ? monthly : (allowHY && hyTotal > 0 ? (hyTotal / 6) : 0);
+      const tierMrr = window.formatMoney(effectiveMonthlyForMrr * subs, sym);
+
+      const cycleBadges = [];
+      if (allowM) cycleBadges.push('<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-mono font-bold">Monthly</span>');
+      if (allowHY) cycleBadges.push('<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-mono font-bold">Half-Yearly</span>');
+
+      const mainFigure = !allowM && allowHY
+        ? `<span class="font-display text-2xl font-extrabold text-ink tabular-nums">${escHtml(sym)}${hy6m}</span><span class="font-mono text-[11px] text-inkMuted">/6 months</span>`
+        : `<span class="font-display text-2xl font-extrabold text-ink tabular-nums">${escHtml(sym)}${window.formatPlanPrice(monthly)}</span><span class="font-mono text-[11px] text-inkMuted">/month</span>`;
+
+      let subPriceNote = '';
+      if (isFree) {
+        subPriceNote = `<p class="text-[11px] text-inkMuted font-mono mt-0.5">Free forever starter tier</p>`;
+      } else if (allowHY && allowM) {
+        const saved = Math.max(0, Math.round((monthly * 6 - hyTotal) * 100) / 100);
+        const saveTag = saved > 0 ? ` • Save ${escHtml(sym)}${window.formatPlanPrice(saved)}` : '';
+        subPriceNote = `<p class="text-[11px] text-brand-700 font-semibold mt-0.5 font-mono">Half-Yearly (6 mo): ${escHtml(sym)}${hy6m} (${escHtml(sym)}${hyMo}/mo${saveTag})</p>`;
+      } else if (allowHY) {
+        subPriceNote = `<p class="text-[11px] text-brand-700 font-semibold mt-0.5 font-mono">Half-Yearly only (${escHtml(sym)}${hyMo}/mo equivalent)</p>`;
+      } else {
+        subPriceNote = `<p class="text-[11px] text-inkMuted font-mono mt-0.5">Monthly billing only</p>`;
+      }
 
       return `
       <div class="p-5 rounded-2xl bg-canvas border border-emerald-950/10 flex flex-col justify-between gap-4">
@@ -617,13 +691,12 @@
             <span class="font-mono text-[10px] font-bold text-inkMuted uppercase">${escHtml(p.business_type)}</span>
           </div>
 
-          <div class="mt-3 flex items-baseline gap-1">
-            <span class="font-display text-2xl font-extrabold text-ink tabular-nums">${escHtml(sym)}${window.formatPlanPrice(monthly)}</span>
-            <span class="font-mono text-[11px] text-inkMuted">/month</span>
+          <div class="mt-2.5 flex flex-wrap items-center gap-1">${cycleBadges.join('')}</div>
+
+          <div class="mt-2.5 flex items-baseline gap-1">
+            ${mainFigure}
           </div>
-          ${monthly > 0
-            ? `<p class="text-[11px] text-brand-700 font-semibold mt-0.5 font-mono">Half-Yearly (6 mo, -15%): ${escHtml(sym)}${halfYearlyMo}/mo (${escHtml(sym)}${halfYearly6m})</p>`
-            : `<p class="text-[11px] text-inkMuted font-mono mt-0.5">Free forever starter tier</p>`}
+          ${subPriceNote}
 
           <div class="mt-3 p-2.5 rounded-xl bg-white border border-emerald-950/5 flex items-center justify-between text-[11px] font-mono">
             <span class="text-inkSecondary"><strong>${subs}</strong> venue${subs === 1 ? '' : 's'}</span>
@@ -681,12 +754,78 @@
     ta.value = ta.value.split('\n').map(l => syncPlanFeatureLine(l, maxT, maxR)).join('\n');
   }
 
+  let halfYearlyPriceDirty = false;
+
+  function syncPlanBillingFields() {
+    const allowM = document.getElementById('plan-form-allow-monthly')?.checked;
+    const allowHY = document.getElementById('plan-form-allow-half-yearly')?.checked;
+    const priceInput = document.getElementById('plan-form-price');
+    const hyInput = document.getElementById('plan-form-half-yearly-price');
+    const monthlyWrap = document.getElementById('plan-monthly-wrap');
+    const hyWrap = document.getElementById('plan-hy-wrap');
+    const errEl = document.getElementById('plan-cycle-error');
+
+    if (errEl) errEl.classList.toggle('hidden', !!(allowM || allowHY));
+    if (priceInput) priceInput.disabled = !allowM;
+    if (hyInput) hyInput.disabled = !allowHY;
+    if (monthlyWrap) monthlyWrap.classList.toggle('opacity-50', !allowM);
+    if (hyWrap) hyWrap.classList.toggle('opacity-50', !allowHY);
+
+    if (allowHY && hyInput && !halfYearlyPriceDirty && (!hyInput.value || parseFloat(hyInput.value) === 0)) {
+      const mVal = parseFloat(priceInput?.value || 0) || 0;
+      if (mVal > 0) hyInput.value = (mVal * 6 * 0.85).toFixed(2);
+    }
+    updatePlanHalfYearlyPreview();
+  }
+
+  function onMonthlyPlanPriceInput() {
+    const allowHY = document.getElementById('plan-form-allow-half-yearly')?.checked;
+    const hyInput = document.getElementById('plan-form-half-yearly-price');
+    const monthly = parseFloat(document.getElementById('plan-form-price')?.value || 0) || 0;
+    if (allowHY && hyInput && !halfYearlyPriceDirty) {
+      hyInput.value = (monthly * 6 * 0.85).toFixed(2);
+    }
+    updatePlanHalfYearlyPreview();
+  }
+
+  function onHalfYearlyPlanPriceInput() {
+    halfYearlyPriceDirty = true;
+    updatePlanHalfYearlyPreview();
+  }
+
+  function autoFillHalfYearlyPrice() {
+    const monthly = parseFloat(document.getElementById('plan-form-price')?.value || 0) || 0;
+    const hyInput = document.getElementById('plan-form-half-yearly-price');
+    if (hyInput) {
+      hyInput.value = (monthly * 6 * 0.85).toFixed(2);
+      halfYearlyPriceDirty = false;
+      updatePlanHalfYearlyPreview();
+    }
+  }
+
   function updatePlanHalfYearlyPreview() {
     const sym = currentSettings.currency_symbol || '₹';
+    const allowM = document.getElementById('plan-form-allow-monthly')?.checked;
+    const allowHY = document.getElementById('plan-form-allow-half-yearly')?.checked;
     const monthly = parseFloat(document.getElementById('plan-form-price')?.value || 0) || 0;
-    const hyMo = window.formatPlanPrice(monthly * 0.85);
-    const hy6m = window.formatPlanPrice(monthly * 0.85 * 6);
-    document.getElementById('plan-hy-preview').textContent = `Half-Yearly (6 mo, -15%): ${sym}${hyMo}/mo • ${sym}${hy6m} billed every 6 months`;
+    const hyTotal = parseFloat(document.getElementById('plan-form-half-yearly-price')?.value || 0) || 0;
+    const hyMo = window.formatPlanPrice(hyTotal / 6);
+    const hy6m = window.formatPlanPrice(hyTotal);
+    const previewEl = document.getElementById('plan-hy-preview');
+    if (!previewEl) return;
+
+    if (!allowM && !allowHY) {
+      previewEl.textContent = 'Select at least one billing cycle (Monthly or Half-Yearly).';
+      return;
+    }
+    const parts = [];
+    if (allowM) parts.push(`Monthly: ${sym}${window.formatPlanPrice(monthly)}/mo`);
+    if (allowHY) {
+      const saveAmt = allowM && monthly > 0 ? Math.max(0, Math.round((monthly * 6 - hyTotal) * 100) / 100) : 0;
+      const saveNote = saveAmt > 0 ? `, save ${sym}${window.formatPlanPrice(saveAmt)}` : '';
+      parts.push(`Half-Yearly: ${sym}${hy6m} / 6 mo (${sym}${hyMo}/mo${saveNote})`);
+    }
+    previewEl.textContent = parts.join(' • ');
   }
 
   function openPlanModalById(id) {
@@ -703,28 +842,56 @@
   function openPlanModal(plan = null) {
     const sym = currentSettings.currency_symbol || '₹';
     const priceLabel = document.getElementById('plan-price-label');
-    if (priceLabel) priceLabel.textContent = `Price / Month (${sym})`;
+    if (priceLabel) priceLabel.textContent = `Monthly Price (${sym})`;
+    const hyPriceLabel = document.getElementById('plan-hy-price-label');
+    if (hyPriceLabel) hyPriceLabel.textContent = `Half-Yearly 6-Mo Price (${sym})`;
+
+    const allowM = plan ? (plan.allow_monthly !== undefined ? !!plan.allow_monthly : true) : true;
+    const allowHY = plan ? (plan.allow_half_yearly !== undefined ? !!plan.allow_half_yearly : true) : true;
+    const monthlyVal = plan ? parseFloat(plan.price || 0) : 0;
+    const hyVal = plan && plan.half_yearly_price !== null && plan.half_yearly_price !== undefined
+      ? parseFloat(plan.half_yearly_price)
+      : Math.round(monthlyVal * 6 * 0.85 * 100) / 100;
 
     document.getElementById('plan-form-id').value = plan ? (plan.id || '') : '';
     document.getElementById('plan-form-tier').value = plan ? plan.tier : '';
     document.getElementById('plan-form-btype').value = plan ? plan.business_type : 'RESTAURANT';
-    document.getElementById('plan-form-price').value = plan ? plan.price : '0.00';
+    document.getElementById('plan-form-allow-monthly').checked = allowM;
+    document.getElementById('plan-form-allow-half-yearly').checked = allowHY;
+    document.getElementById('plan-form-price').value = monthlyVal.toFixed(2);
+    document.getElementById('plan-form-half-yearly-price').value = hyVal.toFixed(2);
+    halfYearlyPriceDirty = !!(plan && plan.half_yearly_price !== null && plan.half_yearly_price !== undefined);
+
     document.getElementById('plan-form-tables').value = plan ? (plan.max_tables ?? 0) : '10';
     document.getElementById('plan-form-rooms').value = plan ? (plan.max_rooms ?? 0) : '0';
     document.getElementById('plan-form-features').value = plan && Array.isArray(plan.features) ? plan.features.join('\n') : '';
     syncPlanFeaturesInput();
     document.getElementById('plan-modal-title').textContent = (plan && plan.id) ? 'Edit Subscription Tier' : 'Create Subscription Tier';
-    updatePlanHalfYearlyPreview();
+    syncPlanBillingFields();
     window.openSaDialog('plan-modal');
   }
 
   async function submitPlanForm(e) {
     e.preventDefault();
+    const allowMonthly = document.getElementById('plan-form-allow-monthly').checked;
+    const allowHalfYearly = document.getElementById('plan-form-allow-half-yearly').checked;
+    if (!allowMonthly && !allowHalfYearly) {
+      document.getElementById('plan-cycle-error')?.classList.remove('hidden');
+      window.showToast?.('Select Monthly, Half-Yearly, or both billing cycles.', 'error');
+      return;
+    }
+
+    const monthlyPrice = allowMonthly ? (parseFloat(document.getElementById('plan-form-price').value) || 0) : 0;
+    const halfYearlyPrice = allowHalfYearly ? (parseFloat(document.getElementById('plan-form-half-yearly-price').value) || 0) : null;
+
     const payload = {
       id: document.getElementById('plan-form-id').value || null,
       tier: document.getElementById('plan-form-tier').value.trim(),
       business_type: document.getElementById('plan-form-btype').value,
-      price: parseFloat(document.getElementById('plan-form-price').value) || 0,
+      allow_monthly: allowMonthly,
+      allow_half_yearly: allowHalfYearly,
+      price: monthlyPrice,
+      half_yearly_price: halfYearlyPrice,
       max_tables: parseInt(document.getElementById('plan-form-tables').value, 10) || 0,
       max_rooms: parseInt(document.getElementById('plan-form-rooms').value, 10) || 0,
       features: document.getElementById('plan-form-features').value,

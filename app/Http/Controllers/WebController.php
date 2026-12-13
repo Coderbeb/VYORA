@@ -200,8 +200,10 @@ class WebController extends Controller
         }
         $featuredRoomNumber = $pickedRooms->first()?->room_number ?? '101';
 
-        // Real Subscription Plans from Database
-        $plans = SubscriptionPlan::orderBy('price', 'asc')->get();
+        // Real Subscription Plans from Database (ordered by effective monthly price)
+        $plans = SubscriptionPlan::all()
+            ->sortBy(fn ($p) => (float) $p->price > 0 ? (float) $p->price : ($p->getHalfYearlyTotal() / 6))
+            ->values();
         $featuredPlan = $plans->firstWhere('business_type', 'COMBO')
             ?? $plans->firstWhere('tier', 'PRO')
             ?? $plans->skip(1)->first();

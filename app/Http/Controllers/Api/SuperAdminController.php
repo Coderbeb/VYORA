@@ -501,15 +501,29 @@ class SuperAdminController extends Controller
     {
         $owner->plan_id = $plan->id;
 
-        if ((float) $plan->price <= 0) {
+        $monthlyPrice = (float) ($plan->price ?? 0);
+        $halfYearlyTotal = (float) ($plan->half_yearly_price ?? 0);
+        $isPaidPlan = $monthlyPrice > 0 || $halfYearlyTotal > 0 || strtoupper((string) $plan->tier) !== 'FREE';
+
+        if (!$isPaidPlan) {
             $owner->billing_cycle = null;
             $owner->subscription_expires_at = null;
             return;
         }
 
+        $allowMonthly = $plan->allow_monthly !== null ? (bool) $plan->allow_monthly : true;
+        $allowHalfYearly = $plan->allow_half_yearly !== null ? (bool) $plan->allow_half_yearly : true;
+        $defaultCycle = $allowMonthly ? 'monthly' : ($allowHalfYearly ? 'half_yearly' : 'monthly');
+
         $cycle = in_array($billingCycle, ['monthly', 'half_yearly', 'lifetime'], true)
             ? $billingCycle
-            : 'monthly';
+            : $defaultCycle;
+
+        if ($cycle === 'monthly' && !$allowMonthly && $allowHalfYearly) {
+            $cycle = 'half_yearly';
+        } elseif ($cycle === 'half_yearly' && !$allowHalfYearly && $allowMonthly) {
+            $cycle = 'monthly';
+        }
 
         $owner->billing_cycle = $cycle === 'lifetime' ? null : $cycle;
         $owner->subscription_expires_at = match ($cycle) {
@@ -848,7 +862,10 @@ class SuperAdminController extends Controller
             'id' => 'nullable|uuid',
             'tier' => 'required|string|max:50',
             'business_type' => 'required|in:RESTAURANT,HOTEL,COMBO',
-            'price' => 'required|numeric|min:0',
+            'price' => 'nullable|numeric|min:0',
+            'half_yearly_price' => 'nullable|numeric|min:0',
+            'allow_monthly' => 'nullable|boolean',
+            'allow_half_yearly' => 'nullable|boolean',
             'max_tables' => 'required|integer|min:0',
             'max_rooms' => 'required|integer|min:0',
         ]);
@@ -856,7 +873,22 @@ class SuperAdminController extends Controller
         $id = $request->input('id');
         $tier = strtoupper(trim($request->input('tier')));
         $businessType = $request->input('business_type', 'RESTAURANT');
-        $price = (float) $request->input('price', 0);
+        $allowMonthly = $request->has('allow_monthly') ? $request->boolean('allow_monthly') : true;
+        $allowHalfYearly = $request->has('allow_half_yearly') ? $request->boolean('allow_half_yearly') : true;
+
+        if (!$allowMonthly && !$allowHalfYearly) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'NO_BILLING_CYCLE', 'message' => 'Select at least one billing cycle (Monthly or Half-Yearly).'],
+            ], 422);
+        }
+
+        $price = round((float) ($request->input('price', 0) ?? 0), 2);
+        $halfYearlyPrice = $allowHalfYearly
+            ? ($request->filled('half_yearly_price') && $request->input('half_yearly_price') !== null
+                ? round((float) $request->input('half_yearly_price'), 2)
+                : round($price * 6 * 0.85, 2))
+            : null;
         $maxTables = (int) $request->input('max_tables', 5);
         $maxRooms = (int) $request->input('max_rooms', 0);
         $features = $request->input('features', []);
@@ -878,31 +910,29 @@ class SuperAdminController extends Controller
             return $line;
         }, is_array($features) ? $features : []));
 
+        $payload = [
+            'tier' => $tier,
+            'business_type' => $businessType,
+            'price' => $price,
+            'half_yearly_price' => $halfYearlyPrice,
+            'allow_monthly' => $allowMonthly,
+            'allow_half_yearly' => $allowHalfYearly,
+            'max_tables' => $maxTables,
+            'max_rooms' => $maxRooms,
+            'features' => $features,
+        ];
+
         if ($id) {
             $plan = SubscriptionPlan::find($id);
             if (!$plan) {
                 return response()->json(['success' => false, 'error' => ['message' => 'Plan not found']], 404);
             }
-            $plan->update([
-                'tier' => $tier,
-                'business_type' => $businessType,
-                'price' => $price,
-                'max_tables' => $maxTables,
-                'max_rooms' => $maxRooms,
-                'features' => $features,
-            ]);
+            $plan->update($payload);
         } else {
-            $plan = SubscriptionPlan::create([
-                'tier' => $tier,
-                'business_type' => $businessType,
-                'price' => $price,
-                'max_tables' => $maxTables,
-                'max_rooms' => $maxRooms,
-                'features' => $features,
-            ]);
+            $plan = SubscriptionPlan::create($payload);
         }
 
-        return response()->json(['success' => true, 'data' => $plan]);
+        return response()->json(['success' => true, 'data' => $plan->fresh()]);
     }
 
     public function deletePlan(string $id)

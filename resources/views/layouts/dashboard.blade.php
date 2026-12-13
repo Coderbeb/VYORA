@@ -272,7 +272,7 @@
           Close
         </button>
         <button type="button" onclick="renewFromExpiryModal()" class="px-5 py-2.5 min-h-[44px] text-xs font-bold rounded-[var(--radius-md)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-sm flex items-center justify-center gap-1.5 transition">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
           <span>Renew Now</span>
         </button>
       </div>

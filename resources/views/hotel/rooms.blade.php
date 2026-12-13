@@ -411,7 +411,7 @@
         statusColor = 'border-l-4 border-l-amber-500';
         mainAction = `
           <button onclick="updateRoomStatus('${esc(room.id)}', 'vacant_clean')" class="w-full py-2 rounded-[var(--radius-sm)] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
             <span>Mark Cleaned & Ready</span>
           </button>
         `;

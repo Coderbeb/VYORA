@@ -211,7 +211,7 @@
           <p class="text-xs text-[var(--text-secondary)] mt-0.5">Customize your brand visuals (logo & cover photo), property details, and physical pickup location.</p>
         </div>
         <span class="text-[11px] font-semibold text-[var(--text-muted)] flex items-center gap-1">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+          <i data-lucide="pencil" class="w-3.5 h-3.5 text-amber-500"></i>
           <span>Click to edit fields below</span>
         </span>
       </div>
@@ -602,7 +602,7 @@
       <!-- Upgrade Button -->
       <div class="pt-2">
         <button onclick="openUpgradeModal()" class="w-full sm:w-auto px-6 py-3 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-sm shadow-lg transition-all duration-300 flex items-center justify-center gap-2">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <i data-lucide="zap" class="w-4 h-4"></i>
           <span>Upgrade Plan</span>
         </button>
       </div>
@@ -636,12 +636,12 @@
     <div class="sticky top-0 z-10 bg-[var(--bg-surface)] border-b border-[var(--border)] px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-t-[var(--radius-xl)]">
       <div>
         <h3 class="font-serif font-bold text-xl text-[var(--text-primary)]">Upgrade Your Plan</h3>
-        <p class="text-xs text-[var(--text-secondary)] mt-0.5">Choose monthly or half-yearly (save 15%) billing.</p>
+        <p class="text-xs text-[var(--text-secondary)] mt-0.5">Choose monthly or half-yearly (6-month) billing.</p>
       </div>
       <div class="flex items-center gap-3">
         <div class="inline-flex p-1 rounded-xl bg-[var(--bg-base)] border border-[var(--border)] text-xs font-bold">
           <button type="button" id="upg-bill-monthly" onclick="setUpgradeBillingCycle('monthly')" class="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-white transition">Monthly</button>
-          <button type="button" id="upg-bill-halfyearly" onclick="setUpgradeBillingCycle('half_yearly')" class="px-3 py-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition">Half-Yearly (-15%)</button>
+          <button type="button" id="upg-bill-halfyearly" onclick="setUpgradeBillingCycle('half_yearly')" class="px-3 py-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition">Half-Yearly</button>
         </div>
         <button onclick="closeUpgradeModal()" class="p-2 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1318,10 +1318,18 @@
         return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
       };
       const basePrice = parseFloat(plan.price || 0);
-      const isFree = basePrice <= 0;
-      const effectiveMonthly = upgradeBillingCycle === 'half_yearly' ? (basePrice * 0.85) : basePrice;
-      const formattedDisplay = formatPlanNum(effectiveMonthly);
-      const isUpgrade = !isCurrent && basePrice > (currentProfile?.plan?.price || 0);
+      const hyTotal = plan.half_yearly_price !== null && plan.half_yearly_price !== undefined
+        ? parseFloat(plan.half_yearly_price)
+        : Math.round(basePrice * 6 * 0.85 * 100) / 100;
+      const allowM = plan.allow_monthly !== undefined ? !!plan.allow_monthly : true;
+      const allowHY = plan.allow_half_yearly !== undefined ? !!plan.allow_half_yearly : true;
+      const isFree = basePrice <= 0 && hyTotal <= 0 && String(plan.tier || '').toUpperCase() === 'FREE';
+      const cycleAllowed = isFree || (upgradeBillingCycle === 'half_yearly' ? allowHY : allowM);
+
+      const effectiveMonthly = upgradeBillingCycle === 'half_yearly' ? (hyTotal / 6) : basePrice;
+      const formattedDisplay = formatPlanNum(upgradeBillingCycle === 'half_yearly' && allowHY ? hyTotal : effectiveMonthly);
+      const unitLabel = (upgradeBillingCycle === 'half_yearly' && allowHY && !isFree) ? '/6 months' : '/month';
+      const isUpgrade = !isCurrent && (basePrice > (currentProfile?.plan?.price || 0) || hyTotal > ((currentProfile?.plan?.price || 0) * 6));
 
       let buttonHtml = '';
       if (isCurrent && isFree) {
@@ -1329,10 +1337,17 @@
           <i data-lucide="check-circle" class="w-4 h-4"></i>
           Current Plan
         </button>`;
+      } else if (!cycleAllowed) {
+        const altLabel = allowHY ? 'Half-Yearly Only' : 'Monthly Only';
+        const altCycle = allowHY ? 'half_yearly' : 'monthly';
+        buttonHtml = `<button type="button" onclick="setUpgradeBillingCycle('${altCycle}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] font-bold text-xs transition flex items-center justify-center gap-2">
+          <i data-lucide="repeat" class="w-4 h-4"></i>
+          Switch to ${altLabel}
+        </button>`;
       } else if (isCurrent && !isFree) {
         buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-xs shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-          Renew Current Plan — ${upgradeCurrencySymbol}${formattedDisplay}/mo
+          Renew Plan — ${upgradeCurrencySymbol}${formattedDisplay}${unitLabel === '/6 months' ? '/6mo' : '/mo'}
         </button>`;
       } else if (isFree) {
         buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-bold text-xs transition flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">
@@ -1342,7 +1357,7 @@
       } else {
         buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-xs shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">
           <i data-lucide="zap" class="w-4 h-4"></i>
-          ${isUpgrade ? 'Upgrade Now' : 'Switch Plan'} — ${upgradeCurrencySymbol}${formattedDisplay}/mo
+          ${isUpgrade ? 'Upgrade Now' : 'Switch Plan'} — ${upgradeCurrencySymbol}${formattedDisplay}${unitLabel === '/6 months' ? '/6mo' : '/mo'}
         </button>`;
       }
 
@@ -1364,10 +1379,12 @@
             </div>
             <div class="flex items-baseline gap-1 mb-1">
               <span class="text-3xl font-black font-serif text-[var(--text-primary)]">${upgradeCurrencySymbol}${formattedDisplay}</span>
-              <span class="text-xs text-[var(--text-muted)]">/month</span>
+              <span class="text-xs text-[var(--text-muted)]">${unitLabel}</span>
             </div>
             <p class="text-[11px] text-[var(--text-muted)] mb-3">
-              ${isFree ? 'Free forever' : (upgradeBillingCycle === 'half_yearly' ? `Billed ${upgradeCurrencySymbol}${formatPlanNum(effectiveMonthly * 6)} every 6 months` : 'Billed monthly')}
+              ${isFree ? 'Free forever' : (upgradeBillingCycle === 'half_yearly'
+                ? (allowHY ? `Equivalent to ${upgradeCurrencySymbol}${formatPlanNum(hyTotal / 6)}/mo • Billed every 6 months` : 'Monthly billing only for this plan')
+                : (allowM ? 'Billed monthly' : `Half-Yearly only (${upgradeCurrencySymbol}${formatPlanNum(hyTotal)} / 6 months)`))}
             </p>
             <div class="space-y-1.5 py-3 border-y border-[var(--border)] text-xs text-[var(--text-secondary)]">
               <div class="flex items-center justify-between">

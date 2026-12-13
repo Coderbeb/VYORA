@@ -131,7 +131,7 @@
       const timeStr = new Date(req.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
       let catIcon = 'bell';
-      if (req.category === 'housekeeping') catIcon = 'sparkles';
+      if (req.category === 'housekeeping') catIcon = 'spray-can';
       else if (req.category === 'maintenance') catIcon = 'wrench';
 
       card.innerHTML = `

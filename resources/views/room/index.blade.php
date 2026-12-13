@@ -46,7 +46,7 @@
         <span>Dining</span>
       </button>
       <button onclick="switchPortalTab('housekeeping')" id="btn-tab-housekeeping" class="py-2 text-xs font-semibold rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition flex items-center justify-center gap-1.5">
-        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        <i data-lucide="bed-double" class="w-3.5 h-3.5"></i>
         <span>Housekeeping</span>
       </button>
       <button onclick="switchPortalTab('concierge')" id="btn-tab-concierge" class="py-2 text-xs font-semibold rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition flex items-center justify-center gap-1.5">
@@ -140,7 +140,7 @@
         <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border)] flex flex-col justify-between space-y-3 hover:border-[var(--accent)] transition">
           <div class="flex items-start gap-3">
             <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-bold shrink-0">
-              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <i data-lucide="spray-can" class="w-4 h-4"></i>
             </div>
             <div>
               <h4 class="font-bold text-sm text-[var(--text-primary)]">Room Refresh / Clean</h4>

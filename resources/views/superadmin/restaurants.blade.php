@@ -530,21 +530,46 @@
   function escHtml(str) { return window.escHtml(str); }
   function formatPlanPrice(val) { return window.formatPlanPrice(val); }
 
+  function formatPlanPriceTag(p) {
+    const allowM = p.allow_monthly !== undefined ? !!p.allow_monthly : true;
+    const allowHY = p.allow_half_yearly !== undefined ? !!p.allow_half_yearly : true;
+    const m = parseFloat(p.price || 0);
+    const hy = p.half_yearly_price !== null && p.half_yearly_price !== undefined
+      ? parseFloat(p.half_yearly_price)
+      : Math.round(m * 6 * 0.85 * 100) / 100;
+    if (!allowM && allowHY) return `${platformCurrency}${formatPlanPrice(hy)}/6mo`;
+    if (allowM && allowHY && hy > 0) return `${platformCurrency}${formatPlanPrice(m)}/mo · ${platformCurrency}${formatPlanPrice(hy)}/6mo`;
+    return `${platformCurrency}${formatPlanPrice(m)}/mo`;
+  }
+
   function isPaidPlanId(planId) {
     const p = availablePlans.find(x => x.id === planId);
-    return !!(p && parseFloat(p.price || 0) > 0);
+    if (!p) return false;
+    return parseFloat(p.price || 0) > 0 || parseFloat(p.half_yearly_price || 0) > 0 || String(p.tier || '').toUpperCase() !== 'FREE';
   }
 
   function togglePlanCycleField(prefix) {
     const planId = document.getElementById(prefix === 'upg' ? 'upg-plan-select' : `${prefix}-plan`)?.value || '';
     const wrap = document.getElementById(`${prefix}-cycle-wrap`);
+    const p = availablePlans.find(x => x.id === planId);
+    const sel = document.getElementById(`${prefix}-billing-cycle`);
+    if (sel && p) {
+      const allowM = p.allow_monthly !== undefined ? !!p.allow_monthly : true;
+      const allowHY = p.allow_half_yearly !== undefined ? !!p.allow_half_yearly : true;
+      const optM = sel.querySelector('option[value="monthly"]');
+      const optHY = sel.querySelector('option[value="half_yearly"]');
+      if (optM) optM.disabled = !allowM;
+      if (optHY) optHY.disabled = !allowHY;
+      if (sel.value === 'monthly' && !allowM && allowHY) sel.value = 'half_yearly';
+      if (sel.value === 'half_yearly' && !allowHY && allowM) sel.value = 'monthly';
+    }
     if (wrap) {
       wrap.classList.toggle('hidden', !isPaidPlanId(planId));
     }
   }
 
   function formatPlanExpiryMeta(r) {
-    const isPaid = r.plan && parseFloat(r.plan.price || 0) > 0;
+    const isPaid = r.plan && (parseFloat(r.plan.price || 0) > 0 || parseFloat(r.plan.half_yearly_price || 0) > 0 || String(r.plan.tier || '').toUpperCase() !== 'FREE');
     if (!isPaid) return '<span class="block text-[10px] font-mono text-inkMuted mt-1">Free Forever</span>';
     if (!r.subscriptionExpiresAt) return '<span class="block text-[10px] font-mono text-purple-700 font-semibold mt-1">Unlimited • No Expiry</span>';
     const exp = new Date(r.subscriptionExpiresAt);
@@ -557,14 +582,14 @@
     const onbSel = document.getElementById('onb-plan');
     if (onbSel) {
       onbSel.innerHTML = '<option value="">Default (Free / Trial)</option>' + availablePlans.map(p => `
-        <option value="${escHtml(p.id)}">${escHtml(p.tier)} (${escHtml(platformCurrency)}${formatPlanPrice(p.price)}/mo • ${escHtml(p.business_type)})</option>
+        <option value="${escHtml(p.id)}">${escHtml(p.tier)} (${escHtml(formatPlanPriceTag(p))} • ${escHtml(p.business_type)})</option>
       `).join('');
     }
     const filterSel = document.getElementById('plan-filter');
     if (filterSel) {
       const prev = filterSel.value;
       filterSel.innerHTML = '<option value="ALL">All Plans</option><option value="NONE">Unassigned</option>' + availablePlans.map(p => `
-        <option value="${escHtml(p.id)}">${escHtml(p.tier)} (${escHtml(platformCurrency)}${formatPlanPrice(p.price)} • ${escHtml(p.business_type)})</option>
+        <option value="${escHtml(p.id)}">${escHtml(p.tier)} (${escHtml(formatPlanPriceTag(p))} • ${escHtml(p.business_type)})</option>
       `).join('');
       if (prev) filterSel.value = prev;
     }

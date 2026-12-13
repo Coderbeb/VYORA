@@ -178,7 +178,7 @@
 
   const ROLE_LABELS = {
     FRONT_DESK: { name: 'Front Desk / Reception', icon: 'bell', badge: 'bg-blue-500/10 text-blue-600' },
-    HOUSEKEEPING: { name: 'Housekeeping', icon: 'sparkles', badge: 'bg-amber-500/10 text-amber-600' },
+    HOUSEKEEPING: { name: 'Housekeeping', icon: 'spray-can', badge: 'bg-amber-500/10 text-amber-600' },
     CHEF: { name: 'Chef / Kitchen', icon: 'chef-hat', badge: 'bg-orange-500/10 text-orange-600' },
     WAITER: { name: 'Waiter / Captain', icon: 'utensils', badge: 'bg-emerald-500/10 text-emerald-600' },
     CASHIER: { name: 'Cashier / Billing', icon: 'credit-card', badge: 'bg-purple-500/10 text-purple-600' },
