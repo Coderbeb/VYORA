@@ -8,54 +8,57 @@
   <link rel="icon" type="image/svg+xml" href="{{ asset('images/vyora-logo.svg') }}" />
   <link rel="alternate icon" href="{{ asset('images/vyora-logo.svg') }}" />
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Compiled Tailwind CSS v4 (falls back to CDN only if build manifest is missing) -->
+  @if(file_exists(public_path('build/manifest.json')))
+    @vite(['resources/css/app.css'])
+  @else
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              canvas: '#F6F9F7',
+              tray: '#EBF1EE',
+              surface: '#FFFFFF',
+              ink: '#0F1C18',
+              inkSecondary: '#445750',
+              inkMuted: '#647871',
+              brand: {
+                50: '#ECFDF5',
+                100: '#D1FAE5',
+                200: '#A7F3D0',
+                500: '#10B981',
+                600: '#065F46',
+                700: '#064E3B',
+                800: '#04382A',
+                900: '#03281E',
+              },
+            },
+            fontFamily: {
+              display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+              sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+            boxShadow: {
+              'micro': '0 1px 1px rgba(6, 40, 30, 0.04), 0 2px 4px rgba(6, 40, 30, 0.04)',
+              'layer-1': '0 0 0 1px rgba(6, 40, 30, 0.06), 0 1px 2px rgba(6, 40, 30, 0.04), 0 4px 12px -2px rgba(6, 40, 30, 0.05)',
+              'layer-2': '0 0 0 1px rgba(6, 40, 30, 0.08), 0 2px 4px rgba(6, 40, 30, 0.04), 0 14px 30px -6px rgba(6, 40, 30, 0.10)',
+              'tray-inset': 'inset 0 1px 2px rgba(6, 40, 30, 0.05)',
+            }
+          }
+        }
+      };
+    </script>
+  @endif
 
   <!-- Modern SaaS Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            canvas: '#F6F9F7',
-            tray: '#EBF1EE',
-            surface: '#FFFFFF',
-            ink: '#0F1C18',
-            inkSecondary: '#445750',
-            inkMuted: '#647871',
-            brand: {
-              50: '#ECFDF5',
-              100: '#D1FAE5',
-              200: '#A7F3D0',
-              500: '#10B981',
-              600: '#065F46',
-              700: '#064E3B',
-              800: '#04382A',
-              900: '#03281E',
-            },
-          },
-          fontFamily: {
-            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
-            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-          boxShadow: {
-            'micro': '0 1px 1px rgba(6, 40, 30, 0.04), 0 2px 4px rgba(6, 40, 30, 0.04)',
-            'layer-1': '0 0 0 1px rgba(6, 40, 30, 0.06), 0 1px 2px rgba(6, 40, 30, 0.04), 0 4px 12px -2px rgba(6, 40, 30, 0.05)',
-            'layer-2': '0 0 0 1px rgba(6, 40, 30, 0.08), 0 2px 4px rgba(6, 40, 30, 0.04), 0 14px 30px -6px rgba(6, 40, 30, 0.10)',
-            'tray-inset': 'inset 0 1px 2px rgba(6, 40, 30, 0.05)',
-          }
-        }
-      }
-    };
-  </script>
+  <!-- Lucide Icons (deferred) -->
+  <script defer src="https://unpkg.com/lucide@latest"></script>
 
   <style>
     body {

@@ -15,19 +15,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- Pusher JS -->
-  <script src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+  <!-- Lucide Icons (deferred) -->
+  <script defer src="https://unpkg.com/lucide@latest"></script>
 
-  <!-- Tailwind CSS CDN + Vyora Custom Global CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class', // Strictly class-based; never auto-evaluates @media prefers-color-scheme
-    };
-  </script>
+  @if(request()->is('dashboard*') || request()->is('order*') || request()->is('room*') || request()->is('takeaway/*/track*'))
+  <!-- Pusher JS (deferred, loaded only on real-time views) -->
+  <script defer src="https://js.pusher.com/8.2.0/pusher.min.js"></script>
+  @endif
+
+  <!-- Compiled Tailwind CSS v4 (falls back to CDN only if build manifest is missing) -->
+  @if(file_exists(public_path('build/manifest.json')))
+    @vite(['resources/css/app.css'])
+  @else
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+      };
+    </script>
+  @endif
   <link rel="stylesheet" href="/css/globals.css">
 
   <script>
@@ -200,7 +206,7 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
+      if (window.lucide) lucide.createIcons();
     });
   </script>
   @stack('scripts')

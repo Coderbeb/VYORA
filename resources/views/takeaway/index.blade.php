@@ -10,7 +10,7 @@
     100% { transform: translateY(0); }
   }
   .animate-cart-slide-up {
-    animation: cartBarBounce 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: cartBarBounce 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
   @keyframes pulseRing {
     0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.5); }
@@ -22,7 +22,7 @@
   }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-  button, a { -webkit-tap-highlight-color: transparent; }
+  button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .dish-card { contain: layout style paint; }
   .takeaway-deferred-section {
     content-visibility: auto;
@@ -32,12 +32,12 @@
 @endpush
 
 @section('content')
-<div class="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-36 transition-colors">
+<div class="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] pb-36">
   
   <!-- ═══════════════════════════════════════════════════════════════════
        1. STICKY TOP APP BAR
        ═══════════════════════════════════════════════════════════════════ -->
-  <header class="sticky top-0 z-40 bg-[var(--bg-surface)]/95 backdrop-blur-xl border-b border-[var(--border)] px-4 py-2.5 shadow-xs transition-colors">
+  <header class="sticky top-0 z-40 bg-[var(--bg-surface)] border-b border-[var(--border)] px-4 py-2.5 shadow-xs">
     <div class="max-w-2xl mx-auto flex items-center justify-between">
       <!-- Brand & Venue Name -->
       <div class="flex items-center gap-2.5 min-w-0">
@@ -50,7 +50,7 @@
             <h1 id="header-rest-name" class="font-sans font-extrabold text-base sm:text-lg tracking-tight truncate max-w-[150px] sm:max-w-xs text-slate-900">
               Loading Menu...
             </h1>
-            <span id="header-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" title="Takeaway Ordering Live"></span>
+            <span id="header-live-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Takeaway Ordering Live"></span>
           </div>
           <div class="flex items-center gap-1.5 text-xs">
             <span id="header-pickup-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-800 font-bold uppercase tracking-wider text-[10px] border border-emerald-500/20">
@@ -65,8 +65,8 @@
       <!-- Quick Controls: Active Order Tracker Pill + Language Switcher -->
       <div class="flex items-center gap-2 shrink-0">
         <!-- Live Order Tracking Pill (Appears when active order in localStorage) -->
-        <a id="takeaway-track-pill" href="#" class="hidden px-3 py-1.5 rounded-full bg-orange-500/15 text-orange-700 border border-orange-500/30 font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 animate-pulse">
-          <span class="w-2 h-2 rounded-full bg-orange-500 animate-ping"></span>
+        <a id="takeaway-track-pill" href="#" class="hidden px-3 py-1.5 rounded-full bg-orange-500/15 text-orange-700 border border-orange-500/30 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-transform duration-75 active:scale-95">
+          <span class="w-2 h-2 rounded-full bg-orange-500"></span>
           <span id="track-pill-text">Track <span class="track-token-text font-mono font-black">#TK-000</span></span>
         </a>
 
@@ -213,7 +213,7 @@
   <!-- ═══════════════════════════════════════════════════════════════════
        4. STICKY BOTTOM CART DRAWER BAR
        ═══════════════════════════════════════════════════════════════════ -->
-  <div id="cart-bar" class="fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border)] shadow-2xl p-3.5 transition-all duration-300 translate-y-full">
+  <div id="cart-bar" class="fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border)] shadow-2xl p-3.5 transition-transform duration-150 translate-y-full">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-[var(--radius-md)] bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center font-bold relative">
@@ -673,7 +673,7 @@
     } else {
       if (unavailBanner) unavailBanner.classList.add('hidden');
       if (liveDot) {
-        liveDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0';
+        liveDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
         liveDot.title = 'Takeaway Ordering Live';
       }
       if (pickupBadge) {
@@ -840,7 +840,7 @@
     }
     if (totalQtyInCart === 0) {
       return `
-        <button onclick="event.stopPropagation(); ${hasModifiers ? `openDishDetailModal('${dish.id}')` : `addToCartSimple('${dish.id}', event)`}" class="w-full py-2 rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white font-black text-xs shadow-xs transition-all flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+        <button onclick="event.stopPropagation(); ${hasModifiers ? `openDishDetailModal('${dish.id}')` : `addToCartSimple('${dish.id}', event)`}" class="w-full py-2 rounded-xl bg-[#034d37] hover:bg-[#023d2b] text-white font-black text-xs shadow-xs transition-transform duration-75 flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
           ${VYORA_ICONS.plus}
           <span>${t('add')}</span>
         </button>`;
@@ -848,11 +848,11 @@
     if (hasModifiers) {
       return `
         <div class="flex items-center justify-between bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-xs" onclick="event.stopPropagation()">
-          <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+          <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition-transform duration-75 flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
             ${VYORA_ICONS.minus}
           </button>
           <span class="font-mono font-black text-xs text-slate-900 px-1">${totalQtyInCart} ${t('inOrder')}</span>
-          <button onclick="event.stopPropagation(); openDishDetailModal('${dish.id}')" class="px-2 py-1.5 rounded-lg bg-[#034d37] text-white font-bold text-[11px] hover:bg-[#023d2b] transition flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer">
+          <button onclick="event.stopPropagation(); openDishDetailModal('${dish.id}')" class="px-2 py-1.5 rounded-lg bg-[#034d37] text-white font-bold text-[11px] hover:bg-[#023d2b] transition-transform duration-75 flex items-center gap-1 shadow-xs active:scale-95 cursor-pointer">
             ${VYORA_ICONS.plus}
             <span>${t('add')}</span>
           </button>
@@ -860,11 +860,11 @@
     }
     return `
       <div class="flex items-center justify-between bg-slate-100 border border-slate-300 rounded-xl p-0.5 shadow-xs" onclick="event.stopPropagation()">
-        <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+        <button onclick="event.stopPropagation(); removeFromCartDish('${dish.id}')" class="w-7 h-7 rounded-lg bg-white text-slate-800 font-black hover:bg-red-50 hover:text-red-600 transition-transform duration-75 flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
           ${VYORA_ICONS.minus}
         </button>
         <span class="font-mono font-black text-xs text-slate-900 px-2">${totalQtyInCart}</span>
-        <button onclick="event.stopPropagation(); addToCartSimple('${dish.id}', event)" class="w-7 h-7 rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
+        <button onclick="event.stopPropagation(); addToCartSimple('${dish.id}', event)" class="w-7 h-7 rounded-lg bg-[#034d37] text-white font-black hover:bg-[#023d2b] transition-transform duration-75 flex items-center justify-center shadow-xs active:scale-75 cursor-pointer">
           ${VYORA_ICONS.plus}
         </button>
       </div>`;
@@ -1008,15 +1008,13 @@
     if (!sectionsHtml.trim()) {
       container.innerHTML = `
         <div class="p-12 text-center text-slate-500 space-y-2">
-          <i data-lucide="utensils" class="w-8 h-8 mx-auto text-slate-400"></i>
+          <svg class="w-8 h-8 mx-auto text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
           <p class="text-sm font-bold">No dishes found matching your selection.</p>
           <button onclick="clearSearch(); setDietFilter('all'); filterCategory('all');" class="text-xs text-[#034d37] font-bold underline">Reset Filters</button>
         </div>`;
     } else {
       container.innerHTML = sectionsHtml;
     }
-
-    if (window.lucide) lucide.createIcons();
   }
 
   // ─── ONE PRODUCT DETAILS PAGE (CUSTOMIZATION MODAL) ──────────────────
