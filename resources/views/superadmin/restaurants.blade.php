@@ -296,9 +296,19 @@
           </div>
         </div>
 
-        <div>
-          <label for="onb-plan" class="block text-xs font-semibold text-ink mb-1">Subscription Plan</label>
-          <select id="onb-plan" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:border-brand-700 focus:bg-white focus:outline-none text-ink"></select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="onb-plan" class="block text-xs font-semibold text-ink mb-1">Subscription Plan</label>
+            <select id="onb-plan" onchange="togglePlanCycleField('onb')" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:border-brand-700 focus:bg-white focus:outline-none text-ink"></select>
+          </div>
+          <div id="onb-cycle-wrap" class="hidden">
+            <label for="onb-billing-cycle" class="block text-xs font-semibold text-ink mb-1">Billing Duration</label>
+            <select id="onb-billing-cycle" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:border-brand-700 focus:bg-white focus:outline-none text-ink font-semibold">
+              <option value="monthly" selected>Monthly (1 Month → Free)</option>
+              <option value="half_yearly">Half-Yearly (6 Months → Free)</option>
+              <option value="lifetime">Unlimited (No Expiry)</option>
+            </select>
+          </div>
         </div>
 
         <label class="flex items-start gap-2.5 p-3 rounded-xl bg-canvas border border-emerald-950/10 cursor-pointer">
@@ -361,8 +371,20 @@
           </div>
           <div>
             <label for="edit-plan" class="block text-xs font-semibold text-ink mb-1">Assigned Plan</label>
-            <select id="edit-plan" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:border-brand-700 focus:bg-white focus:outline-none text-ink"></select>
+            <select id="edit-plan" onchange="togglePlanCycleField('edit')" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:border-brand-700 focus:bg-white focus:outline-none text-ink"></select>
           </div>
+        </div>
+
+        <div id="edit-cycle-wrap" class="hidden p-3 rounded-xl bg-canvas border border-emerald-950/10 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="edit-billing-cycle" class="text-xs font-semibold text-ink">Plan Duration / Auto-Fallback</label>
+            <span id="edit-plan-expiry-hint" class="font-mono text-[10px] font-semibold text-brand-700"></span>
+          </div>
+          <select id="edit-billing-cycle" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-emerald-950/15 rounded-xl focus:border-brand-700 focus:outline-none text-ink font-semibold">
+            <option value="monthly">Monthly (1 Month → Auto-fallback to Free)</option>
+            <option value="half_yearly">Half-Yearly (6 Months → Auto-fallback to Free)</option>
+            <option value="lifetime">Unlimited (No Expiry)</option>
+          </select>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -456,14 +478,80 @@
   </div>
 </dialog>
 
+<!-- 5. Admin Plan Upgrade & Duration Dialog (<dialog closedby="any">) -->
+<dialog id="plan-upgrade-dialog" closedby="any" aria-labelledby="upg-modal-title" class="sa-dialog" style="--dialog-max-w: 30rem;">
+  <div class="ui-tray rounded-[24px] p-2 shadow-layer-2">
+    <div class="ui-sheet rounded-[18px] p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-emerald-950/10">
+        <div>
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-brand-700">Subscription Upgrade</span>
+          <h2 id="upg-modal-title" class="font-display font-bold text-lg text-ink">Assign Plan &amp; Duration</h2>
+          <p id="upg-tenant-label" class="text-xs text-inkMuted mt-0.5"></p>
+        </div>
+        <button type="button" onclick="cancelPlanUpgradeDialog()" aria-label="Close plan upgrade dialog" class="p-2 rounded-lg text-inkMuted hover:text-ink hover:bg-canvas min-h-[40px] min-w-[40px] flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitPlanUpgradeDialog(event)" class="space-y-4">
+        <input type="hidden" id="upg-owner-id">
+        <div>
+          <label for="upg-plan-select" class="block text-xs font-semibold text-ink mb-1">Choose Plan *</label>
+          <select id="upg-plan-select" onchange="togglePlanCycleField('upg')" required class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:border-brand-700 focus:bg-white focus:outline-none text-ink font-semibold"></select>
+        </div>
+
+        <div id="upg-cycle-wrap" class="space-y-1.5">
+          <label for="upg-billing-cycle" class="block text-xs font-semibold text-ink">Billing Duration *</label>
+          <select id="upg-billing-cycle" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:border-brand-700 focus:bg-white focus:outline-none text-ink font-semibold">
+            <option value="monthly">Monthly (1 Month → Auto-fallback to Free)</option>
+            <option value="half_yearly">Half-Yearly (6 Months → Auto-fallback to Free)</option>
+            <option value="lifetime">Unlimited (No Expiry)</option>
+          </select>
+          <p class="text-[11px] text-inkSecondary">Paid plans with Monthly or Half-Yearly duration automatically downgrade to Free if not renewed before expiry.</p>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-3 border-t border-emerald-950/10">
+          <button type="button" onclick="cancelPlanUpgradeDialog()" class="btn-surface px-4 py-2 rounded-xl text-xs font-semibold min-h-[40px]">Cancel</button>
+          <button type="submit" id="upg-submit-btn" class="btn-brand px-5 py-2 rounded-xl text-xs font-bold min-h-[40px]">Apply Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</dialog>
+
 <script>
   let allTenants = [];
   let currentFiltered = [];
   let availablePlans = @json($plans ?? []);
   let platformCurrency = @json($currencySymbol ?? '₹');
+  let editOriginalPlanId = '';
+  let editOriginalBillingCycle = '';
 
   function escHtml(str) { return window.escHtml(str); }
   function formatPlanPrice(val) { return window.formatPlanPrice(val); }
+
+  function isPaidPlanId(planId) {
+    const p = availablePlans.find(x => x.id === planId);
+    return !!(p && parseFloat(p.price || 0) > 0);
+  }
+
+  function togglePlanCycleField(prefix) {
+    const planId = document.getElementById(prefix === 'upg' ? 'upg-plan-select' : `${prefix}-plan`)?.value || '';
+    const wrap = document.getElementById(`${prefix}-cycle-wrap`);
+    if (wrap) {
+      wrap.classList.toggle('hidden', !isPaidPlanId(planId));
+    }
+  }
+
+  function formatPlanExpiryMeta(r) {
+    const isPaid = r.plan && parseFloat(r.plan.price || 0) > 0;
+    if (!isPaid) return '<span class="block text-[10px] font-mono text-inkMuted mt-1">Free Forever</span>';
+    if (!r.subscriptionExpiresAt) return '<span class="block text-[10px] font-mono text-purple-700 font-semibold mt-1">Unlimited • No Expiry</span>';
+    const exp = new Date(r.subscriptionExpiresAt);
+    const label = r.billingCycle === 'half_yearly' ? '6 Mo' : 'Monthly';
+    const dateStr = exp.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `<span class="block text-[10px] font-mono text-brand-700 font-semibold mt-1">${label} • Exp ${escHtml(dateStr)}</span>`;
+  }
 
   function populatePlanDropdowns() {
     const onbSel = document.getElementById('onb-plan');
@@ -660,9 +748,17 @@
           </td>
 
           <td class="p-3.5">
-            <select onchange="updatePlanById('${escHtml(r.id)}', this.value)" aria-label="Assigned subscription plan for ${escHtml(r.restaurantName || r.username)}" class="px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg bg-canvas border border-emerald-950/15 focus:border-brand-700 focus:bg-white focus:outline-none text-ink min-h-[36px]">
-              ${buildPlanOptions(r)}
-            </select>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <select onchange="handleInlinePlanChange('${escHtml(r.id)}', this)" aria-label="Assigned subscription plan for ${escHtml(r.restaurantName || r.username)}" class="px-2.5 py-1.5 text-[11px] font-mono font-bold rounded-lg bg-canvas border border-emerald-950/15 focus:border-brand-700 focus:bg-white focus:outline-none text-ink min-h-[36px]">
+                  ${buildPlanOptions(r)}
+                </select>
+                <button type="button" onclick="openPlanUpgradeDialog('${escHtml(r.id)}')" class="px-2 py-1.5 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 hover:bg-brand-100 text-[10px] font-bold min-h-[36px] shrink-0" title="Upgrade Plan &amp; Duration">
+                  Upgrade
+                </button>
+              </div>
+              ${formatPlanExpiryMeta(r)}
+            </div>
           </td>
 
           <td class="p-3.5 font-mono text-[11px] tabular-nums">
@@ -707,6 +803,7 @@
   }
 
   function openOnboardModal() {
+    togglePlanCycleField('onb');
     window.openSaDialog('onboard-modal');
   }
 
@@ -716,6 +813,7 @@
     btn.disabled = true;
     btn.textContent = 'Provisioning...';
 
+    const selectedOnbPlan = document.getElementById('onb-plan').value || null;
     const payload = {
       business_type: document.getElementById('onb-btype').value,
       restaurant_name: document.getElementById('onb-restname').value.trim(),
@@ -725,9 +823,12 @@
       owner_name: document.getElementById('onb-ownername').value.trim(),
       phone: window.vyoraGetPhoneValue('onb-phone'),
       cuisine: document.getElementById('onb-cuisine').value.trim(),
-      plan_id: document.getElementById('onb-plan').value || null,
+      plan_id: selectedOnbPlan,
       takeaway_enabled: document.getElementById('onb-takeaway').checked,
     };
+    if (selectedOnbPlan && isPaidPlanId(selectedOnbPlan)) {
+      payload.billing_cycle = document.getElementById('onb-billing-cycle').value;
+    }
 
     try {
       const res = await fetch('/api/superadmin/tenants', {
@@ -760,6 +861,16 @@
     document.getElementById('edit-status').value = r.subscriptionStatus || 'active';
     document.getElementById('edit-btype').value = r.businessType || 'RESTAURANT';
     document.getElementById('edit-plan').innerHTML = buildPlanOptions(r);
+    editOriginalPlanId = r.plan?.id || '';
+    editOriginalBillingCycle = r.billingCycle || (r.subscriptionExpiresAt ? 'monthly' : (isPaidPlanId(editOriginalPlanId) ? 'lifetime' : 'monthly'));
+    document.getElementById('edit-billing-cycle').value = editOriginalBillingCycle;
+    const expHint = document.getElementById('edit-plan-expiry-hint');
+    if (expHint) {
+      expHint.textContent = r.subscriptionExpiresAt
+        ? 'Expires ' + new Date(r.subscriptionExpiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+        : (isPaidPlanId(editOriginalPlanId) ? 'Unlimited (No Expiry)' : '');
+    }
+    togglePlanCycleField('edit');
     document.getElementById('edit-ownername').value = r.ownerName || '';
     document.getElementById('edit-email').value = r.email || '';
     window.vyoraSetPhoneValue('edit-phone', r.phone || '');
@@ -775,18 +886,24 @@
     btn.disabled = true;
     btn.textContent = 'Saving...';
 
+    const selectedEditPlanId = document.getElementById('edit-plan').value || null;
+    const selectedEditCycle = document.getElementById('edit-billing-cycle').value;
+
     const payload = {
       ownerId: document.getElementById('edit-owner-id').value,
       restaurantName: document.getElementById('edit-restname').value.trim(),
       subscription_status: document.getElementById('edit-status').value,
       business_type: document.getElementById('edit-btype').value,
-      plan_id: document.getElementById('edit-plan').value || null,
+      plan_id: selectedEditPlanId,
       ownerName: document.getElementById('edit-ownername').value.trim(),
       email: document.getElementById('edit-email').value.trim(),
       phone: window.vyoraGetPhoneValue('edit-phone'),
       cuisine: document.getElementById('edit-cuisine').value.trim(),
       address: document.getElementById('edit-address').value.trim(),
     };
+    if (selectedEditPlanId && isPaidPlanId(selectedEditPlanId) && (selectedEditPlanId !== editOriginalPlanId || selectedEditCycle !== editOriginalBillingCycle)) {
+      payload.billing_cycle = selectedEditCycle;
+    }
     const pass = document.getElementById('edit-password').value;
     if (pass) payload.password = pass;
 
@@ -873,6 +990,7 @@
           <div class="p-3.5 rounded-xl bg-canvas border border-emerald-950/10">
             <span class="font-mono text-[10px] text-inkMuted uppercase">Subscription</span>
             <p class="font-mono font-bold text-sm text-ink mt-1">${escHtml(tenant.plan?.tier || 'UNASSIGNED')} (${escHtml(platformCurrency)}${formatPlanPrice(tenant.plan?.price || 0)})</p>
+            <span class="block font-mono text-[10px] text-brand-700 mt-0.5">${tenant.subscriptionExpiresAt ? ('Exp ' + new Date(tenant.subscriptionExpiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })) : (isPaidPlanId(tenant.plan?.id) ? 'Unlimited' : 'Free Forever')}</span>
           </div>
         </div>
 
@@ -952,24 +1070,85 @@
     }
   }
 
-  async function updatePlanById(ownerId, planId) {
+  function handleInlinePlanChange(ownerId, selectEl) {
+    const planId = selectEl.value;
     if (!planId) return;
+    if (isPaidPlanId(planId)) {
+      openPlanUpgradeDialog(ownerId, planId);
+      return;
+    }
+    updatePlanById(ownerId, planId, null);
+  }
+
+  function openPlanUpgradeDialog(ownerId, preselectedPlanId = null) {
+    const r = allTenants.find(x => x.id === ownerId);
+    if (!r) return;
+    document.getElementById('upg-owner-id').value = r.id;
+    document.getElementById('upg-tenant-label').textContent = `${r.restaurantName || r.username} (@${r.username})`;
+    const sel = document.getElementById('upg-plan-select');
+    sel.innerHTML = buildPlanOptions(r, preselectedPlanId || r.plan?.id || '');
+    const cycleSel = document.getElementById('upg-billing-cycle');
+    if (cycleSel) {
+      cycleSel.value = r.billingCycle || 'monthly';
+    }
+    togglePlanCycleField('upg');
+    window.openSaDialog('plan-upgrade-dialog');
+  }
+
+  function cancelPlanUpgradeDialog() {
+    window.closeSaDialog('plan-upgrade-dialog');
+    filterTenants();
+  }
+
+  async function submitPlanUpgradeDialog(e) {
+    e.preventDefault();
+    const ownerId = document.getElementById('upg-owner-id').value;
+    const planId = document.getElementById('upg-plan-select').value;
+    const cycle = isPaidPlanId(planId) ? document.getElementById('upg-billing-cycle').value : null;
+    const btn = document.getElementById('upg-submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Applying...';
     try {
+      const ok = await updatePlanById(ownerId, planId, cycle);
+      if (ok) {
+        window.closeSaDialog('plan-upgrade-dialog');
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Apply Plan';
+    }
+  }
+
+  async function updatePlanById(ownerId, planId, billingCycle = 'monthly') {
+    if (!planId) return false;
+    try {
+      const payload = { ownerId, plan_id: planId };
+      if (billingCycle) payload.billing_cycle = billingCycle;
       const res = await fetch('/api/superadmin/restaurants', {
         method: 'PUT',
         headers: window.getAuthHeader(),
-        body: JSON.stringify({ ownerId, plan_id: planId })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (res.ok && data.success) {
         const t = allTenants.find(x => x.id === ownerId);
-        if (t && data.data?.plan) t.plan = data.data.plan;
+        if (t && data.data) {
+          if (data.data.plan) t.plan = data.data.plan;
+          t.billingCycle = data.data.billing_cycle ?? null;
+          t.subscriptionExpiresAt = data.data.subscription_expires_at ?? null;
+        }
+        filterTenants();
         window.showToast('Subscription plan updated!');
+        return true;
       } else {
         window.showToast?.(data.error?.message || 'Failed to update subscription plan', 'error');
+        filterTenants();
+        return false;
       }
     } catch (e) {
       window.showToast?.('Error updating subscription plan', 'error');
+      filterTenants();
+      return false;
     }
   }
 

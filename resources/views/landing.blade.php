@@ -293,7 +293,16 @@
       </nav>
 
       <!-- Header Right Actions + Mobile Menu Trigger -->
-      <div class="flex items-center gap-2.5 shrink-0">
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <!-- Mobile Topbar Takeaway Shortcut (Shown below md; hidden on md+ where primary nav displays it) -->
+        <a href="/takeaway" class="md:hidden inline-flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-xl bg-white hover:bg-brand-50 text-ink font-semibold text-xs border border-emerald-950/15 shadow-micro transition-colors whitespace-nowrap">
+          <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-brand-700 shrink-0"></i>
+          <span>Takeaway</span>
+          @if($liveStats['takeaway_venues'] > 0)
+            <span class="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 font-mono text-[10px] font-bold">{{ $liveStats['takeaway_venues'] }}</span>
+          @endif
+        </a>
+
         <div id="header-guest-actions" class="hidden sm:flex items-center gap-2.5">
           <a href="/auth/login" class="btn-surface px-4 py-2 rounded-xl text-xs font-semibold min-h-[40px] inline-flex items-center justify-center">
             Sign In
@@ -336,15 +345,6 @@
             <a href="#who-connects" onclick="closeMobilePopover()" class="flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium text-ink hover:bg-canvas transition-colors">
               <span>Partners &amp; Venues</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-inkMuted"></i>
-            </a>
-            <a href="/takeaway" class="flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold text-brand-700 bg-brand-50/70 hover:bg-brand-50 transition-colors">
-              <span class="flex items-center gap-2">
-                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
-                <span>Takeaway Pickup</span>
-              </span>
-              @if($liveStats['takeaway_venues'] > 0)
-                <span class="px-2 py-0.5 rounded-md bg-white text-brand-700 font-mono text-[11px] font-bold border border-brand-200">{{ $liveStats['takeaway_venues'] }}</span>
-              @endif
             </a>
             <a href="#why-vyora" onclick="closeMobilePopover()" class="flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium text-ink hover:bg-canvas transition-colors">
               <span>Why {{ $settings['platform_name'] }}</span>
@@ -1571,7 +1571,7 @@
             guestHeader.classList.add('hidden');
             guestHeader.classList.remove('sm:flex');
             authHeader.classList.remove('hidden');
-            authHeader.classList.add('flex');
+            authHeader.classList.add('sm:flex');
             dashLink.href = dashUrl;
           }
 

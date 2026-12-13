@@ -319,6 +319,7 @@ class SuperAdminController extends Controller
         $staffCountsByOwner = StaffMember::selectRaw('owner_id, count(*) as c')->groupBy('owner_id')->pluck('c', 'owner_id');
 
         $formatted = $restaurants->map(function ($r) use ($staffCountsByOwner) {
+            $r->syncSubscriptionExpiry();
             $gmv = (float) Order::where(function ($q) use ($r) {
                 $q->where('owner_id', $r->id)->orWhere('hotel_id', $r->id);
             })->where('status', '!=', 'cancelled')->sum('total_amount');
@@ -345,6 +346,8 @@ class SuperAdminController extends Controller
                 'role' => $r->role,
                 'businessType' => $r->business_type ?? 'RESTAURANT',
                 'subscriptionStatus' => $r->subscription_status ?? 'active',
+                'billingCycle' => $r->billing_cycle,
+                'subscriptionExpiresAt' => $r->subscription_expires_at ? $r->subscription_expires_at->toIso8601String() : null,
                 'showOnLanding' => (bool) $r->show_on_landing,
                 'takeawayEnabled' => (bool) $r->takeaway_enabled,
                 'cuisine' => $r->cuisine,
@@ -378,6 +381,8 @@ class SuperAdminController extends Controller
         if (!$owner || $owner->role === 'SUPER_ADMIN') {
             return response()->json(['success' => false, 'error' => ['message' => 'Property/Tenant not found']], 404);
         }
+
+        $owner->syncSubscriptionExpiry();
 
         $tablesTotal = Table::where('owner_id', $owner->id)->count();
         $tablesActive = Table::where('owner_id', $owner->id)->where('is_active', true)->count();
@@ -464,6 +469,8 @@ class SuperAdminController extends Controller
                     'cuisine' => $owner->cuisine,
                     'businessType' => $owner->business_type ?? 'RESTAURANT',
                     'subscriptionStatus' => $owner->subscription_status ?? 'active',
+                    'billingCycle' => $owner->billing_cycle,
+                    'subscriptionExpiresAt' => $owner->subscription_expires_at ? $owner->subscription_expires_at->toIso8601String() : null,
                     'showOnLanding' => (bool) $owner->show_on_landing,
                     'takeawayEnabled' => (bool) $owner->takeaway_enabled,
                     'createdAt' => $owner->created_at?->toISOString(),
@@ -487,6 +494,31 @@ class SuperAdminController extends Controller
         ]);
     }
 
+    /**
+     * Apply a plan assignment and billing duration (monthly, half_yearly, or lifetime) to an owner.
+     */
+    private function applyPlanAssignment(Owner $owner, SubscriptionPlan $plan, ?string $billingCycle = 'monthly'): void
+    {
+        $owner->plan_id = $plan->id;
+
+        if ((float) $plan->price <= 0) {
+            $owner->billing_cycle = null;
+            $owner->subscription_expires_at = null;
+            return;
+        }
+
+        $cycle = in_array($billingCycle, ['monthly', 'half_yearly', 'lifetime'], true)
+            ? $billingCycle
+            : 'monthly';
+
+        $owner->billing_cycle = $cycle === 'lifetime' ? null : $cycle;
+        $owner->subscription_expires_at = match ($cycle) {
+            'half_yearly' => now()->addMonths(6),
+            'lifetime' => null,
+            default => now()->addMonth(),
+        };
+    }
+
     public function createTenant(Request $request)
     {
         $validated = $request->validate([
@@ -499,19 +531,21 @@ class SuperAdminController extends Controller
             'cuisine' => 'nullable|string|max:100',
             'business_type' => 'required|in:RESTAURANT,HOTEL,BOTH',
             'plan_id' => 'nullable|uuid|exists:subscription_plans,id',
+            'billing_cycle' => 'nullable|in:monthly,half_yearly,lifetime',
         ]);
 
         $bizType = $validated['business_type'];
         $planId = $validated['plan_id'] ?? null;
-        if (!$planId) {
+        $selectedPlan = $planId ? SubscriptionPlan::find($planId) : null;
+        if (!$selectedPlan) {
             $planTarget = $bizType === 'BOTH' ? 'COMBO' : $bizType;
-            $defaultPlan = SubscriptionPlan::where('tier', 'FREE')
+            $selectedPlan = SubscriptionPlan::where('tier', 'FREE')
                 ->whereIn('business_type', [$planTarget, 'RESTAURANT'])
                 ->first();
-            $planId = $defaultPlan?->id;
+            $planId = $selectedPlan?->id;
         }
 
-        $owner = Owner::create([
+        $owner = new Owner([
             'username' => strtolower(trim($validated['username'])),
             'email' => strtolower(trim($validated['email'])),
             'password_hash' => SecurityService::hashPassword($validated['password']),
@@ -526,6 +560,11 @@ class SuperAdminController extends Controller
             'show_on_landing' => true,
             'takeaway_enabled' => $request->boolean('takeaway_enabled', false),
         ]);
+
+        if ($selectedPlan) {
+            $this->applyPlanAssignment($owner, $selectedPlan, $validated['billing_cycle'] ?? 'monthly');
+        }
+        $owner->save();
 
         $host = $request->getSchemeAndHttpHost();
 
@@ -561,26 +600,34 @@ class SuperAdminController extends Controller
 
     public function updateRestaurant(Request $request)
     {
+        $request->validate([
+            'billing_cycle' => 'nullable|in:monthly,half_yearly,lifetime',
+        ]);
+
         $ownerId = $request->input('ownerId');
-        $owner = Owner::find($ownerId);
+        $owner = Owner::with('plan')->find($ownerId);
         if (!$owner) {
             return response()->json(['success' => false, 'error' => ['message' => 'Property/Tenant not found']], 404);
         }
 
+        $requestedPlan = null;
         if ($request->filled('plan_id')) {
-            $plan = SubscriptionPlan::find($request->input('plan_id'));
-            if ($plan) {
-                $owner->plan_id = $plan->id;
-            }
+            $requestedPlan = SubscriptionPlan::find($request->input('plan_id'));
         } elseif ($request->has('tier')) {
             $tier = strtoupper(trim((string) $request->input('tier')));
             $targetBiz = ($owner->business_type === 'BOTH') ? 'COMBO' : ($owner->business_type ?? 'RESTAURANT');
-            $plan = SubscriptionPlan::where('tier', $tier)->where('business_type', $targetBiz)->first()
+            $requestedPlan = SubscriptionPlan::where('tier', $tier)->where('business_type', $targetBiz)->first()
                 ?? SubscriptionPlan::where('tier', $tier)->where('business_type', 'COMBO')->first()
                 ?? SubscriptionPlan::where('tier', $tier)->first();
-            if ($plan) {
-                $owner->plan_id = $plan->id;
-            }
+        }
+
+        $requestedCycle = $request->input('billing_cycle');
+        $planChanged = $requestedPlan && $requestedPlan->id !== $owner->plan_id;
+        $cycleProvided = $request->filled('billing_cycle');
+
+        if ($planChanged || ($cycleProvided && ($requestedPlan || $owner->plan))) {
+            $targetPlan = $requestedPlan ?? $owner->plan;
+            $this->applyPlanAssignment($owner, $targetPlan, $requestedCycle ?: ($owner->billing_cycle ?: 'monthly'));
         }
 
         if ($request->has('business_type')) {
