@@ -39,6 +39,11 @@ class OrderController extends Controller
 
         if ($tableNumber !== null && $tableNumber !== '') {
             $query->where('table_number', (int) $tableNumber);
+            if (!$orderType) {
+                $query->where(function ($q) {
+                    $q->where('order_type', 'dine_in')->orWhereNull('order_type');
+                });
+            }
         }
 
         if ($orderType) {

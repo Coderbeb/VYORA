@@ -18,11 +18,17 @@ class BillingController extends Controller
 
         $tables = Table::where('owner_id', $user->id)
             ->where('is_active', true)
+            ->where('table_number', '>', 0)
             ->orderBy('table_number', 'asc')
             ->get();
 
+        // Strictly isolate Table Billing to dine-in table orders (never takeaway or room_service)
         $orders = Order::where('owner_id', $user->id)
             ->where('table_number', '>', 0)
+            ->where(function ($q) {
+                $q->where('order_type', 'dine_in')
+                  ->orWhereNull('order_type');
+            })
             ->whereNotIn('status', ['cancelled', 'pending_payment'])
             ->with('items')
             ->orderBy('created_at', 'asc')
@@ -30,7 +36,10 @@ class BillingController extends Controller
 
         $result = $tables->map(function ($table) use ($orders) {
             $sessionOrders = $orders->filter(function ($order) use ($table) {
-                return $order->table_number === $table->table_number && $order->created_at > $table->updated_at;
+                $isDineIn = $order->order_type === null || $order->order_type === 'dine_in';
+                return $isDineIn
+                    && (int) $order->table_number === (int) $table->table_number
+                    && $order->created_at > $table->updated_at;
             })->values();
 
             if ($sessionOrders->isEmpty()) {
@@ -144,6 +153,10 @@ class BillingController extends Controller
 
             $pending = Order::where('owner_id', $user->id)
                 ->where('table_number', $tableNumber)
+                ->where(function ($q) {
+                    $q->where('order_type', 'dine_in')
+                      ->orWhereNull('order_type');
+                })
                 ->where('created_at', '>', $lockedTable->updated_at)
                 ->whereIn('status', ['pending', 'preparing', 'ready'])
                 ->get();
@@ -156,9 +169,13 @@ class BillingController extends Controller
                     ]);
             }
 
-            // Mark all unsettled cash orders in this session as paid
+            // Mark all unsettled cash dine-in orders in this session as paid
             Order::where('owner_id', $user->id)
                 ->where('table_number', $tableNumber)
+                ->where(function ($q) {
+                    $q->where('order_type', 'dine_in')
+                      ->orWhereNull('order_type');
+                })
                 ->where('created_at', '>', $lockedTable->updated_at)
                 ->where('status', 'completed')
                 ->where('payment_status', '!=', 'paid')

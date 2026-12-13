@@ -733,9 +733,10 @@
         const channel = pusher.subscribe('restaurant.' + OWNER_ID);
 
         channel.bind('order:updated', function(data) {
-          if (data && parseInt(data.tableNumber, 10) === TABLE_NUMBER) {
+          if (data && (!data.orderType || data.orderType === 'dine_in') && parseInt(data.tableNumber, 10) === TABLE_NUMBER) {
+            const isMine = activeLiveOrders.some(o => o.id === data.id);
             loadLiveOrders();
-            if (window.playNotificationSound) window.playNotificationSound();
+            if (isMine && window.playNotificationSound) window.playNotificationSound();
           }
         });
 
@@ -750,8 +751,31 @@
     }
   }
 
-  function showSessionSettledScreen(message, isSettled = true) {
+  const GUEST_TOKEN_KEY = `vyora_guest_${OWNER_ID}_${TABLE_NUMBER}`;
+
+  function getGuestToken() {
+    let tok = sessionStorage.getItem(GUEST_TOKEN_KEY) || localStorage.getItem(GUEST_TOKEN_KEY);
+    if (!tok) {
+      tok = (window.crypto && typeof window.crypto.randomUUID === 'function')
+        ? window.crypto.randomUUID()
+        : ('g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10));
+      sessionStorage.setItem(GUEST_TOKEN_KEY, tok);
+      localStorage.setItem(GUEST_TOKEN_KEY, tok);
+    } else {
+      sessionStorage.setItem(GUEST_TOKEN_KEY, tok);
+      localStorage.setItem(GUEST_TOKEN_KEY, tok);
+    }
+    return tok;
+  }
+
+  function clearGuestSessionTokens() {
     sessionStorage.removeItem(SESSION_KEY);
+    sessionStorage.removeItem(GUEST_TOKEN_KEY);
+    localStorage.removeItem(GUEST_TOKEN_KEY);
+  }
+
+  function showSessionSettledScreen(message, isSettled = true) {
+    clearGuestSessionTokens();
     activeLiveOrders = [];
     cart.clear();
     
@@ -1595,6 +1619,7 @@
           tableNumber: TABLE_NUMBER,
           items,
           sessionToken,
+          guestToken: getGuestToken(),
           notes: notes || null,
           paymentMethod: selectedDinePayment,
         })
@@ -1751,7 +1776,7 @@
     if (!sessionToken) return;
 
     try {
-      const res = await fetch(`/api/public/orders?ownerId=${OWNER_ID}&tableNumber=${TABLE_NUMBER}&sessionToken=${sessionToken}`);
+      const res = await fetch(`/api/public/orders?ownerId=${OWNER_ID}&tableNumber=${TABLE_NUMBER}&sessionToken=${encodeURIComponent(sessionToken)}&guestToken=${encodeURIComponent(getGuestToken())}`);
       const data = await res.json();
       if (!data.success && data.error?.code === 'SESSION_EXPIRED') {
         showSessionSettledScreen('Dining session has concluded. The table bill has been settled. Please scan the QR code at your table to start a new session.', true);

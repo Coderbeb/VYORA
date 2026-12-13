@@ -46,12 +46,26 @@ class PublicOrderController extends Controller
             return response()->json(['success' => false, 'error' => ['code' => 'SESSION_EXPIRED', 'message' => 'Dining session has expired.']], 403);
         }
 
-        $orders = Order::where('owner_id', $resolvedOwnerId)
+        $guestToken = substr(trim((string) $request->query('guestToken', '')), 0, 80);
+
+        $hasGuestTokenCol = Schema::hasColumn('orders', 'guest_token');
+
+        $ordersQuery = Order::where('owner_id', $resolvedOwnerId)
             ->where('table_number', $tableNumber)
-            ->where('created_at', '>=', $table->updated_at)
+            ->where(function ($q) {
+                $q->where('order_type', 'dine_in')
+                  ->orWhereNull('order_type');
+            })
+            ->where('status', '!=', 'pending_payment')
+            ->where('created_at', '>', $table->updated_at)
             ->with('items')
-            ->orderBy('created_at', 'asc')
-            ->get();
+            ->orderBy('created_at', 'asc');
+
+        if ($hasGuestTokenCol && $guestToken !== '') {
+            $ordersQuery->where('guest_token', $guestToken);
+        }
+
+        $orders = $ordersQuery->get();
 
         $formatted = $orders->map(function ($order) {
             return [
@@ -197,8 +211,11 @@ class PublicOrderController extends Controller
                 ], 422);
             }
 
-            $order = DB::transaction(function () use ($resolvedOwnerId, $tableNumber, $totalAmount, $maxPrepTime, $notes, $orderItemsData, $hasVariantCol, $hasAddonsCol, $hasNotesCol, $isOnlinePayment) {
-                $createdOrder = Order::create([
+            $hasGuestTokenCol = Schema::hasColumn('orders', 'guest_token');
+            $guestToken = substr(trim((string) $request->input('guestToken', '')), 0, 80);
+
+            $order = DB::transaction(function () use ($resolvedOwnerId, $tableNumber, $guestToken, $hasGuestTokenCol, $totalAmount, $maxPrepTime, $notes, $orderItemsData, $hasVariantCol, $hasAddonsCol, $hasNotesCol, $isOnlinePayment) {
+                $orderPayload = [
                     'owner_id' => $resolvedOwnerId,
                     'table_number' => $tableNumber,
                     'order_type' => 'dine_in',
@@ -208,7 +225,11 @@ class PublicOrderController extends Controller
                     'payment_method' => $isOnlinePayment ? 'razorpay' : 'cash',
                     'payment_status' => 'pending',
                     'notes' => trim($notes ?? '') ?: null,
-                ]);
+                ];
+                if ($hasGuestTokenCol && $guestToken !== '') {
+                    $orderPayload['guest_token'] = $guestToken;
+                }
+                $createdOrder = Order::create($orderPayload);
 
                 foreach ($orderItemsData as $itemData) {
                     $itemPayload = [

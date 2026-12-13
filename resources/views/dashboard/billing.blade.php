@@ -95,8 +95,13 @@
   document.addEventListener('DOMContentLoaded', () => {
     loadBillingData();
 
-    window.addEventListener('qrestro:order:new', () => loadBillingData());
-    window.addEventListener('qrestro:order:updated', () => loadBillingData());
+    const refreshOnDineInEvent = (ev) => {
+      const ot = ev?.detail?.orderType;
+      if (ot && ot !== 'dine_in') return;
+      loadBillingData();
+    };
+    window.addEventListener('qrestro:order:new', refreshOnDineInEvent);
+    window.addEventListener('qrestro:order:updated', refreshOnDineInEvent);
     window.addEventListener('qrestro:table:reset', () => loadBillingData());
   });
 

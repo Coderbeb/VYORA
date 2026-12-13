@@ -26,6 +26,7 @@ class Order extends Model
         'customer_name',
         'customer_phone',
         'pickup_token',
+        'guest_token',
         'payment_method', // cash, razorpay, upi
         'payment_status', // pending, paid, failed
         'razorpay_order_id',
