@@ -3,45 +3,44 @@
 @section('title', 'Live Order Status')
 
 @section('content')
-<div class="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)] py-8 px-4">
+<div class="min-h-screen bg-canvas saas-grid text-ink py-8 px-4">
   <div class="max-w-2xl mx-auto space-y-6">
     <!-- Header Brand -->
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center shadow-sm shrink-0">
+        <div class="w-8 h-8 rounded-xl bg-brand-700 text-white flex items-center justify-center shadow-micro shrink-0">
           <i data-lucide="shopping-bag" class="w-4 h-4"></i>
         </div>
-        <span class="font-serif font-bold text-lg text-[var(--text-primary)]">Pickup Order Tracker</span>
+        <span class="font-display font-bold text-lg text-ink">Pickup Order Tracker</span>
       </div>
-      <a href="/takeaway/{{ $username }}" class="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--accent)] flex items-center gap-1">
+      <a href="/takeaway/{{ $username }}" class="btn-surface px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
         <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
         <span>Order More</span>
       </a>
     </div>
 
-    <!-- Main Live Order Card -->
-    <div class="p-6 sm:p-8 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xl space-y-8 text-center relative overflow-hidden">
-      <!-- Glow Accent Background -->
-      <div class="absolute -top-24 -left-24 w-48 h-48 rounded-full bg-[var(--accent)]/10 blur-3xl pointer-events-none"></div>
+    <!-- Main Live Order Card (2D Tray/Sheet Layering) -->
+    <div class="ui-tray rounded-[26px] p-2 shadow-layer-2">
+    <div class="ui-sheet rounded-[20px] p-6 sm:p-8 space-y-8 text-center relative overflow-hidden">
 
       <!-- Success & Token Display -->
       <div class="space-y-3">
-        <div class="w-14 h-14 rounded-full bg-emerald-500/10 text-emerald-600 mx-auto flex items-center justify-center shadow-sm">
-          <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+        <div class="w-14 h-14 rounded-2xl bg-brand-50 border border-brand-200 text-brand-700 mx-auto flex items-center justify-center shadow-micro">
+          <i data-lucide="check-circle-2" class="w-7 h-7"></i>
         </div>
         <div>
-          <h2 class="font-serif font-black text-2xl sm:text-3xl text-[var(--text-primary)]">Order Confirmed!</h2>
-          <p class="text-xs text-[var(--text-secondary)] mt-1">Show your pickup token at the restaurant counter when your order is ready.</p>
+          <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-ink">Order Confirmed!</h2>
+          <p class="text-xs text-inkSecondary mt-1">Show your pickup token at the restaurant counter when your order is ready.</p>
         </div>
 
         <!-- Prominent Pickup Token Box -->
         <div class="pt-2">
-          <div class="inline-block p-4 sm:p-6 rounded-[var(--radius-xl)] bg-[var(--bg-base)] border-2 border-dashed border-[var(--accent)] shadow-inner">
-            <span class="text-[10px] font-extrabold uppercase tracking-widest text-[var(--text-muted)]">Your Pickup Token</span>
-            <div id="track-token" class="font-mono font-black text-4xl sm:text-5xl text-[var(--accent)] tracking-tight my-1">
+          <div class="inline-block p-4 sm:p-6 rounded-2xl bg-canvas border-2 border-dashed border-brand-700 shadow-tray-inset">
+            <span class="font-mono text-[10px] font-bold uppercase tracking-widest text-inkMuted">Your Pickup Token</span>
+            <div id="track-token" class="font-mono font-black text-4xl sm:text-5xl text-brand-700 tracking-tight my-1">
               {{ str_starts_with($token, '#') ? $token : '#' . $token }}
             </div>
-            <span class="text-[11px] font-semibold text-[var(--text-secondary)]" id="track-cust-name">Valued Customer</span>
+            <span class="text-[11px] font-semibold text-inkSecondary" id="track-cust-name">Valued Customer</span>
           </div>
         </div>
       </div>
@@ -82,8 +81,8 @@
         </div>
 
         <!-- Dynamic Status Message Banner -->
-        <div id="status-banner" class="p-3.5 rounded-[var(--radius-md)] bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-xs font-bold text-[var(--accent)] flex items-center justify-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-[var(--accent)] animate-ping"></span>
+        <div id="status-banner" class="p-3.5 rounded-xl bg-brand-50 border border-brand-200 text-xs font-bold text-brand-700 flex items-center justify-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-brand-700 shrink-0"></span>
           <span id="status-text">Kitchen has received your order and will start preparing shortly.</span>
         </div>
       </div>
@@ -286,18 +285,18 @@
       );
     } else if (s === 'preparing') {
       fill.style.width = '50%';
-      dot2.className = 'w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-bold z-10 shadow-sm animate-pulse';
+      dot2.className = 'w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center text-xs font-bold z-10 shadow-micro';
       setBannerState(
-        'p-3.5 rounded-[var(--radius-md)] bg-amber-500/10 border border-amber-500/20 text-xs font-bold text-amber-800 flex items-center justify-center gap-2',
+        'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-800 flex items-center justify-center gap-2',
         'flame', '', 'Chef is preparing and packaging your food now.'
       );
     } else if (s === 'ready') {
       fill.style.width = '75%';
-      dot2.className = 'w-8 h-8 rounded-full bg-[var(--accent)] text-white flex items-center justify-center text-xs font-bold z-10 shadow-sm';
-      dot3.className = 'w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold z-10 shadow-lg ring-4 ring-emerald-500/30 animate-bounce';
+      dot2.className = 'w-8 h-8 rounded-full bg-brand-700 text-white flex items-center justify-center text-xs font-bold z-10 shadow-micro';
+      dot3.className = 'w-8 h-8 rounded-full bg-brand-700 text-white flex items-center justify-center text-xs font-bold z-10 shadow-layer-1 ring-4 ring-brand-200';
       setBannerState(
-        'p-4 rounded-[var(--radius-md)] bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg',
-        'bell-ring', 'animate-bounce', 'YOUR ORDER IS READY FOR PICKUP! Head to the counter with your token.'
+        'p-4 rounded-xl bg-brand-700 text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-layer-1',
+        'bell-ring', '', 'YOUR ORDER IS READY FOR PICKUP! Head to the counter with your token.'
       );
       window.playNotificationSound();
     } else if (s === 'completed') {

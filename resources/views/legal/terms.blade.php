@@ -11,29 +11,30 @@
   <title>Terms of Service — {{ $brandName }}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="bg-[#fbfbfa] text-[#111827] font-sans antialiased">
-  <header class="bg-white border-b border-emerald-950/10">
+<body class="bg-canvas saas-grid text-ink font-sans antialiased">
+  <header class="bg-white/95 backdrop-blur-md border-b border-emerald-950/10 sticky top-0 z-30">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
       <a href="/" class="flex items-center gap-2.5">
         <x-vyora-logo size="xs" />
-        <span class="font-display font-bold text-lg tracking-[-0.03em] text-[#111827]">{{ $brandName }}</span>
+        <span class="font-display font-bold text-lg tracking-[-0.03em] text-ink">{{ $brandName }}</span>
       </a>
-      <nav class="flex items-center gap-4 text-xs font-semibold text-gray-600">
-        <a href="/policy" class="hover:text-[#034d37] transition-colors">Privacy Policy</a>
-        <a href="/" class="px-3 py-2 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-800 transition-colors">Back to Home</a>
+      <nav class="flex items-center gap-4 text-xs font-semibold text-inkSecondary">
+        <a href="/policy" class="hover:text-brand-700 transition-colors">Privacy Policy</a>
+        <a href="/" class="btn-surface px-3 py-2 rounded-xl text-xs font-semibold">Back to Home</a>
       </nav>
     </div>
   </header>
 
   <main class="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-    <div class="bg-white border border-gray-200 rounded-2xl p-6 sm:p-10 shadow-sm space-y-8">
-      <div class="border-b border-gray-100 pb-6">
-        <p class="text-xs font-semibold uppercase tracking-wider text-[#034d37]">Legal</p>
-        <h1 class="font-display font-bold text-3xl sm:text-4xl text-[#111827] mt-1">Terms of Service</h1>
-        <p class="text-xs text-gray-500 mt-2">Last updated: {{ date('F j, Y') }}</p>
+    <div class="ui-tray rounded-[26px] p-2 shadow-layer-1">
+    <div class="ui-sheet rounded-[20px] p-6 sm:p-10 space-y-8">
+      <div class="border-b border-emerald-950/10 pb-6">
+        <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-brand-700">Legal</p>
+        <h1 class="font-display font-bold text-3xl sm:text-4xl text-ink mt-1">Terms of Service</h1>
+        <p class="text-xs text-inkMuted mt-2">Last updated: {{ date('F j, Y') }}</p>
       </div>
 
       <section class="space-y-2 text-sm text-gray-700 leading-relaxed">
@@ -75,14 +76,15 @@
         <p>If you have questions about these Terms of Service, please contact us at <a href="mailto:{{ $supportEmail }}" class="text-[#034d37] font-semibold hover:underline">{{ $supportEmail }}</a>@if(!empty($supportPhone)) or call {{ $supportPhone }}@endif.</p>
       </section>
     </div>
+    </div>
   </main>
 
   <footer class="border-t border-emerald-950/10 bg-white mt-8">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-inkMuted">
       <span>&copy; {{ date('Y') }} {{ $brandName }} Hospitality. All rights reserved.</span>
       <div class="flex items-center gap-4">
-        <a href="/terms" class="text-[#034d37] font-semibold">Terms of Service</a>
-        <a href="/policy" class="hover:text-gray-900">Privacy Policy</a>
+        <a href="/terms" class="text-brand-700 font-semibold">Terms of Service</a>
+        <a href="/policy" class="hover:text-ink">Privacy Policy</a>
       </div>
     </div>
   </footer>

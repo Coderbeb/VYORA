@@ -252,9 +252,9 @@
         const row = document.createElement('div');
         row.className = 'flex justify-between items-start py-2';
         const esc = window.escapeHtml;
-        const variantText = item.selectedVariant ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-[10px] font-bold text-slate-700 dark:text-slate-300 mr-1">${esc(item.selectedVariant)}</span>` : '';
+        const variantText = item.selectedVariant ? `<span class="px-1.5 py-0.5 rounded bg-tray text-[10px] font-bold text-inkSecondary mr-1">${esc(item.selectedVariant)}</span>` : '';
         const addonsText = (item.selectedAddons && item.selectedAddons.length > 0)
-          ? item.selectedAddons.map(a => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold mr-1">+ ${esc(a.name || a)}</span>`).join('')
+          ? item.selectedAddons.map(a => `<span class="px-1.5 py-0.5 rounded bg-brand-50 border border-brand-200/70 text-brand-700 text-[9px] font-bold mr-1">+ ${esc(a.name || a)}</span>`).join('')
           : '';
         const notesText = item.notes ? `<div class="text-[10px] text-amber-700 font-semibold italic mt-0.5">Note: ${esc(item.notes)}</div>` : '';
 

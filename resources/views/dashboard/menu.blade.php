@@ -741,8 +741,8 @@
           <img src="${dish.imageUrl}" alt="${escapeHtml(dish.name)}" class="w-full h-full object-cover" onerror="this.parentElement.style.display='none'">
         </div>
       ` : `
-        <div class="w-full h-24 rounded-xl bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 mb-3">
-          <i data-lucide="utensils" class="w-8 h-8 text-slate-300"></i>
+        <div class="w-full h-24 rounded-xl bg-tray border border-emerald-950/10 flex items-center justify-center text-inkMuted mb-3">
+          <i data-lucide="utensils" class="w-7 h-7 opacity-40"></i>
         </div>
       `;
 

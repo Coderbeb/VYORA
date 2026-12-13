@@ -4,94 +4,58 @@
 
 @push('styles')
 <style>
-  /* Premium Micro-Animations & Custom Accents */
-  @keyframes floatUpFade {
-    0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-    100% { opacity: 0; transform: translate(-50%, -28px) scale(1.3); }
-  }
-  .floating-plus-particle {
-    position: absolute;
-    top: -8px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-weight: 800;
-    font-size: 11px;
-    color: var(--accent);
-    pointer-events: none;
-    animation: floatUpFade 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
+  /* Smooth Cart Bar Slide-up */
   @keyframes cartBarBounce {
     0% { transform: translateY(100%); }
-    70% { transform: translateY(-4px); }
     100% { transform: translateY(0); }
   }
   .animate-cart-slide-up {
-    animation: cartBarBounce 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: cartBarBounce 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
-  @keyframes pulseRing {
-    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.5); }
-    70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(234, 88, 12, 0); }
-    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(234, 88, 12, 0); }
-  }
-  .animate-pulse-ring {
-    animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-  @keyframes shimmerEffect {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-  }
-  .shimmer-bg {
-    background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0) 100%);
-    background-size: 200% 100%;
-    animation: shimmerEffect 2.5s infinite;
-  }
-  /* Tap highlight prevention for clean native app feel */
-  button, a { -webkit-tap-highlight-color: transparent; }
+  button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 </style>
 @endpush
 
 @section('content')
-<div class="min-h-screen pb-36 bg-[var(--bg-base)] text-[var(--text-primary)] transition-colors select-none">
-  <!-- Sticky Premium Mobile Top App Bar -->
-  <header class="sticky top-0 z-40 bg-[var(--bg-surface)]/95 backdrop-blur-xl border-b border-[var(--border)] px-4 py-2.5 shadow-xs transition-colors">
-    <div class="max-w-2xl mx-auto flex items-center justify-between">
+<div class="min-h-screen pb-36 bg-canvas saas-grid text-ink select-none">
+  <!-- Sticky 2D Architectural Mobile Top App Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-emerald-950/10 px-4 py-2.5 shadow-micro">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
       <!-- Brand & Table Info -->
-      <div class="flex items-center gap-2.5">
-        <div id="topbar-logo-box" class="w-9 h-9 rounded-[var(--radius-md)] bg-[var(--accent)] text-white flex items-center justify-center font-bold text-base shadow-sm ring-2 ring-[var(--accent-glow)] shrink-0 font-serif overflow-hidden">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="topbar-logo-box" class="w-9 h-9 rounded-xl bg-brand-700 text-white flex items-center justify-center font-display font-bold text-base shadow-micro shrink-0 overflow-hidden">
           <span id="topbar-logo-fallback" class="w-full h-full flex items-center justify-center"><i data-lucide="utensils" class="w-4 h-4"></i></span>
           <img id="topbar-logo-img" src="" alt="Venue logo" class="hidden w-full h-full object-cover">
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <h1 id="restaurant-name-header" class="font-sans font-extrabold text-base sm:text-lg tracking-tight truncate max-w-[160px] sm:max-w-xs text-slate-900 dark:text-slate-50">
+            <h1 id="restaurant-name-header" class="font-display font-extrabold text-base sm:text-lg tracking-tight truncate max-w-[160px] sm:max-w-xs text-ink">
               Loading Menu...
             </h1>
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" title="Live Venue Connection"></span>
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Live Venue Connection"></span>
           </div>
           <div class="flex items-center gap-1.5 text-xs">
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--accent-glow)] text-[var(--accent)] font-bold uppercase tracking-wider">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand-50 border border-brand-200/70 text-brand-700 font-bold uppercase tracking-wider text-[10px]">
               <i data-lucide="utensils" class="w-3 h-3"></i> <span id="header-table-badge">Table #{{ $tableNumber }}</span>
             </span>
-            <span id="header-dining-floor" class="text-slate-500 dark:text-slate-400 font-medium inline truncate">• Dining Floor</span>
+            <span id="header-dining-floor" class="text-inkMuted font-medium inline truncate">• Dining Floor</span>
           </div>
         </div>
       </div>
 
       <!-- Quick Action Controls -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <!-- Live Order Tracking Pill (appears when orders active) -->
-        <button id="tracking-toggle-btn" onclick="toggleTrackingSheet()" class="hidden px-3 py-1.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30 font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 animate-pulse">
-          <span class="w-2 h-2 rounded-full bg-orange-500 animate-ping"></span>
+        <button id="tracking-toggle-btn" onclick="toggleTrackingSheet()" class="hidden px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs flex items-center gap-1.5 shadow-micro transition active:scale-95">
+          <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
           <span id="tracking-status-text">Track · ट्रैक (<span id="tracking-active-count">0</span>)</span>
         </button>
 
         <!-- Bilingual Switcher Pill [ EN | हिन्दी ] -->
-        <div class="flex items-center rounded-full p-0.5 border border-slate-300 dark:border-zinc-700 bg-[var(--bg-base)] text-xs font-bold shadow-2xs">
-          <button type="button" id="lang-btn-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all bg-[#034d37] text-white shadow-xs cursor-pointer">EN</button>
-          <button type="button" id="lang-btn-hi" onclick="setLanguage('hi')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer">हिन्दी</button>
+        <div class="flex items-center rounded-full p-0.5 border border-emerald-950/15 bg-tray text-xs font-bold">
+          <button type="button" id="lang-btn-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all bg-brand-700 text-white shadow-micro cursor-pointer">EN</button>
+          <button type="button" id="lang-btn-hi" onclick="setLanguage('hi')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all text-inkSecondary hover:text-ink cursor-pointer">हिन्दी</button>
         </div>
-
-
       </div>
     </div>
   </header>
@@ -99,14 +63,14 @@
   <!-- Main Scrollable Mobile Container -->
   <main class="max-w-2xl mx-auto px-4 pt-3.5 space-y-3.5">
     <!-- Welcome & Table Service Quick Bar -->
-    <div class="p-3.5 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs flex flex-col gap-2.5">
+    <div class="p-3.5 rounded-2xl bg-white border border-emerald-950/10 shadow-micro flex flex-col gap-2.5">
       <div class="flex items-center justify-between text-xs">
-        <span class="text-slate-700 dark:text-slate-200 font-bold flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="text-ink font-bold flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-brand-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span id="text-staff-assistance">Staff & Table Assistance</span>
         </span>
-        <span class="text-xs text-emerald-800 dark:text-emerald-300 font-bold bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> <span id="text-floor-attendant">Floor Attendant Active</span>
+        <span class="text-xs text-brand-700 font-bold bg-brand-50 border border-brand-200/80 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span> <span id="text-floor-attendant">Floor Attendant Active</span>
         </span>
       </div>
       <div class="grid grid-cols-2 gap-2">
@@ -163,7 +127,7 @@
         <span id="text-sort-label">Sort:</span>
       </span>
       <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-        <button onclick="setSortFilter('default')" id="sort-btn-default" class="px-3 py-1 rounded-full text-[11px] font-black bg-[#034d37] text-white shadow-xs transition shrink-0 cursor-pointer">
+        <button onclick="setSortFilter('default')" id="sort-btn-default" class="px-3 py-1 rounded-full text-[11px] font-bold bg-brand-700 text-white shadow-micro transition shrink-0 cursor-pointer">
           <span id="text-sort-default">Recommended</span>
         </button>
         <button onclick="setSortFilter('price_asc')" id="sort-btn-price_asc" class="px-3 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-white text-slate-700 hover:border-slate-400 transition shrink-0 flex items-center gap-1 cursor-pointer">
@@ -1662,7 +1626,7 @@
           name: orderInfo.restaurantName || 'Table Order',
           description: `Table #${TABLE_NUMBER} Dining Order`,
           order_id: orderInfo.razorpayOrderId,
-          theme: { color: '#034d37' },
+          theme: { color: '#064E3B' },
           modal: {
             ondismiss: function() {
               resetOrderBtn();
@@ -1804,21 +1768,21 @@
           const hasPreparing = activeLiveOrders.some(o => ['preparing', 'cooking', 'in_kitchen'].includes((o.status || '').toLowerCase().trim()));
 
           if (hasReady) {
-            trackingBtn.className = 'px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40 font-bold text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95 animate-bounce';
+            trackingBtn.className = 'px-3 py-1.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 font-bold text-xs flex items-center gap-1.5 shadow-micro transition active:scale-95';
             trackingBtn.innerHTML = `
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
               <span id="tracking-status-text">Food Ready · भोजन तैयार है! (${activeLiveOrders.length})</span>
             `;
           } else if (hasPreparing) {
-            trackingBtn.className = 'px-3 py-1.5 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 animate-pulse';
+            trackingBtn.className = 'px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs flex items-center gap-1.5 shadow-micro transition active:scale-95';
             trackingBtn.innerHTML = `
-              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
               <span id="tracking-status-text">Cooking · पक रहा है (${activeLiveOrders.length})</span>
             `;
           } else {
-            trackingBtn.className = 'px-3 py-1.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30 font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 animate-pulse';
+            trackingBtn.className = 'px-3 py-1.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200 font-bold text-xs flex items-center gap-1.5 shadow-micro transition active:scale-95';
             trackingBtn.innerHTML = `
-              <span class="w-2 h-2 rounded-full bg-orange-500 animate-ping"></span>
+              <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
               <span id="tracking-status-text">Track · ट्रैक (${activeLiveOrders.length})</span>
             `;
           }
@@ -1933,29 +1897,29 @@
 
             <!-- Step 2: Preparing -->
             <div class="relative z-10 flex flex-col items-center text-center">
-              <div class="w-8 h-8 rounded-full ${currentStepIdx >= 1 ? 'bg-[var(--accent)] text-white ring-2 ring-[var(--accent-glow)]' : 'bg-gray-200 dark:bg-gray-700 text-gray-400'} ${currentStepIdx === 1 ? 'animate-pulse-ring' : ''} flex items-center justify-center font-bold text-xs transition-all shadow-xs">
+              <div class="w-8 h-8 rounded-full ${currentStepIdx >= 1 ? 'bg-brand-700 text-white ring-2 ring-brand-200' : 'bg-tray text-inkMuted'} flex items-center justify-center font-bold text-xs transition-all shadow-micro">
                 ${currentStepIdx > 1 ? VYORA_ICONS.stepCheck : VYORA_ICONS.stepFlame}
               </div>
-              <span class="text-[11px] mt-1.5 font-bold text-slate-800 dark:text-slate-200 leading-tight">Cooking</span>
-              <span class="text-[9px] font-medium text-slate-500 dark:text-slate-400">पक रहा है</span>
+              <span class="text-[11px] mt-1.5 font-bold text-ink leading-tight">Cooking</span>
+              <span class="text-[9px] font-medium text-inkMuted">पक रहा है</span>
             </div>
 
             <!-- Step 3: Ready -->
             <div class="relative z-10 flex flex-col items-center text-center">
-              <div class="w-8 h-8 rounded-full ${currentStepIdx >= 2 ? 'bg-emerald-600 text-white ring-2 ring-emerald-500/40 shadow-sm' : 'bg-gray-200 dark:bg-gray-700 text-gray-400'} ${currentStepIdx === 2 ? 'animate-bounce' : ''} flex items-center justify-center font-bold text-xs transition-all shadow-xs">
+              <div class="w-8 h-8 rounded-full ${currentStepIdx >= 2 ? 'bg-brand-700 text-white ring-2 ring-brand-200 shadow-micro' : 'bg-tray text-inkMuted'} flex items-center justify-center font-bold text-xs transition-all shadow-micro">
                 ${currentStepIdx > 2 ? VYORA_ICONS.stepCheck : VYORA_ICONS.stepPlate}
               </div>
-              <span class="text-[11px] mt-1.5 font-bold ${currentStepIdx >= 2 ? 'text-emerald-700 dark:text-emerald-300 font-extrabold' : 'text-slate-800 dark:text-slate-200'} leading-tight">Ready</span>
-              <span class="text-[9px] font-medium ${currentStepIdx >= 2 ? 'text-emerald-600 dark:text-emerald-400 font-bold' : 'text-slate-500 dark:text-slate-400'}">तैयार है</span>
+              <span class="text-[11px] mt-1.5 font-bold ${currentStepIdx >= 2 ? 'text-brand-700 font-extrabold' : 'text-ink'} leading-tight">Ready</span>
+              <span class="text-[9px] font-medium ${currentStepIdx >= 2 ? 'text-brand-700 font-bold' : 'text-inkMuted'}">तैयार है</span>
             </div>
 
             <!-- Step 4: Completed -->
             <div class="relative z-10 flex flex-col items-center text-center">
-              <div class="w-8 h-8 rounded-full ${currentStepIdx >= 3 ? 'bg-emerald-600 text-white ring-2 ring-emerald-500/30' : 'bg-gray-200 dark:bg-gray-700 text-gray-400'} flex items-center justify-center font-bold text-xs transition-all shadow-xs">
+              <div class="w-8 h-8 rounded-full ${currentStepIdx >= 3 ? 'bg-brand-700 text-white ring-2 ring-brand-200' : 'bg-tray text-inkMuted'} flex items-center justify-center font-bold text-xs transition-all shadow-micro">
                 ${VYORA_ICONS.stepCheck}
               </div>
-              <span class="text-[11px] mt-1.5 font-bold text-slate-800 dark:text-slate-200 leading-tight">Served</span>
-              <span class="text-[9px] font-medium text-slate-500 dark:text-slate-400">सर्व हो गया</span>
+              <span class="text-[11px] mt-1.5 font-bold text-ink leading-tight">Served</span>
+              <span class="text-[9px] font-medium text-inkMuted">सर्व हो गया</span>
             </div>
           </div>
 

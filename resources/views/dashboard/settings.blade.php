@@ -302,7 +302,7 @@
               </div>
 
               <!-- Cover Image Preview Banner -->
-              <div class="relative h-24 rounded-[14px] bg-gradient-to-r from-emerald-900 to-stone-900 border border-[var(--border)] overflow-hidden shadow-sm flex items-center justify-center group">
+              <div class="relative h-24 rounded-2xl bg-brand-800 border border-emerald-950/15 overflow-hidden shadow-micro flex items-center justify-center group">
                 <img id="sett-cover-img" src="{{ $owner->cover_image_url ?? '' }}" alt="Cover" class="{{ $owner && $owner->cover_image_url ? '' : 'hidden' }} absolute inset-0 w-full h-full object-cover">
                 <div id="sett-cover-fallback" class="{{ $owner && $owner->cover_image_url ? 'hidden' : '' }} text-center text-white/70 text-xs font-medium flex items-center gap-1.5 px-3">
                   <i data-lucide="image" class="w-4 h-4 shrink-0"></i>
@@ -601,7 +601,7 @@
 
       <!-- Upgrade Button -->
       <div class="pt-2">
-        <button onclick="openUpgradeModal()" class="w-full sm:w-auto px-6 py-3 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-sm shadow-lg transition-all duration-300 flex items-center justify-center gap-2">
+        <button onclick="openUpgradeModal()" class="btn-brand w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 min-h-[44px]">
           <i data-lucide="zap" class="w-4 h-4"></i>
           <span>Upgrade Plan</span>
         </button>
@@ -1345,17 +1345,17 @@
           Switch to ${altLabel}
         </button>`;
       } else if (isCurrent && !isFree) {
-        buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-xs shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">
+        buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="btn-brand w-full py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 upgrade-btn min-h-[42px]" data-plan-id="${plan.id}">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           Renew Plan — ${upgradeCurrencySymbol}${formattedDisplay}${unitLabel === '/6 months' ? '/6mo' : '/mo'}
         </button>`;
       } else if (isFree) {
-        buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-bold text-xs transition flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">
+        buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="btn-surface w-full py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 upgrade-btn min-h-[42px]" data-plan-id="${plan.id}">
           <i data-lucide="arrow-down" class="w-4 h-4"></i>
           Switch to Free
         </button>`;
       } else {
-        buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="w-full py-3 px-4 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-600 hover:from-emerald-600 hover:to-[var(--accent)] text-white font-bold text-xs shadow-md hover:shadow-lg transition-all duration-300 flex items-center justify-center gap-2 upgrade-btn" data-plan-id="${plan.id}">
+        buttonHtml = `<button onclick="initiateUpgrade('${plan.id}')" class="btn-brand w-full py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 upgrade-btn min-h-[42px]" data-plan-id="${plan.id}">
           <i data-lucide="zap" class="w-4 h-4"></i>
           ${isUpgrade ? 'Upgrade Now' : 'Switch Plan'} — ${upgradeCurrencySymbol}${formattedDisplay}${unitLabel === '/6 months' ? '/6mo' : '/mo'}
         </button>`;
@@ -1459,7 +1459,7 @@
           contact: orderData.owner_phone || currentProfile?.phone || '',
         },
         theme: {
-          color: '#034d37',
+          color: '#064E3B',
         },
         handler: async function(response) {
           await verifyUpgradePayment(planId, response);

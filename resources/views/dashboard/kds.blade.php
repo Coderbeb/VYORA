@@ -161,11 +161,11 @@
       const esc = window.escapeHtml;
       const kitchenItems = (order.items || []).filter(isKitchenDish);
       const itemsList = kitchenItems.map(i => {
-        const variantTag = i.selectedVariant ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-500/30 ml-1.5">${esc(i.selectedVariant)}</span>` : '';
+        const variantTag = i.selectedVariant ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 text-[10px] font-bold border border-amber-200 ml-1.5">${esc(i.selectedVariant)}</span>` : '';
         const addonsTags = (i.selectedAddons && i.selectedAddons.length > 0)
-          ? i.selectedAddons.map(a => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold border border-emerald-500/20 mr-1">+ ${esc(a.name || a)}</span>`).join('')
+          ? i.selectedAddons.map(a => `<span class="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 text-[9px] font-bold border border-brand-200 mr-1">+ ${esc(a.name || a)}</span>`).join('')
           : '';
-        const notesTag = i.notes ? `<div class="text-[10px] text-amber-800 dark:text-amber-300 font-semibold italic mt-0.5 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> ${esc(i.notes)}</div>` : '';
+        const notesTag = i.notes ? `<div class="text-[10px] text-amber-800 font-semibold italic mt-0.5 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> ${esc(i.notes)}</div>` : '';
 
         return `
           <li class="flex flex-col py-1.5 border-b border-[var(--border)] last:border-0">

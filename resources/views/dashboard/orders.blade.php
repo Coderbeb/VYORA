@@ -29,11 +29,8 @@
     background: transparent;
   }
   .lane-scroll::-webkit-scrollbar-thumb {
-    background: rgba(3, 77, 55, 0.15);
+    background: rgba(6, 78, 59, 0.16);
     border-radius: 9999px;
-  }
-  [data-theme="dark"] .lane-scroll::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.15);
   }
 </style>
 @endpush
@@ -128,10 +125,10 @@
   </div>
 
   <!-- Live Waiter & Water Table Calls Strip (Auto-shown when tables call) -->
-  <div id="waiter-calls-panel" class="hidden p-3.5 rounded-xl bg-amber-50/90 border-2 border-amber-300 shadow-xs space-y-2.5">
+  <div id="waiter-calls-panel" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 shadow-micro space-y-2.5">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
         <h3 class="font-bold text-xs uppercase tracking-wider text-amber-900">Active Table Service Calls</h3>
         <span id="waiter-calls-count" class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-mono font-bold text-[11px]">0</span>
       </div>

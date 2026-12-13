@@ -25,121 +25,129 @@
 @endpush
 
 @section('content')
-<div class="flex min-h-screen relative" id="dashboard-wrapper">
+<div class="flex min-h-screen relative bg-canvas saas-grid text-ink" id="dashboard-wrapper">
   <!-- Mobile Sidebar Backdrop Overlay -->
-  <div id="mobile-overlay" class="fixed inset-0 bg-black/50 z-40 md:hidden hidden transition-opacity duration-300" onclick="toggleMobileSidebar()"></div>
+  <div id="mobile-overlay" class="fixed inset-0 bg-ink/40 z-40 md:hidden hidden transition-opacity duration-200 backdrop-blur-[2px]" onclick="toggleMobileSidebar()"></div>
 
-  <!-- Sidebar Navigation -->
-  <aside id="main-sidebar" class="fixed md:sticky top-0 left-0 h-screen z-50 flex flex-col justify-between bg-[var(--bg-sidebar)] text-[var(--text-sidebar-primary)] transition-all duration-300 -translate-x-full md:translate-x-0 w-[240px] md:w-[var(--sidebar-width)] shadow-xl md:shadow-none border-r border-[var(--border-sidebar)]">
+  <!-- Crisp Light 2D Architectural Sidebar (Matches Landing & Super Admin) -->
+  <aside id="main-sidebar" class="fixed md:sticky top-0 left-0 h-dvh z-50 flex flex-col justify-between bg-white text-ink transition-all duration-200 -translate-x-full md:translate-x-0 w-[240px] md:w-[var(--sidebar-width)] border-r border-emerald-950/10 shadow-layer-2 md:shadow-none">
     <div class="flex flex-col h-full overflow-y-auto overflow-x-hidden">
       <!-- Brand Logo Header -->
-      <div class="flex items-center justify-between p-4 border-b border-[var(--border-sidebar)]">
-        <a href="/dashboard" class="flex items-center gap-2.5 text-white text-xl font-bold tracking-tight font-serif">
-          <x-vyora-logo size="sm" dark />
-          <span class="sidebar-label transition-opacity duration-200 font-bold tracking-tight">Vyora</span>
+      <div class="h-16 px-4 flex items-center justify-between border-b border-emerald-950/10 shrink-0">
+        <a href="/dashboard" class="flex items-center gap-2.5 min-w-0">
+          <x-vyora-logo size="sm" />
+          <div class="sidebar-label min-w-0">
+            <span class="block font-display font-extrabold text-base tracking-[-0.03em] text-ink leading-none">Vyora</span>
+            <span class="block font-mono text-[9px] font-semibold uppercase tracking-widest text-brand-700 mt-0.5">Workspace</span>
+          </div>
         </a>
-        <button onclick="toggleSidebarCollapse()" class="hidden md:flex p-1.5 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition" title="Toggle Sidebar">
+        <button onclick="toggleSidebarCollapse()" class="hidden md:flex p-1.5 rounded-lg border border-emerald-950/10 text-inkMuted hover:text-ink hover:bg-canvas transition" title="Toggle Sidebar" aria-label="Toggle Sidebar">
           <i data-lucide="chevron-left" id="collapse-icon" class="w-4 h-4 transition-transform duration-200"></i>
         </button>
-        <button onclick="toggleMobileSidebar()" class="md:hidden p-1.5 rounded-lg hover:bg-white/10 text-white transition">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button onclick="toggleMobileSidebar()" class="md:hidden p-1.5 rounded-lg text-inkSecondary hover:bg-canvas transition min-h-[36px] min-w-[36px] flex items-center justify-center" aria-label="Close Menu">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
       <!-- Navigation Menu Items -->
-      <nav class="flex-1 px-3 py-4 space-y-6">
+      <nav class="flex-1 px-3 py-4 space-y-5" aria-label="Workspace Navigation">
         <!-- Overview Link -->
         <div>
-          <a href="/dashboard" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius-md)] text-sm font-medium transition {{ request()->is('dashboard') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-semibold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+          <a href="/dashboard" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
             <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
-            <span class="sidebar-label">Overview</span>
+            <span class="sidebar-label truncate">Overview</span>
           </a>
         </div>
 
         <!-- Dining & Kitchen Operations (Visible for Restaurant & Both) -->
         <div id="nav-restaurant-section" class="restaurant-only-nav">
-          <div class="sidebar-section-title px-3 mb-2 text-xs font-bold uppercase tracking-wider text-white/50">Dining & Kitchen</div>
+          <div class="sidebar-section-title px-3 mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-inkMuted">Dining &amp; Kitchen</div>
           <div class="space-y-1">
-            <a href="/dashboard/orders" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/orders*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+            <a href="/dashboard/orders" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/orders*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label">Live Orders</span>
+              <span class="sidebar-label truncate">Live Orders</span>
             </a>
-            <a href="/dashboard/kds" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/kds*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+            <a href="/dashboard/kds" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/kds*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="chef-hat" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label">Kitchen KDS</span>
+              <span class="sidebar-label truncate">Kitchen KDS</span>
             </a>
-            <a href="/dashboard/billing" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/billing*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+            <a href="/dashboard/billing" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/billing*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label">Table Billing</span>
+              <span class="sidebar-label truncate">Table Billing</span>
             </a>
-            <a href="/dashboard/menu" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/menu*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+            <a href="/dashboard/menu" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/menu*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="utensils-crossed" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label">Menu Catalog</span>
+              <span class="sidebar-label truncate">Menu Catalog</span>
             </a>
-            <a href="/dashboard/tables" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/tables*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+            <a href="/dashboard/tables" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/tables*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label">Tables & QR</span>
+              <span class="sidebar-label truncate">Tables &amp; QR</span>
             </a>
           </div>
         </div>
 
         <!-- Hotel Management Section (Visible for Hotel & Both) -->
         <div id="nav-hotel-section" class="hotel-only-nav" style="display: none;">
-          <div class="sidebar-section-title px-3 mb-2 text-xs font-bold uppercase tracking-wider text-amber-400">Hotel PMS</div>
+          <div class="sidebar-section-title px-3 mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-700">Hotel PMS</div>
           <div class="space-y-1">
-            <a href="/dashboard/hotel/rooms" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/hotel/rooms*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
-              <i data-lucide="bed-double" class="w-4 h-4 shrink-0 text-amber-400"></i>
-              <span class="sidebar-label">Rooms & Grid</span>
+            @php $actRooms = request()->is('dashboard/hotel/rooms*'); @endphp
+            <a href="/dashboard/hotel/rooms" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actRooms ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="bed-double" class="w-4 h-4 shrink-0 {{ $actRooms ? 'text-white' : 'text-amber-600' }}"></i>
+              <span class="sidebar-label truncate">Rooms &amp; Grid</span>
             </a>
-            <a href="/dashboard/hotel/guests" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/hotel/guests*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
-              <i data-lucide="users" class="w-4 h-4 shrink-0 text-amber-400"></i>
-              <span class="sidebar-label">Guests & Stays</span>
+            @php $actGuests = request()->is('dashboard/hotel/guests*'); @endphp
+            <a href="/dashboard/hotel/guests" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actGuests ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="users" class="w-4 h-4 shrink-0 {{ $actGuests ? 'text-white' : 'text-amber-600' }}"></i>
+              <span class="sidebar-label truncate">Guests &amp; Stays</span>
             </a>
-            <a href="/dashboard/hotel/services" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/hotel/services*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
-              <i data-lucide="bell" class="w-4 h-4 shrink-0 text-amber-400"></i>
-              <span class="sidebar-label">Housekeeping</span>
+            @php $actServices = request()->is('dashboard/hotel/services*'); @endphp
+            <a href="/dashboard/hotel/services" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actServices ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="bell" class="w-4 h-4 shrink-0 {{ $actServices ? 'text-white' : 'text-amber-600' }}"></i>
+              <span class="sidebar-label truncate">Housekeeping</span>
             </a>
-            <a href="/dashboard/hotel/partner" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/hotel/partner*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
-              <i data-lucide="link" class="w-4 h-4 shrink-0 text-amber-400"></i>
-              <span class="sidebar-label">Partner Dining</span>
+            @php $actPartner = request()->is('dashboard/hotel/partner*'); @endphp
+            <a href="/dashboard/hotel/partner" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actPartner ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="link" class="w-4 h-4 shrink-0 {{ $actPartner ? 'text-white' : 'text-amber-600' }}"></i>
+              <span class="sidebar-label truncate">Partner Dining</span>
             </a>
-            <a href="/dashboard/orders" id="hotel-orders-nav-link" style="display: none;" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-semibold transition {{ request()->is('dashboard/orders*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-bold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
-              <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0 text-amber-400"></i>
-              <span class="sidebar-label">Room Dining Orders</span>
+            @php $actHotelOrders = request()->is('dashboard/orders*'); @endphp
+            <a href="/dashboard/orders" id="hotel-orders-nav-link" style="display: none;" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actHotelOrders ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0 {{ $actHotelOrders ? 'text-white' : 'text-amber-600' }}"></i>
+              <span class="sidebar-label truncate">Room Dining Orders</span>
             </a>
           </div>
         </div>
 
         <!-- Analytics & Settings -->
         <div>
-          <div class="sidebar-section-title px-3 mb-2 text-[10px] font-bold uppercase tracking-wider text-white/40">Analytics & Admin</div>
+          <div class="sidebar-section-title px-3 mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-inkMuted">Analytics &amp; Admin</div>
           <div class="space-y-1">
-            <a href="/dashboard/reports" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-medium transition {{ request()->is('dashboard/reports*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-semibold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+            <a href="/dashboard/reports" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/reports*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label">Reports</span>
+              <span class="sidebar-label truncate">Reports</span>
             </a>
-            <a href="/dashboard/staff" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-medium transition {{ request()->is('dashboard/staff*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-semibold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+            <a href="/dashboard/staff" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/staff*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label">Team & Staff</span>
+              <span class="sidebar-label truncate">Team &amp; Staff</span>
             </a>
-            <a href="/dashboard/settings" class="nav-link flex items-center gap-3 px-3 py-2 rounded-[var(--radius-md)] text-sm font-medium transition {{ request()->is('dashboard/settings*') ? 'bg-[var(--bg-sidebar-active)] text-[var(--text-sidebar-active)] font-semibold' : 'text-white/80 hover:bg-[var(--bg-sidebar-hover)] hover:text-white' }}">
+            <a href="/dashboard/settings" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/settings*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-              <span class="sidebar-label">Settings</span>
+              <span class="sidebar-label truncate">Settings</span>
             </a>
           </div>
         </div>
       </nav>
 
       <!-- Venue Info Footer -->
-      <div class="p-4 border-t border-[var(--border-sidebar)] text-xs text-white/60 flex items-center gap-3">
-        <div class="w-8 h-8 rounded-full bg-[var(--accent-2)]/20 text-[var(--accent-2)] flex items-center justify-center font-bold shrink-0">
+      <div class="p-3.5 border-t border-emerald-950/10 bg-canvas/60 text-xs flex items-center gap-2.5 shrink-0">
+        <div class="w-8 h-8 rounded-lg bg-brand-700 text-white flex items-center justify-center font-display font-bold text-xs shrink-0">
           <span id="sidebar-avatar-initial">V</span>
         </div>
         <div class="overflow-hidden sidebar-label min-w-0">
-          <p id="sidebar-restaurant-name" class="font-semibold text-white truncate">My Venue</p>
+          <p id="sidebar-restaurant-name" class="font-bold text-ink truncate">My Venue</p>
           <div class="flex items-center gap-1.5 truncate mt-0.5">
-            <p id="sidebar-username" class="text-[10px] text-white/50 truncate">@owner</p>
-            <span id="sidebar-role-badge" class="hidden px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-white/10 text-white/90 shrink-0"></span>
+            <p id="sidebar-username" class="font-mono text-[10px] text-inkMuted truncate">@owner</p>
+            <span id="sidebar-role-badge" class="hidden px-1.5 py-0.5 rounded bg-brand-50 border border-brand-200 font-mono text-[9px] font-bold uppercase tracking-wider text-brand-700 shrink-0"></span>
           </div>
         </div>
       </div>
@@ -147,62 +155,62 @@
   </aside>
 
   <!-- Main Content Body -->
-  <div class="flex-1 flex flex-col min-w-0 bg-[var(--bg-base)]">
-    <!-- Topbar Header -->
-    <header id="dashboard-topbar" class="sticky top-0 z-30 flex items-center justify-between px-4 md:px-8 py-3 bg-[var(--bg-topbar)] backdrop-blur-md border-b border-[var(--border)] transition-colors">
-      <div class="flex items-center gap-3">
-        <button onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] transition">
-          <i data-lucide="menu" class="w-5 h-5"></i>
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Topbar Header (Matches SuperAdmin frosted 2D header) -->
+    <header id="dashboard-topbar" class="sticky top-0 z-30 flex items-center justify-between px-4 md:px-7 py-3 bg-white/90 backdrop-blur-md border-b border-emerald-950/10">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-xl border border-emerald-950/10 bg-white hover:bg-canvas transition min-h-[40px] min-w-[40px] flex items-center justify-center" aria-label="Open menu">
+          <i data-lucide="menu" class="w-4 h-4 text-ink"></i>
         </button>
-        <div>
-          <h1 class="font-sans font-black text-xl md:text-2xl text-slate-900 tracking-tight">
+        <div class="min-w-0">
+          <h1 class="font-display font-extrabold text-lg sm:text-xl text-ink tracking-tight truncate">
             @yield('page_title', 'Dashboard')
           </h1>
-          <span id="business-type-badge" class="hidden sm:inline-block text-[10px] font-extrabold text-[var(--accent)] uppercase tracking-wider">RESTAURANT POS</span>
+          <span id="business-type-badge" class="hidden sm:inline-block font-mono text-[10px] font-bold text-brand-700 uppercase tracking-wider">RESTAURANT POS</span>
         </div>
       </div>
 
       <!-- Topbar Actions -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Live Waiter Call Indicator (shown when tables call waiter/water) -->
-        <a href="/dashboard/orders" id="topbar-waiter-alert-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-700 hover:bg-amber-500/25 text-xs font-bold transition animate-pulse">
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <!-- Live Waiter Call Indicator -->
+        <a href="/dashboard/orders" id="topbar-waiter-alert-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 text-xs font-bold transition min-h-[36px]">
           <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-600"></i>
           <span id="topbar-waiter-alert-count">0</span>
           <span class="hidden sm:inline">Table Call</span>
         </a>
 
-        <!-- Sound Alert Toggle & Test -->
-        <button onclick="window.toggleGlobalSoundMute()" id="topbar-sound-btn" class="flex items-center gap-1.5 px-2.5 py-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] text-xs font-semibold transition cursor-pointer" title="Toggle & Test Alert Chime">
-          <i data-lucide="volume-2" id="topbar-sound-icon" class="w-4 h-4 text-emerald-600"></i>
+        <!-- Sound Alert Toggle -->
+        <button onclick="window.toggleGlobalSoundMute()" id="topbar-sound-btn" class="btn-surface flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer min-h-[38px]" title="Toggle & Test Alert Chime">
+          <i data-lucide="volume-2" id="topbar-sound-icon" class="w-4 h-4 text-brand-700"></i>
           <span id="topbar-sound-label" class="hidden md:inline">Sound On</span>
         </button>
 
         <!-- User Profile Dropdown -->
         <div class="relative" id="profile-dropdown-container">
-          <button onclick="toggleProfileDropdown()" class="flex items-center gap-2 p-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] transition">
-            <div class="w-7 h-7 rounded-full bg-[var(--accent)] text-white flex items-center justify-center text-xs font-bold font-serif">
+          <button onclick="toggleProfileDropdown()" class="btn-surface flex items-center gap-2 p-1.5 rounded-xl min-h-[38px]" aria-label="Account Menu">
+            <div class="w-7 h-7 rounded-lg bg-brand-700 text-white flex items-center justify-center text-xs font-display font-bold">
               <span id="topbar-avatar-initial">V</span>
             </div>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[var(--text-muted)]"></i>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-inkMuted"></i>
           </button>
 
           <!-- Dropdown Menu -->
-          <div id="profile-dropdown" class="absolute right-0 mt-2 w-56 bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] py-2 hidden z-50">
-            <div class="px-4 py-2 border-b border-[var(--border)]">
-              <p class="text-xs font-bold text-[var(--text-primary)]" id="dropdown-owner-name">Owner</p>
-              <p class="text-[10px] text-[var(--text-muted)] truncate" id="dropdown-email">owner@example.com</p>
-              <span id="dropdown-role-label" class="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-[var(--accent)]/10 text-[var(--accent)] hidden"></span>
+          <div id="profile-dropdown" class="absolute right-0 mt-2 w-56 bg-white border border-emerald-950/10 rounded-2xl shadow-layer-2 py-2 hidden z-50">
+            <div class="px-4 py-2 border-b border-emerald-950/10">
+              <p class="text-xs font-bold text-ink" id="dropdown-owner-name">Owner</p>
+              <p class="font-mono text-[10px] text-inkMuted truncate" id="dropdown-email">owner@example.com</p>
+              <span id="dropdown-role-label" class="inline-block mt-1 px-1.5 py-0.5 rounded bg-brand-50 border border-brand-200 font-mono text-[9px] font-bold uppercase tracking-wider text-brand-700 hidden"></span>
             </div>
-            <a href="/dashboard/settings" id="dropdown-settings-link" class="flex items-center gap-2 px-4 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
+            <a href="/dashboard/settings" id="dropdown-settings-link" class="flex items-center gap-2 px-4 py-2 text-xs text-inkSecondary hover:bg-canvas hover:text-ink font-medium">
               <i data-lucide="settings" class="w-3.5 h-3.5"></i>
               <span>Venue Settings</span>
             </a>
-            <button onclick="openChangePasswordModal()" class="w-full flex items-center gap-2 px-4 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
+            <button onclick="openChangePasswordModal()" class="w-full flex items-center gap-2 px-4 py-2 text-xs text-inkSecondary hover:bg-canvas hover:text-ink font-medium">
               <i data-lucide="lock" class="w-3.5 h-3.5"></i>
               <span>Change Password</span>
             </button>
-            <div class="border-t border-[var(--border)] my-1"></div>
-            <button onclick="logoutOwner()" class="w-full flex items-center gap-2 px-4 py-2 text-xs text-red-600 hover:bg-red-500/10">
+            <div class="border-t border-emerald-950/10 my-1"></div>
+            <button onclick="logoutOwner()" class="w-full flex items-center gap-2 px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50">
               <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
               <span>Sign Out</span>
             </button>
@@ -212,69 +220,76 @@
     </header>
 
     <!-- Main Dashboard Body Content -->
-    <main class="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">
+    <main class="flex-1 p-4 md:p-7 max-w-7xl w-full mx-auto">
       @yield('dashboard_content')
     </main>
   </div>
 </div>
 
-<!-- Change Password Modal -->
-<div id="password-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
-  <div class="bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] w-full max-w-md p-6">
-    <div class="flex items-center justify-between pb-3 border-b border-[var(--border)] mb-4">
-      <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Change Password</h3>
-      <button onclick="closeChangePasswordModal()" class="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
+<!-- Change Password Modal (2D Tray/Sheet Layering) -->
+<div id="password-modal" class="fixed inset-0 bg-ink/40 z-50 flex items-center justify-center p-4 hidden backdrop-blur-xs">
+  <div class="ui-tray rounded-[26px] p-2 shadow-layer-2 w-full max-w-md">
+    <div class="ui-sheet rounded-[20px] p-6">
+      <div class="flex items-center justify-between pb-3.5 border-b border-emerald-950/10 mb-4">
+        <div>
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-brand-700">Security</span>
+          <h3 class="font-display font-bold text-lg text-ink">Change Password</h3>
+        </div>
+        <button onclick="closeChangePasswordModal()" class="p-1.5 rounded-lg text-inkMuted hover:text-ink hover:bg-canvas min-h-[36px] min-w-[36px] flex items-center justify-center" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="submitChangePassword(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-ink mb-1">Current Password or PIN</label>
+          <input type="password" id="modal-curr-pass" required class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink min-h-[42px]">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink mb-1">New Password or Quick PIN (min 4 characters)</label>
+          <input type="password" id="modal-new-pass" required minlength="4" class="w-full px-3 py-2 text-sm bg-canvas border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink min-h-[42px]">
+        </div>
+        <div id="modal-pass-error" class="text-xs font-semibold text-red-600 hidden"></div>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeChangePasswordModal()" class="btn-surface px-4 py-2 text-xs font-semibold rounded-xl min-h-[40px]">Cancel</button>
+          <button type="submit" id="modal-pass-btn" class="btn-brand px-5 py-2 text-xs font-bold rounded-xl min-h-[40px]">Update Password</button>
+        </div>
+      </form>
     </div>
-    <form onsubmit="submitChangePassword(event)" class="space-y-4">
-      <div>
-        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">Current Password or PIN</label>
-        <input type="password" id="modal-curr-pass" required class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">New Password or Quick PIN (min 4 characters)</label>
-        <input type="password" id="modal-new-pass" required minlength="4" class="w-full px-3 py-2 text-sm bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]">
-      </div>
-      <div id="modal-pass-error" class="text-xs text-red-500 hidden"></div>
-      <div class="flex justify-end gap-3 pt-2">
-        <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2 text-xs font-semibold rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]">Cancel</button>
-        <button type="submit" id="modal-pass-btn" class="px-4 py-2 text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-sm">Update Password</button>
-      </div>
-    </form>
   </div>
 </div>
 
-<!-- Subscription Expiring Soon Daily Pop-up -->
-<div id="expiry-warning-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
-  <div class="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-xl)] shadow-2xl overflow-hidden">
-    <div class="px-6 py-4 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <span class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
-          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-        </span>
-        <div>
-          <h3 class="font-serif font-bold text-base text-[var(--text-primary)]">Subscription Expiring Soon</h3>
-          <p id="expiry-modal-subtitle" class="text-[11px] font-semibold text-amber-700"></p>
+<!-- Subscription Expiring Soon Daily Pop-up (2D Tray/Sheet Layering) -->
+<div id="expiry-warning-modal" class="fixed inset-0 bg-ink/40 z-50 flex items-center justify-center p-4 hidden backdrop-blur-xs">
+  <div class="ui-tray rounded-[26px] p-2 shadow-layer-2 w-full max-w-md">
+    <div class="ui-sheet rounded-[20px] overflow-hidden">
+      <div class="px-6 py-4 bg-amber-50 border-b border-amber-200/80 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          </span>
+          <div>
+            <h3 class="font-display font-bold text-base text-ink">Subscription Expiring Soon</h3>
+            <p id="expiry-modal-subtitle" class="text-[11px] font-semibold text-amber-700"></p>
+          </div>
         </div>
-      </div>
-      <button type="button" onclick="closeExpiryWarningModal()" aria-label="Close notification" class="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition">
-        <i data-lucide="x" class="w-4 h-4"></i>
-      </button>
-    </div>
-    <div class="p-6 space-y-4">
-      <p id="expiry-modal-message" class="text-sm text-[var(--text-secondary)] leading-relaxed"></p>
-      <div class="p-3 rounded-[var(--radius-md)] bg-[var(--bg-base)] border border-[var(--border)] text-xs text-[var(--text-muted)]">
-        After expiration, your account will automatically switch to the <strong class="text-[var(--text-primary)]">Free</strong> plan. Renew now to keep your current limits and features uninterrupted.
-      </div>
-      <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-1">
-        <button type="button" onclick="closeExpiryWarningModal()" class="px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-[var(--radius-md)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition">
-          Close
+        <button type="button" onclick="closeExpiryWarningModal()" aria-label="Close notification" class="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-inkMuted hover:text-ink hover:bg-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
-        <button type="button" onclick="renewFromExpiryModal()" class="px-5 py-2.5 min-h-[44px] text-xs font-bold rounded-[var(--radius-md)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white shadow-sm flex items-center justify-center gap-1.5 transition">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-          <span>Renew Now</span>
-        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <p id="expiry-modal-message" class="text-sm text-inkSecondary leading-relaxed"></p>
+        <div class="p-3 rounded-xl bg-canvas border border-emerald-950/10 text-xs text-inkMuted">
+          After expiration, your account will automatically switch to the <strong class="text-ink">Free</strong> plan. Renew now to keep your current limits and features uninterrupted.
+        </div>
+        <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-1">
+          <button type="button" onclick="closeExpiryWarningModal()" class="btn-surface px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-xl">
+            Close
+          </button>
+          <button type="button" onclick="renewFromExpiryModal()" class="btn-brand px-5 py-2.5 min-h-[44px] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Renew Now</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

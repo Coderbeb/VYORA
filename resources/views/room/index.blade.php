@@ -3,34 +3,34 @@
 @section('title', 'Guest Room Portal')
 
 @section('content')
-<div class="min-h-screen pb-32 bg-[var(--bg-base)] text-[var(--text-primary)]">
-  <!-- Top Bar -->
-  <header class="sticky top-0 z-30 bg-[var(--bg-surface)]/90 backdrop-blur-md border-b border-[var(--border)] px-4 py-3 shadow-sm">
-    <div class="max-w-2xl mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div id="room-hotel-logo-box" class="w-9 h-9 rounded-xl bg-[var(--accent)] text-white flex items-center justify-center font-serif font-bold text-sm shadow-sm shrink-0 overflow-hidden">
+<div class="min-h-screen pb-32 bg-canvas saas-grid text-ink">
+  <!-- Top Bar (2D Architectural Sheet) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-emerald-950/10 px-4 py-3 shadow-micro">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="room-hotel-logo-box" class="w-9 h-9 rounded-xl bg-brand-700 text-white flex items-center justify-center font-display font-bold text-sm shadow-micro shrink-0 overflow-hidden">
           <span id="room-hotel-logo-fallback" class="w-full h-full flex items-center justify-center"><i data-lucide="hotel" class="w-4 h-4"></i></span>
         </div>
-        <div>
-          <h1 id="hotel-name-header" class="font-serif font-bold text-base tracking-tight truncate max-w-[180px] sm:max-w-xs">Loading Portal...</h1>
+        <div class="min-w-0">
+          <h1 id="hotel-name-header" class="font-display font-extrabold text-base tracking-tight text-ink truncate max-w-[180px] sm:max-w-xs">Loading Portal...</h1>
           <div class="flex items-center gap-1.5">
-            <span class="inline-block px-2 py-0.5 rounded-full bg-[var(--accent-glow)] text-[var(--accent)] font-bold text-[10px] uppercase tracking-wide">
+            <span class="inline-block px-2 py-0.5 rounded-full bg-brand-50 border border-brand-200/70 text-brand-700 font-mono font-bold text-[10px] uppercase tracking-wide">
               Room #{{ $roomNumber }}
             </span>
-            <span id="guest-greeting-badge" class="text-[11px] text-[var(--text-secondary)] font-medium"></span>
+            <span id="guest-greeting-badge" class="text-[11px] text-inkSecondary font-medium truncate"></span>
           </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button id="room-tracking-btn" onclick="toggleTrackingSheet()" class="hidden px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-amber-500/10 text-amber-600 border border-amber-500/20 font-bold text-xs flex items-center gap-1 animate-pulse">
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="room-tracking-btn" onclick="toggleTrackingSheet()" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs flex items-center gap-1 shadow-micro">
           <i data-lucide="clock" class="w-3.5 h-3.5"></i>
           <span>Track Status</span>
         </button>
         <!-- Bilingual Switcher Pill [ EN | हिन्दी ] -->
-        <div class="flex items-center rounded-full p-0.5 border border-slate-300 dark:border-zinc-700 bg-[var(--bg-base)] text-xs font-bold shadow-2xs">
-          <button type="button" id="room-lang-btn-en" onclick="setRoomLanguage('en')" class="px-2 py-0.5 rounded-full text-[11px] font-bold transition-all bg-[#034d37] text-white shadow-xs cursor-pointer">EN</button>
-          <button type="button" id="room-lang-btn-hi" onclick="setRoomLanguage('hi')" class="px-2 py-0.5 rounded-full text-[11px] font-bold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 cursor-pointer">हिन्दी</button>
+        <div class="flex items-center rounded-full p-0.5 border border-emerald-950/15 bg-tray text-xs font-bold">
+          <button type="button" id="room-lang-btn-en" onclick="setRoomLanguage('en')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all bg-brand-700 text-white shadow-micro cursor-pointer">EN</button>
+          <button type="button" id="room-lang-btn-hi" onclick="setRoomLanguage('hi')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all text-inkSecondary hover:text-ink cursor-pointer">हिन्दी</button>
         </div>
 
       </div>
@@ -40,16 +40,16 @@
   <!-- Main Container -->
   <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
     <!-- Portal Navigation Tabs (Dining / Housekeeping / Concierge) -->
-    <div class="grid grid-cols-3 gap-2 p-1 rounded-[var(--radius-md)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm">
-      <button onclick="switchPortalTab('dining')" id="btn-tab-dining" class="py-2 text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--accent)] text-white shadow-sm transition flex items-center justify-center gap-1.5">
+    <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-tray border border-emerald-950/10 shadow-tray-inset">
+      <button onclick="switchPortalTab('dining')" id="btn-tab-dining" class="py-2 text-xs font-bold rounded-lg bg-brand-700 text-white shadow-micro transition flex items-center justify-center gap-1.5 min-h-[38px]">
         <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
         <span>Dining</span>
       </button>
-      <button onclick="switchPortalTab('housekeeping')" id="btn-tab-housekeeping" class="py-2 text-xs font-semibold rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition flex items-center justify-center gap-1.5">
+      <button onclick="switchPortalTab('housekeeping')" id="btn-tab-housekeeping" class="py-2 text-xs font-semibold rounded-lg text-inkSecondary hover:text-ink transition flex items-center justify-center gap-1.5 min-h-[38px]">
         <i data-lucide="bed-double" class="w-3.5 h-3.5"></i>
         <span>Housekeeping</span>
       </button>
-      <button onclick="switchPortalTab('concierge')" id="btn-tab-concierge" class="py-2 text-xs font-semibold rounded-[var(--radius-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition flex items-center justify-center gap-1.5">
+      <button onclick="switchPortalTab('concierge')" id="btn-tab-concierge" class="py-2 text-xs font-semibold rounded-lg text-inkSecondary hover:text-ink transition flex items-center justify-center gap-1.5 min-h-[38px]">
         <i data-lucide="bell" class="w-3.5 h-3.5"></i>
         <span>Concierge</span>
       </button>
@@ -58,30 +58,30 @@
     <!-- 1. TAB: ROOM SERVICE DINING -->
     <div id="tab-content-dining" class="space-y-4">
       <!-- Provider Notice -->
-      <div id="food-billing-banner" class="p-3 rounded-[var(--radius-md)] bg-blue-500/10 border border-blue-500/20 text-xs text-blue-800 dark:text-blue-200 flex items-center justify-between">
+      <div id="food-billing-banner" class="p-3 rounded-xl bg-brand-50 border border-brand-200/80 text-xs font-medium text-brand-800 flex items-center justify-between">
         <span id="food-billing-text">Room Service Orders are charged to your Room Folio</span>
       </div>
 
       <!-- Search Input -->
       <div class="relative">
-        <input type="text" id="dish-search" oninput="filterDishes()" placeholder="Search room service menu..." class="w-full pl-9 pr-4 py-2.5 text-xs bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-md)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] shadow-sm">
-        <i data-lucide="search" class="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <input type="text" id="dish-search" oninput="filterDishes()" placeholder="Search room service menu..." class="w-full pl-9 pr-4 py-2.5 text-xs bg-white border border-emerald-950/15 rounded-xl focus:outline-none focus:border-brand-700 text-ink shadow-micro min-h-[42px]">
+        <i data-lucide="search" class="w-4 h-4 text-inkMuted absolute left-3 top-1/2 -translate-y-1/2"></i>
       </div>
 
-      <!-- Dietary Filter Tabs (Veg vs Non-Veg with authentic luxury vector emblems) -->
-      <div class="flex items-center gap-1.5 p-1 rounded-[var(--radius-lg)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-xs text-xs font-bold">
-        <button onclick="setRoomDietFilter('all')" id="room-diet-tab-all" class="flex-1 py-1.5 rounded-[var(--radius-md)] text-center transition bg-[var(--accent)] text-white shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+      <!-- Dietary Filter Tabs -->
+      <div class="flex items-center gap-1.5 p-1 rounded-xl bg-tray border border-emerald-950/10 shadow-tray-inset text-xs font-bold">
+        <button onclick="setRoomDietFilter('all')" id="room-diet-tab-all" class="flex-1 py-1.5 rounded-lg text-center transition bg-brand-700 text-white shadow-micro flex items-center justify-center gap-1.5 cursor-pointer min-h-[36px]">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
           <span>All</span>
         </button>
-        <button onclick="setRoomDietFilter('veg')" id="room-diet-tab-veg" class="flex-1 py-1.5 rounded-[var(--radius-md)] text-center transition text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 flex items-center justify-center gap-1.5 cursor-pointer">
+        <button onclick="setRoomDietFilter('veg')" id="room-diet-tab-veg" class="flex-1 py-1.5 rounded-lg text-center transition text-emerald-800 hover:bg-white flex items-center justify-center gap-1.5 cursor-pointer min-h-[36px]">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none">
             <rect x="1" y="1" width="14" height="14" rx="3.5" stroke="#059669" stroke-width="1.8" fill="#ECFDF5"/>
             <circle cx="8" cy="8" r="3.5" fill="#059669"/>
           </svg>
           <span>Pure Veg</span>
         </button>
-        <button onclick="setRoomDietFilter('nonveg')" id="room-diet-tab-nonveg" class="flex-1 py-1.5 rounded-[var(--radius-md)] text-center transition text-orange-700 dark:text-orange-400 hover:bg-orange-500/10 flex items-center justify-center gap-1.5 cursor-pointer">
+        <button onclick="setRoomDietFilter('nonveg')" id="room-diet-tab-nonveg" class="flex-1 py-1.5 rounded-lg text-center transition text-orange-800 hover:bg-white flex items-center justify-center gap-1.5 cursor-pointer min-h-[36px]">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none">
             <rect x="1" y="1" width="14" height="14" rx="3.5" stroke="#DC2626" stroke-width="1.8" fill="#FEF2F2"/>
             <polygon points="8,4.2 12,11.5 4,11.5" fill="#DC2626"/>
@@ -90,20 +90,20 @@
         </button>
       </div>
 
-      <!-- Quick Price Sort Filters (Low to High / High to Low) -->
+      <!-- Quick Price Sort Filters -->
       <div class="flex items-center justify-between gap-2 px-1">
-        <span class="text-[11px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1">
-          <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-inkMuted flex items-center gap-1">
+          <svg class="w-3.5 h-3.5 text-inkMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
           <span>Sort:</span>
         </span>
         <div class="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-          <button onclick="setRoomSortFilter('default')" id="room-sort-btn-default" class="px-3 py-1 rounded-full text-[11px] font-black bg-[#034d37] text-white shadow-xs transition shrink-0 cursor-pointer">
+          <button onclick="setRoomSortFilter('default')" id="room-sort-btn-default" class="px-3 py-1 rounded-full text-[11px] font-bold bg-brand-700 text-white shadow-micro transition shrink-0 cursor-pointer">
             Recommended
           </button>
-          <button onclick="setRoomSortFilter('price_asc')" id="room-sort-btn-price_asc" class="px-3 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-white text-slate-700 hover:border-slate-400 transition shrink-0 flex items-center gap-1 cursor-pointer">
+          <button onclick="setRoomSortFilter('price_asc')" id="room-sort-btn-price_asc" class="px-3 py-1 rounded-full text-[11px] font-bold border border-emerald-950/15 bg-white text-inkSecondary hover:text-ink transition shrink-0 flex items-center gap-1 cursor-pointer">
             <span>₹ Low → High</span>
           </button>
-          <button onclick="setRoomSortFilter('price_desc')" id="room-sort-btn-price_desc" class="px-3 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-white text-slate-700 hover:border-slate-400 transition shrink-0 flex items-center gap-1 cursor-pointer">
+          <button onclick="setRoomSortFilter('price_desc')" id="room-sort-btn-price_desc" class="px-3 py-1 rounded-full text-[11px] font-bold border border-emerald-950/15 bg-white text-inkSecondary hover:text-ink transition shrink-0 flex items-center gap-1 cursor-pointer">
             <span>₹ High → Low</span>
           </button>
         </div>
@@ -1187,41 +1187,41 @@
       let statusTitleHi = 'ऑर्डर मिला';
       let statusMsgEn = 'Kitchen received ticket';
       let statusMsgHi = 'किचन को आपका ऑर्डर मिल गया है';
-      let statusColor = 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/20';
+      let statusColor = 'text-orange-700 bg-orange-50 border-orange-200';
 
       if (order.status === 'preparing') {
         statusTitleEn = 'Cooking';
         statusTitleHi = 'पक रहा है';
         statusMsgEn = 'Chef is cooking in kitchen';
         statusMsgHi = 'किचन में आपका खाना पक रहा है';
-        statusColor = 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20';
+        statusColor = 'text-amber-700 bg-amber-50 border-amber-200';
       } else if (order.status === 'ready') {
         statusTitleEn = 'On the Way';
         statusTitleHi = 'निकल चुका है';
         statusMsgEn = 'On the way to Room #' + ROOM_NUMBER;
         statusMsgHi = 'कमरा #' + ROOM_NUMBER + ' के लिए निकल चुका है';
-        statusColor = 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+        statusColor = 'text-brand-700 bg-brand-50 border-brand-200';
       } else if (order.status === 'completed') {
         statusTitleEn = 'Delivered';
         statusTitleHi = 'पहुंच गया';
         statusMsgEn = 'Delivered to room';
         statusMsgHi = 'आपके कमरे में डिलीवर हो गया है';
-        statusColor = 'text-slate-600 dark:text-slate-400 bg-slate-500/10 border-slate-500/20';
+        statusColor = 'text-inkSecondary bg-tray border-emerald-950/10';
       }
 
       card.innerHTML = `
-        <div class="flex justify-between items-center pb-2 border-b border-[var(--border)]">
+        <div class="flex justify-between items-center pb-2 border-b border-emerald-950/10">
           <div class="flex items-center gap-1.5">
-            <span class="w-6 h-6 rounded-md bg-[var(--accent-glow)] text-[var(--accent)] flex items-center justify-center">
+            <span class="w-6 h-6 rounded-md bg-brand-50 text-brand-700 flex items-center justify-center">
               <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
             </span>
-            <span class="font-bold text-xs text-[var(--text-primary)]">Room Service Meal · रूम सर्विस मील</span>
+            <span class="font-bold text-xs text-ink">Room Service Meal · रूम सर्विस मील</span>
           </div>
-          <span class="font-mono font-bold text-xs text-[var(--accent)]">₹${parseFloat(order.total_amount).toFixed(2)}</span>
+          <span class="font-mono font-bold text-xs text-brand-700">₹${parseFloat(order.total_amount).toFixed(2)}</span>
         </div>
         <div class="pt-1">
           <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-bold ${statusColor}">
-            <span class="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
             <span>${statusTitleEn} · ${statusTitleHi}</span>
             <span class="text-[10px] font-normal opacity-75 hidden sm:inline">• ${statusMsgHi}</span>
           </span>
@@ -1233,11 +1233,11 @@
     // Render Service Requests
     activeLiveServices.forEach(srv => {
       const card = document.createElement('div');
-      card.className = 'p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)] flex items-center justify-between';
+      card.className = 'p-4 rounded-2xl bg-white border border-emerald-950/10 flex items-center justify-between';
 
-      let statusBadge = '<span class="px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20 font-bold text-[10px]">Pending · अनुरोध मिला</span>';
-      if (srv.status === 'in_progress') statusBadge = '<span class="px-2.5 py-1 rounded-full bg-blue-500/10 text-blue-600 border border-blue-500/20 font-bold text-[10px] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping"></span> Staff En Route · स्टाफ रास्ते में है</span>';
-      else if (srv.status === 'completed') statusBadge = '<span class="px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-bold text-[10px]">Resolved · पूरा हो गया</span>';
+      let statusBadge = '<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px]">Pending · अनुरोध मिला</span>';
+      if (srv.status === 'in_progress') statusBadge = '<span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[10px] flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Staff En Route · स्टाफ रास्ते में है</span>';
+      else if (srv.status === 'completed') statusBadge = '<span class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 font-bold text-[10px]">Resolved · पूरा हो गया</span>';
 
       card.innerHTML = `
         <div>

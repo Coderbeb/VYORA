@@ -394,7 +394,7 @@
           </button>
         ` : `<div class="p-2 rounded bg-emerald-500/10 text-center text-[11px] font-semibold text-emerald-700">Clean &amp; Ready for Guests</div>`;
       } else if (room.status === 'occupied') {
-        statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 font-bold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span> Occupied</span>';
+        statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 font-bold text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span> Occupied</span>';
         statusColor = 'border-l-4 border-l-blue-500';
         mainAction = perms.canFrontDesk
           ? (activeBooking ? `

@@ -215,13 +215,13 @@
           <span id="cart-badge" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[var(--accent)] text-white text-[10px] font-bold flex items-center justify-center shadow-sm">0</span>
         </div>
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]" id="label-takeaway-cart">Takeaway Cart</span>
-          <div class="font-serif font-black text-lg text-[var(--text-primary)]">
+          <span class="font-mono text-[10px] font-bold uppercase tracking-wider text-inkMuted" id="label-takeaway-cart">Takeaway Cart</span>
+          <div class="font-display font-black text-lg text-ink">
             ₹<span id="cart-total-amount">0.00</span>
           </div>
         </div>
       </div>
-      <button onclick="openCheckoutModal()" class="px-5 py-2.5 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-700 hover:from-emerald-700 hover:to-[var(--accent)] text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center gap-2 active:scale-95 cursor-pointer">
+      <button onclick="openCheckoutModal()" class="btn-brand px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 active:scale-95 cursor-pointer min-h-[42px]">
         <span id="btn-text-proceed">Proceed to Pickup & Pay</span>
         <i data-lucide="arrow-right" class="w-4 h-4"></i>
       </button>
@@ -398,18 +398,18 @@
             <span id="summary-items-count">0 items</span>
           </div>
           <div id="summary-items-list" class="max-h-44 overflow-y-auto space-y-2 text-xs text-[var(--text-secondary)] divide-y divide-[var(--border)] pr-1"></div>
-          <div class="border-t border-[var(--border)] pt-2 flex items-center justify-between font-serif font-black text-base text-[var(--text-primary)]">
+          <div class="border-t border-emerald-950/10 pt-2 flex items-center justify-between font-display font-black text-base text-ink">
             <span>Total Payable</span>
             <span>₹<span id="summary-total-amount">0.00</span></span>
           </div>
         </div>
 
         <!-- Status / Error message container -->
-        <div id="checkout-error" class="hidden p-3 rounded-[var(--radius-sm)] bg-red-500/10 border border-red-500/20 text-xs text-red-600 font-semibold"></div>
+        <div id="checkout-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-semibold"></div>
 
         <!-- Submit Button -->
         <div class="pt-2">
-          <button type="submit" id="btn-pay-submit" class="w-full py-3.5 px-4 rounded-[var(--radius-md)] bg-gradient-to-r from-[var(--accent)] to-emerald-700 hover:from-emerald-700 hover:to-[var(--accent)] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+          <button type="submit" id="btn-pay-submit" class="btn-brand w-full py-3.5 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-95 min-h-[46px]">
             <i data-lucide="lock" class="w-4 h-4"></i>
             <span>Pay Online (UPI / Card) • ₹<span id="btn-pay-amount">0.00</span></span>
           </button>
@@ -1479,7 +1479,7 @@
           type: 'takeaway',
         },
         theme: {
-          color: '#034d37',
+          color: '#064E3B',
         },
         modal: {
           ondismiss: function() {
