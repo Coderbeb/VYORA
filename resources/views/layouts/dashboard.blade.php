@@ -312,8 +312,15 @@
           <span class="hidden sm:inline">Table Call</span>
         </a>
 
+        <!-- App Install & Background Alerts Quick Control (All Roles) -->
+        <button onclick="window.openAppAlertsModal()" id="topbar-alerts-btn" class="btn-surface relative flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer min-h-[38px]" title="Install App &amp; Background Alerts" aria-label="Install App and Background Alerts">
+          <i data-lucide="bell" id="topbar-alerts-icon" class="w-4 h-4 text-brand-700"></i>
+          <span id="topbar-alerts-label" class="hidden lg:inline">Alerts</span>
+          <span id="topbar-alerts-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+        </button>
+
         <!-- Sound Alert Toggle -->
-        <button onclick="window.toggleGlobalSoundMute()" id="topbar-sound-btn" class="btn-surface flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer min-h-[38px]" title="Toggle & Test Alert Chime">
+        <button onclick="window.toggleGlobalSoundMute()" id="topbar-sound-btn" class="btn-surface flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer min-h-[38px]" title="Toggle &amp; Test Alert Chime">
           <i data-lucide="volume-2" id="topbar-sound-icon" class="w-4 h-4 text-brand-700"></i>
           <span id="topbar-sound-label" class="hidden md:inline">Sound On</span>
         </button>
@@ -352,10 +359,112 @@
       </div>
     </header>
 
+    <!-- Soft Dismissible Banner for Installing PWA & Enabling Closed-App Order Alerts -->
+    <div id="pwa-alerts-banner" class="hidden mx-4 md:mx-7 mt-4 p-3.5 rounded-2xl bg-brand-700 text-white shadow-layer-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+          <i data-lucide="bell-ring" class="w-4 h-4 text-emerald-200"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="font-display font-bold text-xs sm:text-sm leading-tight">Get order alerts even when Vyora is closed</p>
+          <p class="text-[11px] text-emerald-100/90 mt-0.5 truncate sm:whitespace-normal">Install the Vyora app &amp; turn on background notifications for instant alerts with our smooth chime.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="window.openAppAlertsModal()" class="px-3.5 py-2 rounded-xl bg-white text-brand-800 hover:bg-emerald-50 text-xs font-bold transition min-h-[38px] cursor-pointer">
+          Set Up Now
+        </button>
+        <button type="button" onclick="window.dismissPwaBanner()" aria-label="Dismiss alert setup banner" class="p-2 rounded-xl text-emerald-100 hover:text-white hover:bg-white/10 transition min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
     <!-- Main Dashboard Body Content -->
     <main class="flex-1 p-4 md:p-7 max-w-7xl w-full mx-auto">
       @yield('dashboard_content')
     </main>
+  </div>
+</div>
+
+<!-- App Install & Background Alerts Modal (Accessible to Owners & All Staff Roles) -->
+<div id="app-alerts-modal" class="fixed inset-0 bg-ink/40 z-50 flex items-center justify-center p-4 hidden backdrop-blur-xs">
+  <div class="ui-tray rounded-[26px] p-2 shadow-layer-2 w-full max-w-md max-h-[92dvh] overflow-y-auto">
+    <div class="ui-sheet rounded-[20px] p-5 sm:p-6 space-y-5">
+      <div class="flex items-start justify-between gap-3 pb-3.5 border-b border-emerald-950/10">
+        <div class="flex items-center gap-2.5">
+          <img src="/icons/icon-192.png" alt="Vyora" class="w-10 h-10 rounded-xl shadow-micro shrink-0" />
+          <div>
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-brand-700">Vyora App</span>
+            <h3 class="font-display font-bold text-base text-ink leading-tight">Install &amp; Background Alerts</h3>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeAppAlertsModal()" aria-label="Close alerts dialog" class="p-1.5 rounded-lg text-inkMuted hover:text-ink hover:bg-canvas min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 1. Install App Card -->
+      <div class="p-4 rounded-2xl bg-canvas border border-emerald-950/10 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="smartphone" class="w-4 h-4 text-brand-700"></i>
+            <span class="text-xs font-bold text-ink">1. Install Vyora App</span>
+          </div>
+          <span id="modal-pwa-install-badge" class="px-2 py-0.5 rounded-full bg-white border border-emerald-950/10 font-mono text-[10px] font-bold text-inkMuted">Checking…</span>
+        </div>
+        <p id="modal-pwa-install-desc" class="text-xs text-inkSecondary leading-relaxed">Add Vyora to your phone, tablet, or desktop home screen for quick launch and reliable alerts.</p>
+        <button type="button" id="modal-pwa-install-btn" onclick="window.handleModalInstallClick()" class="btn-surface w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[42px] cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4 text-brand-700"></i>
+          <span>Install App</span>
+        </button>
+      </div>
+
+      <!-- 2. Background Push Notifications Card -->
+      <div class="p-4 rounded-2xl bg-canvas border border-emerald-950/10 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-brand-700"></i>
+            <span class="text-xs font-bold text-ink">2. Alerts When App Is Closed</span>
+          </div>
+          <span id="modal-push-status-badge" class="px-2 py-0.5 rounded-full bg-white border border-emerald-950/10 font-mono text-[10px] font-bold text-inkMuted">Checking…</span>
+        </div>
+        <p id="modal-push-status-desc" class="text-xs text-inkSecondary leading-relaxed">Receive instant notifications for incoming orders and service calls even if the browser is closed.</p>
+        <div class="flex items-center gap-2">
+          <button type="button" id="modal-push-toggle-btn" onclick="window.handleModalPushToggle()" class="btn-brand flex-1 py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[42px] cursor-pointer">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span>Enable Alerts</span>
+          </button>
+          <button type="button" id="modal-push-test-btn" onclick="window.handleModalPushTest()" class="btn-surface py-2.5 px-3.5 rounded-xl text-xs font-bold min-h-[42px] hidden cursor-pointer">
+            Test
+          </button>
+        </div>
+        <p id="modal-push-feedback" class="hidden text-[11px] font-semibold rounded-xl px-3 py-2"></p>
+        <p class="text-[10px] text-inkMuted leading-snug">Tip: On closed devices, your phone/OS plays its default notification chime. Inside Vyora, our custom smooth chime plays automatically.</p>
+      </div>
+
+      <!-- 3. Smooth Sound Preview -->
+      <div class="p-4 rounded-2xl bg-canvas border border-emerald-950/10 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="music" class="w-4 h-4 text-brand-700"></i>
+            <span class="text-xs font-bold text-ink">3. In-App Chime Preview</span>
+          </div>
+          <span id="modal-sound-vol-label" class="font-mono text-[10px] font-bold text-inkMuted">90%</span>
+        </div>
+        <input type="range" id="modal-sound-volume" min="10" max="100" step="5" value="90" oninput="window.handleModalVolumeChange(this.value)" class="w-full accent-[#064E3B] cursor-pointer" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="window.playNotificationSound('order', true)" class="btn-surface py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[40px] cursor-pointer">
+            <i data-lucide="play" class="w-3.5 h-3.5 text-brand-700"></i>
+            <span>Order Chime</span>
+          </button>
+          <button type="button" onclick="window.playNotificationSound('waiter', true)" class="btn-surface py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 min-h-[40px] cursor-pointer">
+            <i data-lucide="bell" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>Service Bell</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -438,6 +547,186 @@
   window.__seenPendingOrderIds = window.__seenPendingOrderIds || new Set();
   window.__realtimePollInitialized = false;
   window.__realtimePollTimer = null;
+
+  window.syncAlertsUi = async function() {
+    if (!window.vyoraPwa) return;
+    try {
+      const state = await window.vyoraPwa.getState();
+      const dot = document.getElementById('topbar-alerts-dot');
+      const icon = document.getElementById('topbar-alerts-icon');
+      const banner = document.getElementById('pwa-alerts-banner');
+
+      if (dot) dot.classList.toggle('hidden', !state.subscribed);
+      if (icon) {
+        icon.setAttribute('data-lucide', state.subscribed ? 'bell-ring' : 'bell');
+        icon.className = state.subscribed ? 'w-4 h-4 text-emerald-600' : 'w-4 h-4 text-brand-700';
+      }
+
+      if (banner) {
+        const needsAction = (!state.subscribed && state.configured && state.permission !== 'denied') || (!state.standalone && state.canInstallPrompt);
+        if (needsAction && window.vyoraPwa.shouldShowSoftBanner()) {
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      // Sync modal UI if open
+      const instBadge = document.getElementById('modal-pwa-install-badge');
+      const instDesc = document.getElementById('modal-pwa-install-desc');
+      const instBtn = document.getElementById('modal-pwa-install-btn');
+      if (instBadge && instDesc && instBtn) {
+        if (state.standalone) {
+          instBadge.textContent = 'Installed';
+          instBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[10px] font-bold text-emerald-700';
+          instDesc.textContent = 'Vyora is running as an installed app on this device.';
+          instBtn.classList.add('hidden');
+        } else if (state.ios) {
+          instBadge.textContent = 'iOS Steps';
+          instBadge.className = 'px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 font-mono text-[10px] font-bold text-amber-700';
+          instDesc.textContent = 'In Safari, tap the Share button (□↑) then choose "Add to Home Screen". Open Vyora from your Home Screen to turn on push alerts.';
+          instBtn.classList.remove('hidden');
+          instBtn.querySelector('span').textContent = 'Show Install Tip';
+        } else if (state.canInstallPrompt) {
+          instBadge.textContent = 'Ready';
+          instBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[10px] font-bold text-emerald-700';
+          instDesc.textContent = 'Install Vyora directly on this device for app-like speed and instant background notifications.';
+          instBtn.classList.remove('hidden');
+          instBtn.querySelector('span').textContent = 'Install Vyora App';
+        } else {
+          instBadge.textContent = 'Browser Menu';
+          instBadge.className = 'px-2 py-0.5 rounded-full bg-white border border-emerald-950/10 font-mono text-[10px] font-bold text-inkMuted';
+          instDesc.textContent = 'Open your browser menu (⋮) and tap "Install app" or "Add to Home Screen" to install Vyora.';
+          instBtn.classList.add('hidden');
+        }
+      }
+
+      const pushBadge = document.getElementById('modal-push-status-badge');
+      const pushDesc = document.getElementById('modal-push-status-desc');
+      const pushBtn = document.getElementById('modal-push-toggle-btn');
+      const testBtn = document.getElementById('modal-push-test-btn');
+      if (pushBadge && pushDesc && pushBtn && testBtn) {
+        if (!state.pushSupported) {
+          pushBadge.textContent = state.ios && !state.standalone ? 'Install First' : 'Unavailable';
+          pushBadge.className = 'px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 font-mono text-[10px] font-bold text-amber-700';
+          pushDesc.textContent = state.ios && !state.standalone
+            ? 'On iPhone/iPad, install Vyora to your Home Screen first to enable background notifications.'
+            : 'Background push requires HTTPS and a modern browser (Chrome, Edge, Firefox, or iOS 16.4+ installed app).';
+          pushBtn.disabled = true;
+          pushBtn.classList.add('opacity-60');
+          testBtn.classList.add('hidden');
+        } else if (!state.configured) {
+          pushBadge.textContent = 'Setup Needed';
+          pushBadge.className = 'px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 font-mono text-[10px] font-bold text-amber-700';
+          pushDesc.textContent = 'Server VAPID push keys are not set yet. Ask the administrator to run php artisan webpush:vapid --write.';
+          pushBtn.disabled = true;
+          pushBtn.classList.add('opacity-60');
+          testBtn.classList.add('hidden');
+        } else if (state.permission === 'denied') {
+          pushBadge.textContent = 'Blocked';
+          pushBadge.className = 'px-2 py-0.5 rounded-full bg-red-50 border border-red-200 font-mono text-[10px] font-bold text-red-700';
+          pushDesc.textContent = 'Notifications are blocked in your browser site settings. Re-allow them there to receive alerts.';
+          pushBtn.disabled = true;
+          pushBtn.classList.add('opacity-60');
+          testBtn.classList.add('hidden');
+        } else if (state.subscribed) {
+          pushBadge.textContent = 'Active';
+          pushBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[10px] font-bold text-emerald-700';
+          pushDesc.textContent = 'This device will receive order and service alerts even when the browser is closed.';
+          pushBtn.disabled = false;
+          pushBtn.className = 'btn-surface flex-1 py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[42px] cursor-pointer text-red-600';
+          pushBtn.querySelector('span').textContent = 'Disable Alerts';
+          testBtn.classList.remove('hidden');
+        } else {
+          pushBadge.textContent = 'Off';
+          pushBadge.className = 'px-2 py-0.5 rounded-full bg-white border border-emerald-950/10 font-mono text-[10px] font-bold text-inkMuted';
+          pushDesc.textContent = 'Turn on background alerts so incoming orders and table/room calls wake this device immediately.';
+          pushBtn.disabled = false;
+          pushBtn.className = 'btn-brand flex-1 py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[42px] cursor-pointer';
+          pushBtn.querySelector('span').textContent = 'Enable Alerts';
+          testBtn.classList.add('hidden');
+        }
+      }
+
+      const volSlider = document.getElementById('modal-sound-volume');
+      const volLabel = document.getElementById('modal-sound-vol-label');
+      if (volSlider && volLabel) {
+        const pct = Math.round((state.audioVolume || 0.9) * 100);
+        volSlider.value = pct;
+        volLabel.textContent = pct + '%';
+      }
+
+      if (window.lucide) lucide.createIcons();
+    } catch (e) {}
+  };
+
+  window.openAppAlertsModal = function() {
+    const modal = document.getElementById('app-alerts-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    window.syncAlertsUi();
+  };
+
+  window.closeAppAlertsModal = function() {
+    const modal = document.getElementById('app-alerts-modal');
+    if (modal) modal.classList.add('hidden');
+  };
+
+  window.dismissPwaBanner = function() {
+    const banner = document.getElementById('pwa-alerts-banner');
+    if (banner) banner.classList.add('hidden');
+    window.vyoraPwa?.dismissBanner();
+  };
+
+  window.handleModalInstallClick = async function() {
+    await window.vyoraPwa?.promptInstall();
+    window.syncAlertsUi();
+  };
+
+  window.handleModalPushToggle = async function() {
+    const fb = document.getElementById('modal-push-feedback');
+    if (fb) fb.classList.add('hidden');
+    const state = await window.vyoraPwa?.getState();
+    const res = state?.subscribed
+      ? await window.vyoraPwa.unsubscribe()
+      : await window.vyoraPwa.subscribe();
+    if (fb && res) {
+      fb.textContent = res.message || '';
+      fb.className = res.ok
+        ? 'text-[11px] font-semibold rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800'
+        : 'text-[11px] font-semibold rounded-xl px-3 py-2 bg-red-50 border border-red-200 text-red-700';
+      fb.classList.remove('hidden');
+    }
+    window.syncAlertsUi();
+  };
+
+  window.handleModalPushTest = async function() {
+    const fb = document.getElementById('modal-push-feedback');
+    if (fb) {
+      fb.textContent = 'Sending test notification…';
+      fb.className = 'text-[11px] font-semibold rounded-xl px-3 py-2 bg-canvas border border-emerald-950/10 text-inkSecondary';
+      fb.classList.remove('hidden');
+    }
+    const res = await window.vyoraPwa?.sendTest();
+    if (fb && res) {
+      fb.textContent = res.message || '';
+      fb.className = res.ok
+        ? 'text-[11px] font-semibold rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800'
+        : 'text-[11px] font-semibold rounded-xl px-3 py-2 bg-red-50 border border-red-200 text-red-700';
+    }
+    window.syncAlertsUi();
+  };
+
+  window.handleModalVolumeChange = function(pct) {
+    const vol = Math.max(0.1, Math.min(1, Number(pct) / 100));
+    window.setNotificationVolume?.(vol);
+    const volLabel = document.getElementById('modal-sound-vol-label');
+    if (volLabel) volLabel.textContent = Math.round(vol * 100) + '%';
+  };
+
+  window.addEventListener('vyora:pwa:state', () => {
+    window.syncAlertsUi();
+  });
 
   window.syncSoundUi = function() {
     const muted = window.isNotificationMuted ? window.isNotificationMuted() : false;
@@ -583,6 +872,7 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     window.syncSoundUi();
+    setTimeout(() => window.syncAlertsUi(), 400);
     // 1. Instant Cache Hydration (Zero Millisecond Flash)
     try {
       const cachedOwner = JSON.parse(localStorage.getItem('owner') || '{}');
@@ -903,7 +1193,12 @@
     }
   });
 
-  function logoutOwner() {
+  async function logoutOwner() {
+    try {
+      if (window.vyoraPwa && typeof window.vyoraPwa.cleanupOnLogout === 'function') {
+        await window.vyoraPwa.cleanupOnLogout();
+      }
+    } catch (e) {}
     localStorage.removeItem('token');
     localStorage.removeItem('qrestro_token');
     localStorage.removeItem('owner');

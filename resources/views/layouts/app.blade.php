@@ -8,6 +8,13 @@
   @if(!request()->is('order*') && !request()->is('room*') && !request()->is('takeaway*'))
   <link rel="icon" type="image/svg+xml" href="{{ asset('images/vyora-logo.svg') }}">
   <link rel="alternate icon" href="{{ asset('images/vyora-logo.svg') }}">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#064E3B">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Vyora">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   @endif
 
   <!-- Modern 2D SaaS Typography: Plus Jakarta Sans + Inter + JetBrains Mono -->
@@ -96,9 +103,18 @@
     window.PUSHER_KEY = "{{ env('PUSHER_APP_KEY') }}";
     window.PUSHER_CLUSTER = "{{ env('PUSHER_APP_CLUSTER', 'mt1') }}";
 
-    // Audio chime notification synthesizer (with browser autoplay unlock)
+    // Smooth Audio Chime Engine (preloaded WAV buffers + warm harmonic Web Audio fallback)
     window.__vyoraAudioCtx = null;
     window.__vyoraAudioUnlocked = false;
+    window.__vyoraAudioBuffers = { order: null, waiter: null };
+    window.__vyoraAudioLoading = false;
+    window.__vyoraAudioLastPlayedAt = 0;
+
+    window.VYORA_AUDIO_FILES = {
+      order: '/audio/vyora-order-chime.wav',
+      waiter: '/audio/vyora-service-bell.wav',
+    };
+
     window.getAudioContext = function() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
@@ -107,11 +123,42 @@
       }
       return window.__vyoraAudioCtx;
     };
+
+    window.getNotificationVolume = function() {
+      const raw = parseFloat(localStorage.getItem('vyora_audio_volume'));
+      if (!Number.isFinite(raw)) return 0.9;
+      return Math.max(0.05, Math.min(1, raw));
+    };
+
+    window.setNotificationVolume = function(vol) {
+      const v = Math.max(0.05, Math.min(1, Number(vol) || 0.9));
+      localStorage.setItem('vyora_audio_volume', String(v));
+      window.dispatchEvent(new CustomEvent('vyora:sound:changed', { detail: { muted: window.isNotificationMuted(), volume: v } }));
+    };
+
+    window.preloadNotificationAudio = function() {
+      if (window.__vyoraAudioLoading) return;
+      const ctx = window.getAudioContext();
+      if (!ctx) return;
+      window.__vyoraAudioLoading = true;
+      Object.entries(window.VYORA_AUDIO_FILES).forEach(([key, url]) => {
+        if (window.__vyoraAudioBuffers[key]) return;
+        fetch(url, { cache: 'force-cache' })
+          .then(res => res.ok ? res.arrayBuffer() : null)
+          .then(buf => buf ? ctx.decodeAudioData(buf) : null)
+          .then(decoded => {
+            if (decoded) window.__vyoraAudioBuffers[key] = decoded;
+          })
+          .catch(() => {});
+      });
+    };
+
     window.unlockNotificationAudio = function() {
       if (window.__vyoraAudioUnlocked) return;
       try {
         const ctx = window.getAudioContext();
         if (!ctx) return;
+        window.preloadNotificationAudio();
         const cleanup = () => {
           ['pointerdown', 'keydown', 'touchstart'].forEach(evt => {
             document.removeEventListener(evt, window.unlockNotificationAudio);
@@ -126,6 +173,7 @@
         } else {
           window.__vyoraAudioUnlocked = true;
           cleanup();
+          window.dispatchEvent(new CustomEvent('vyora:audio:unlocked'));
         }
       } catch (e) {}
     };
@@ -142,44 +190,87 @@
     window.playNotificationSound = function(variant = 'default', force = false) {
       try {
         if (!force && window.isNotificationMuted()) return;
-        const ctx = window.getAudioContext();
-        if (!ctx) return;
+        // Short debounce when not forced prevents duplicate chimes on simultaneous Pusher + Push events
+        const nowMs = Date.now();
+        if (!force && (nowMs - window.__vyoraAudioLastPlayedAt) < 450) return;
+        window.__vyoraAudioLastPlayedAt = nowMs;
 
-        const scheduleChime = () => {
-          const now = ctx.currentTime;
-          const playTone = (freq, start, dur, peak = 0.18) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.connect(gain);
-            gain.connect(ctx.destination);
+        const key = (variant === 'waiter' || variant === 'bell') ? 'waiter' : 'order';
+        const volume = window.getNotificationVolume();
+        const ctx = window.getAudioContext();
+
+        const playFallbackOsc = (audioCtx) => {
+          const now = audioCtx.currentTime;
+          const playTone = (freq, start, dur, peak = 0.22) => {
+            const osc = audioCtx.createOscillator();
+            const overtone = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const overGain = audioCtx.createGain();
             osc.type = 'sine';
+            overtone.type = 'sine';
             osc.frequency.setValueAtTime(freq, start);
+            overtone.frequency.setValueAtTime(freq * 2, start);
+            osc.connect(gain);
+            overtone.connect(overGain);
+            overGain.connect(gain);
+            gain.connect(audioCtx.destination);
+            overGain.gain.setValueAtTime(0.18, start);
             gain.gain.setValueAtTime(0, start);
-            gain.gain.linearRampToValueAtTime(peak, start + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+            gain.gain.linearRampToValueAtTime(peak * volume, start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
             osc.start(start);
+            overtone.start(start);
             osc.stop(start + dur);
+            overtone.stop(start + dur);
           };
 
-          if (variant === 'waiter' || variant === 'bell') {
-            // Crisp 3-note hospitality service bell (G5 -> B5 -> D6)
-            playTone(783.99, now, 0.35, 0.22);
-            playTone(987.77, now + 0.11, 0.35, 0.22);
-            playTone(1174.66, now + 0.22, 0.65, 0.24);
+          if (key === 'waiter') {
+            playTone(783.99, now, 0.42, 0.24);
+            playTone(987.77, now + 0.12, 0.44, 0.24);
+            playTone(1174.66, now + 0.24, 0.72, 0.26);
           } else {
-            playTone(587.33, now, 0.45, 0.16);        // D5
-            playTone(880.00, now + 0.12, 0.60, 0.16);  // A5
+            playTone(523.25, now, 0.50, 0.22);
+            playTone(659.25, now + 0.11, 0.52, 0.24);
+            playTone(783.99, now + 0.22, 0.65, 0.25);
+            playTone(1046.50, now + 0.34, 0.75, 0.20);
           }
         };
 
-        if (ctx.state === 'suspended') {
-          ctx.resume().then(() => {
+        const playDecodedOrFallback = (audioCtx) => {
+          const decoded = window.__vyoraAudioBuffers[key];
+          if (decoded) {
+            const src = audioCtx.createBufferSource();
+            const gain = audioCtx.createGain();
+            src.buffer = decoded;
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            src.connect(gain);
+            gain.connect(audioCtx.destination);
+            src.start(0);
+            return;
+          }
+          window.preloadNotificationAudio();
+          playFallbackOsc(audioCtx);
+        };
+
+        if (ctx) {
+          if (ctx.state === 'suspended') {
+            ctx.resume().then(() => {
+              window.__vyoraAudioUnlocked = true;
+              playDecodedOrFallback(ctx);
+            }).catch(() => {
+              // Secondary HTMLAudio attempt if AudioContext resume is restricted
+              const el = new Audio(window.VYORA_AUDIO_FILES[key]);
+              el.volume = volume;
+              el.play().catch(() => {});
+            });
+          } else {
             window.__vyoraAudioUnlocked = true;
-            scheduleChime();
-          }).catch(err => console.warn('Audio chime waiting for user gesture:', err));
+            playDecodedOrFallback(ctx);
+          }
         } else {
-          window.__vyoraAudioUnlocked = true;
-          scheduleChime();
+          const el = new Audio(window.VYORA_AUDIO_FILES[key]);
+          el.volume = volume;
+          el.play().catch(() => {});
         }
       } catch (err) {
         console.warn('Audio chime blocked or failed:', err);
@@ -252,6 +343,9 @@
       if (window.lucide) lucide.createIcons();
     });
   </script>
+  @if(!request()->is('order*') && !request()->is('room*') && !request()->is('takeaway*'))
+  <script defer src="/js/vyora-pwa.js?v=1"></script>
+  @endif
   @stack('scripts')
 </body>
 </html>

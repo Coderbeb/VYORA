@@ -76,7 +76,6 @@
     });
     window.addEventListener('qrestro:order:updated', () => {
       loadKDS();
-      if (window.playNotificationSound) window.playNotificationSound();
     });
   });
 

@@ -204,7 +204,8 @@ class ServiceRequestController extends Controller
                 ]],
             ];
 
-            BroadcastService::emitToRestaurant($resolvedOwnerId, 'order:new', $formatted);
+            // Skip duplicate push on quick water order because service:request already pushed above
+            BroadcastService::emitToRestaurant($resolvedOwnerId, 'order:new', $formatted, true);
 
             return response()->json([
                 'success' => true,

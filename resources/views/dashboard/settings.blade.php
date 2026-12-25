@@ -183,6 +183,19 @@
       <button 
         type="button" 
         role="tab" 
+        id="tab-alerts" 
+        aria-selected="false" 
+        aria-controls="panel-alerts" 
+        onclick="switchSettingsTab('alerts')"
+        class="settings-tab"
+      >
+        <i data-lucide="bell-ring" class="w-4 h-4 text-emerald-600"></i>
+        <span>App & Alerts</span>
+      </button>
+
+      <button 
+        type="button" 
+        role="tab" 
         id="tab-security" 
         aria-selected="false" 
         aria-controls="panel-security" 
@@ -660,6 +673,125 @@
   </div>
 
   <!-- ═══════════════════════════════════════════════════════════════════
+       PANEL: APP & ALERTS (PWA Install, Background Push & Smooth Sound)
+       ═══════════════════════════════════════════════════════════════════ -->
+  <div role="tabpanel" id="panel-alerts" aria-labelledby="tab-alerts" class="tab-panel space-y-6" hidden>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Install App Card -->
+      <div class="p-5 sm:p-6 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <img src="/icons/icon-192.png" alt="Vyora App" class="w-11 h-11 rounded-xl shadow-sm shrink-0">
+            <div>
+              <h3 class="font-serif font-bold text-base text-[var(--text-primary)]">Vyora App (PWA)</h3>
+              <p class="text-xs text-[var(--text-secondary)]">Install on phone, tablet, or desktop</p>
+            </div>
+          </div>
+          <span id="sett-pwa-badge" class="px-2.5 py-1 rounded-full bg-[var(--bg-base)] border border-[var(--border)] font-mono text-[10px] font-bold text-[var(--text-muted)]">Checking…</span>
+        </div>
+        <p id="sett-pwa-desc" class="text-xs text-[var(--text-secondary)] leading-relaxed">Run Vyora as a standalone app with fast launch, offline fallback, and quick shortcuts for Orders, KDS, and Rooms.</p>
+        <button type="button" id="sett-pwa-install-btn" onclick="handleSettingsInstallApp()" class="btn-brand w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Install Vyora App</span>
+        </button>
+      </div>
+
+      <!-- Sound Settings Card -->
+      <div class="p-5 sm:p-6 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-700 flex items-center justify-center shrink-0">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="font-serif font-bold text-base text-[var(--text-primary)]">Notification Sound</h3>
+              <p class="text-xs text-[var(--text-secondary)]">Smooth chime inside Vyora</p>
+            </div>
+          </div>
+          <button type="button" onclick="window.toggleGlobalSoundMute(); syncSettingsAlertsPanel();" id="sett-sound-mute-btn" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-base)] text-xs font-bold text-[var(--text-primary)] min-h-[36px] cursor-pointer">
+            Sound On
+          </button>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)]">
+            <span>Chime Volume</span>
+            <span id="sett-sound-vol-label" class="font-mono text-[var(--text-primary)]">90%</span>
+          </div>
+          <input type="range" id="sett-sound-vol" min="10" max="100" step="5" value="90" oninput="handleSettingsVolumeChange(this.value)" class="w-full accent-[#064E3B] cursor-pointer">
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="window.playNotificationSound('order', true)" class="btn-surface py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[42px] cursor-pointer">
+            <i data-lucide="play" class="w-3.5 h-3.5 text-emerald-700"></i>
+            <span>Preview Order</span>
+          </button>
+          <button type="button" onclick="window.playNotificationSound('waiter', true)" class="btn-surface py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 min-h-[42px] cursor-pointer">
+            <i data-lucide="bell" class="w-3.5 h-3.5 text-amber-600"></i>
+            <span>Preview Bell</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Background Web Push Notifications Card -->
+    <div class="p-5 sm:p-7 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+        <div>
+          <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Background Notifications (Closed App)</h3>
+          <p class="text-xs text-[var(--text-secondary)] mt-0.5">Receive instant alerts for incoming orders, takeaway pickups, waiter calls, and hotel housekeeping even when Vyora is closed.</p>
+        </div>
+        <span id="sett-push-badge" class="px-3 py-1 rounded-full bg-[var(--bg-base)] border border-[var(--border)] font-mono text-[10px] font-bold uppercase text-[var(--text-muted)] shrink-0">Checking…</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border)] cursor-pointer min-h-[52px]">
+          <div>
+            <p class="text-xs font-bold text-[var(--text-primary)]">New Orders</p>
+            <p class="text-[11px] text-[var(--text-muted)]">Dine-in, takeaway, and room service</p>
+          </div>
+          <input type="checkbox" id="sett-pref-orders" checked onchange="handleSettingsPushPrefsChange()" class="w-4 h-4 accent-[#064E3B] cursor-pointer">
+        </label>
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border)] cursor-pointer min-h-[52px]">
+          <div>
+            <p class="text-xs font-bold text-[var(--text-primary)]">Service &amp; Housekeeping Calls</p>
+            <p class="text-[11px] text-[var(--text-muted)]">Waiter calls, water, and room assistance</p>
+          </div>
+          <input type="checkbox" id="sett-pref-services" checked onchange="handleSettingsPushPrefsChange()" class="w-4 h-4 accent-[#064E3B] cursor-pointer">
+        </label>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <button type="button" id="sett-push-toggle-btn" onclick="handleSettingsPushToggle()" class="btn-brand px-6 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer">
+          <i data-lucide="bell" class="w-4 h-4"></i>
+          <span>Enable Alerts on This Device</span>
+        </button>
+        <button type="button" id="sett-push-test-btn" onclick="handleSettingsPushTest()" class="btn-surface px-5 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[44px] hidden cursor-pointer">
+          <i data-lucide="send" class="w-3.5 h-3.5 text-emerald-700"></i>
+          <span>Send Test Notification</span>
+        </button>
+      </div>
+
+      <p id="sett-push-feedback" class="hidden text-xs font-semibold rounded-xl px-4 py-2.5"></p>
+
+      <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-900 leading-relaxed">
+        <strong>Sound note:</strong> While Vyora is open, our smooth custom chimes play automatically. When the browser or app is completely closed, Android, Windows, macOS, and iOS play the device's system notification sound (and vibrate) due to browser security limits.
+      </div>
+
+      <!-- Registered Devices List -->
+      <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Subscribed Devices (Venue)</h4>
+          <button type="button" onclick="loadSubscribedDevices()" class="text-[11px] font-bold text-[var(--accent)] hover:underline cursor-pointer">Refresh</button>
+        </div>
+        <div id="sett-devices-list" class="space-y-2 text-xs text-[var(--text-muted)]">
+          <div class="p-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border)]">No devices subscribed yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
        PANEL 6: SECURITY & CREDENTIALS
        ═══════════════════════════════════════════════════════════════════ -->
   <div role="tabpanel" id="panel-security" aria-labelledby="tab-security" class="tab-panel space-y-6" hidden>
@@ -735,7 +867,7 @@
     if (tabName === 'brand' || tabName === 'takeaway') {
       tabName = 'profile';
     }
-    const validTabs = ['profile', 'payments', 'plan', 'security'];
+    const validTabs = ['profile', 'payments', 'plan', 'alerts', 'security'];
     if (!validTabs.includes(tabName)) {
       tabName = 'profile';
     }
@@ -764,6 +896,11 @@
 
     if (updateHash && window.location.hash !== '#' + tabName) {
       history.replaceState(null, '', '#' + tabName);
+    }
+
+    if (tabName === 'alerts' && typeof syncSettingsAlertsPanel === 'function') {
+      syncSettingsAlertsPanel();
+      loadSubscribedDevices();
     }
 
     if (window.lucide) {
@@ -882,6 +1019,194 @@
     const hash = window.location.hash.replace('#', '');
     if (hash) {
       switchSettingsTab(hash, false);
+    }
+  });
+
+  // ─── APP INSTALL, WEB PUSH & SOUND SETTINGS ─────────────────────────
+
+  async function syncSettingsAlertsPanel() {
+    if (!window.vyoraPwa) return;
+    const state = await window.vyoraPwa.getState();
+
+    const pwaBadge = document.getElementById('sett-pwa-badge');
+    const pwaDesc = document.getElementById('sett-pwa-desc');
+    const pwaBtn = document.getElementById('sett-pwa-install-btn');
+    if (pwaBadge && pwaDesc && pwaBtn) {
+      if (state.standalone) {
+        pwaBadge.textContent = 'Installed';
+        pwaBadge.className = 'px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[10px] font-bold text-emerald-700';
+        pwaDesc.textContent = 'Vyora is installed and running as a standalone app on this device.';
+        pwaBtn.classList.add('hidden');
+      } else if (state.ios) {
+        pwaBadge.textContent = 'iOS Steps';
+        pwaBadge.className = 'px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 font-mono text-[10px] font-bold text-amber-700';
+        pwaDesc.textContent = 'On iPhone/iPad Safari, tap Share (□↑) → "Add to Home Screen", then open Vyora from your Home Screen.';
+        pwaBtn.classList.remove('hidden');
+      } else {
+        pwaBadge.textContent = state.canInstallPrompt ? 'Ready' : 'Available';
+        pwaBadge.className = 'px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[10px] font-bold text-emerald-700';
+        pwaDesc.textContent = 'Install Vyora directly onto this phone, tablet, or desktop for instant launch and reliable notifications.';
+        pwaBtn.classList.remove('hidden');
+      }
+    }
+
+    const muteBtn = document.getElementById('sett-sound-mute-btn');
+    if (muteBtn) muteBtn.textContent = state.audioMuted ? 'Muted' : 'Sound On';
+    const volSlider = document.getElementById('sett-sound-vol');
+    const volLabel = document.getElementById('sett-sound-vol-label');
+    if (volSlider && volLabel) {
+      const pct = Math.round((state.audioVolume || 0.9) * 100);
+      volSlider.value = pct;
+      volLabel.textContent = pct + '%';
+    }
+
+    const ordPref = document.getElementById('sett-pref-orders');
+    const srvPref = document.getElementById('sett-pref-services');
+    if (ordPref) ordPref.checked = state.notifyOrders;
+    if (srvPref) srvPref.checked = state.notifyServices;
+
+    const pushBadge = document.getElementById('sett-push-badge');
+    const pushBtn = document.getElementById('sett-push-toggle-btn');
+    const testBtn = document.getElementById('sett-push-test-btn');
+    if (pushBadge && pushBtn && testBtn) {
+      if (!state.pushSupported) {
+        pushBadge.textContent = state.ios && !state.standalone ? 'Install App First' : 'Not Supported';
+        pushBadge.className = 'px-3 py-1 rounded-full bg-amber-50 border border-amber-200 font-mono text-[10px] font-bold uppercase text-amber-700 shrink-0';
+        pushBtn.disabled = true;
+        pushBtn.classList.add('opacity-60');
+        testBtn.classList.add('hidden');
+      } else if (!state.configured) {
+        pushBadge.textContent = 'Missing VAPID Keys';
+        pushBadge.className = 'px-3 py-1 rounded-full bg-amber-50 border border-amber-200 font-mono text-[10px] font-bold uppercase text-amber-700 shrink-0';
+        pushBtn.disabled = true;
+        pushBtn.classList.add('opacity-60');
+        testBtn.classList.add('hidden');
+      } else if (state.permission === 'denied') {
+        pushBadge.textContent = 'Blocked in Browser';
+        pushBadge.className = 'px-3 py-1 rounded-full bg-red-50 border border-red-200 font-mono text-[10px] font-bold uppercase text-red-700 shrink-0';
+        pushBtn.disabled = true;
+        pushBtn.classList.add('opacity-60');
+        testBtn.classList.add('hidden');
+      } else if (state.subscribed) {
+        pushBadge.textContent = 'Active';
+        pushBadge.className = 'px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-[10px] font-bold uppercase text-emerald-700 shrink-0';
+        pushBtn.disabled = false;
+        pushBtn.className = 'btn-surface px-6 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer text-red-600';
+        pushBtn.querySelector('span').textContent = 'Disable Alerts on This Device';
+        testBtn.classList.remove('hidden');
+      } else {
+        pushBadge.textContent = 'Off';
+        pushBadge.className = 'px-3 py-1 rounded-full bg-[var(--bg-base)] border border-[var(--border)] font-mono text-[10px] font-bold uppercase text-[var(--text-muted)] shrink-0';
+        pushBtn.disabled = false;
+        pushBtn.className = 'btn-brand px-6 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 min-h-[44px] cursor-pointer';
+        pushBtn.querySelector('span').textContent = 'Enable Alerts on This Device';
+        testBtn.classList.add('hidden');
+      }
+    }
+
+    if (window.lucide) lucide.createIcons();
+  }
+
+  async function handleSettingsInstallApp() {
+    await window.vyoraPwa?.promptInstall();
+    syncSettingsAlertsPanel();
+  }
+
+  function handleSettingsVolumeChange(pct) {
+    const vol = Math.max(0.1, Math.min(1, Number(pct) / 100));
+    window.setNotificationVolume?.(vol);
+    const lbl = document.getElementById('sett-sound-vol-label');
+    if (lbl) lbl.textContent = Math.round(vol * 100) + '%';
+  }
+
+  async function handleSettingsPushPrefsChange() {
+    const ordPref = document.getElementById('sett-pref-orders');
+    const srvPref = document.getElementById('sett-pref-services');
+    await window.vyoraPwa?.updatePrefs({
+      notifyOrders: ordPref ? ordPref.checked : true,
+      notifyServices: srvPref ? srvPref.checked : true,
+    });
+    window.showToast('Alert preferences saved!', 'success');
+  }
+
+  async function handleSettingsPushToggle() {
+    const fb = document.getElementById('sett-push-feedback');
+    if (fb) fb.classList.add('hidden');
+    const state = await window.vyoraPwa?.getState();
+    const res = state?.subscribed
+      ? await window.vyoraPwa.unsubscribe()
+      : await window.vyoraPwa.subscribe({
+          notifyOrders: document.getElementById('sett-pref-orders')?.checked ?? true,
+          notifyServices: document.getElementById('sett-pref-services')?.checked ?? true,
+        });
+    if (fb && res) {
+      fb.textContent = res.message || '';
+      fb.className = res.ok
+        ? 'text-xs font-semibold rounded-xl px-4 py-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800'
+        : 'text-xs font-semibold rounded-xl px-4 py-2.5 bg-red-50 border border-red-200 text-red-700';
+      fb.classList.remove('hidden');
+    }
+    syncSettingsAlertsPanel();
+    loadSubscribedDevices();
+    window.syncAlertsUi?.();
+  }
+
+  async function handleSettingsPushTest() {
+    const fb = document.getElementById('sett-push-feedback');
+    if (fb) {
+      fb.textContent = 'Sending test notification…';
+      fb.className = 'text-xs font-semibold rounded-xl px-4 py-2.5 bg-[var(--bg-base)] border border-[var(--border)] text-[var(--text-secondary)]';
+      fb.classList.remove('hidden');
+    }
+    const res = await window.vyoraPwa?.sendTest();
+    if (fb && res) {
+      fb.textContent = res.message || '';
+      fb.className = res.ok
+        ? 'text-xs font-semibold rounded-xl px-4 py-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800'
+        : 'text-xs font-semibold rounded-xl px-4 py-2.5 bg-red-50 border border-red-200 text-red-700';
+    }
+    syncSettingsAlertsPanel();
+  }
+
+  async function loadSubscribedDevices() {
+    const box = document.getElementById('sett-devices-list');
+    if (!box || !window.vyoraPwa) return;
+    const devices = await window.vyoraPwa.listDevices();
+    if (!devices.length) {
+      box.innerHTML = '<div class="p-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border)] text-[var(--text-muted)]">No devices subscribed yet. Enable alerts above on any phone, tablet, or desktop.</div>';
+      return;
+    }
+    const esc = window.escapeHtml || (s => String(s ?? ''));
+    box.innerHTML = devices.map(d => {
+      const who = d.staffName ? `${esc(d.staffName)} (${esc(d.role)})` : esc(d.role || 'OWNER');
+      const seen = d.lastUsedAt ? new Date(d.lastUsedAt).toLocaleString() : 'Recently';
+      return `
+        <div class="p-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border)] flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-bold text-[var(--text-primary)] truncate">${esc(d.deviceLabel || 'Device')}</p>
+            <p class="text-[11px] text-[var(--text-muted)] truncate">${who} • Last active: ${esc(seen)}</p>
+          </div>
+          <button type="button" onclick="removeSubscribedDevice('${esc(d.id)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-red-600 hover:bg-red-50 border border-red-200/70 shrink-0 cursor-pointer">
+            Remove
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function removeSubscribedDevice(id) {
+    const ok = await window.vyoraPwa?.removeDevice(id);
+    if (ok) {
+      window.showToast('Device removed.', 'success');
+      loadSubscribedDevices();
+      syncSettingsAlertsPanel();
+    }
+  }
+
+  window.addEventListener('vyora:pwa:state', () => {
+    const panel = document.getElementById('panel-alerts');
+    if (panel && !panel.hasAttribute('hidden')) {
+      syncSettingsAlertsPanel();
     }
   });
 

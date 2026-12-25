@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#064E3B" />
+  <title>Offline — Vyora</title>
+  <link rel="icon" type="image/svg+xml" href="/images/vyora-logo.svg" />
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-color: #F6F9F7;
+      background-image: radial-gradient(rgba(6, 78, 59, 0.08) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: #0F1C18;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .tray {
+      width: 100%;
+      max-width: 420px;
+      padding: 8px;
+      border-radius: 26px;
+      background: #EBF1EE;
+      border: 1px solid rgba(6, 40, 30, 0.08);
+      box-shadow: 0 18px 40px -12px rgba(6, 40, 30, 0.14);
+    }
+    .card {
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 0 0 1px rgba(6, 40, 30, 0.06);
+    }
+    .logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      margin: 0 auto 20px;
+      display: block;
+      box-shadow: 0 8px 20px -6px rgba(6, 78, 59, 0.4);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      color: #92400E;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    p {
+      font-size: 14px;
+      line-height: 1.55;
+      color: #445750;
+      margin-bottom: 24px;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    button, a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 0;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #067A59 0%, #064E3B 100%);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(6, 78, 59, 0.25);
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-secondary {
+      background: #F6F9F7;
+      color: #0F1C18;
+      border: 1px solid rgba(6, 40, 30, 0.12);
+    }
+    .status {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #647871;
+    }
+  </style>
+</head>
+<body>
+  <div class="tray">
+    <div class="card">
+      <img src="/icons/icon-192.png" alt="Vyora" class="logo" onerror="this.src='/images/vyora-logo.svg'" />
+      <div class="badge">No Internet Connection</div>
+      <h1>You are currently offline</h1>
+      <p>Vyora needs an active connection to sync live orders, kitchen tickets, and hotel room statuses. Reconnect and retry below.</p>
+      <div class="actions">
+        <button type="button" class="btn-primary" onclick="location.reload()">Try Again</button>
+        <a href="/dashboard" class="btn-secondary">Return to Dashboard</a>
+      </div>
+      <div class="status" id="net-status">Waiting for connection…</div>
+    </div>
+  </div>
+  <script>
+    window.addEventListener('online', () => {
+      const s = document.getElementById('net-status');
+      if (s) s.textContent = 'Connection restored! Reloading…';
+      setTimeout(() => location.reload(), 600);
+    });
+  </script>
+</body>
+</html>

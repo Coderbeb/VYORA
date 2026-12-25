@@ -37,11 +37,11 @@ class BroadcastService
     }
 
     /**
-     * Broadcast an event to a restaurant room.
+     * Broadcast an event to a restaurant room and dispatch Web Push alerts for actionable events.
      * Channel: restaurant.{ownerId}
      * Event: order:new, order:updated, service:request, table:reset
      */
-    public static function emitToRestaurant(string $ownerId, string $event, mixed $data): void
+    public static function emitToRestaurant(string $ownerId, string $event, mixed $data, bool $skipPush = false): void
     {
         $pusher = self::getPusher();
         if ($pusher) {
@@ -49,6 +49,14 @@ class BroadcastService
                 $pusher->trigger("restaurant.{$ownerId}", $event, $data);
             } catch (\Throwable $e) {
                 Log::warning("Pusher trigger failed for event '{$event}': " . $e->getMessage());
+            }
+        }
+
+        if (!$skipPush) {
+            try {
+                WebPushService::dispatchForRestaurant($ownerId, $event, $data);
+            } catch (\Throwable $e) {
+                Log::warning("WebPush dispatch failed for event '{$event}': " . $e->getMessage());
             }
         }
     }

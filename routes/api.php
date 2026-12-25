@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\PlanUpgradeController;
 use App\Http\Controllers\Api\TakeawayController;
 use App\Http\Controllers\Api\SettingsController;
+use App\Http\Controllers\Api\PushSubscriptionController;
 
 // Public Auth Endpoints
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1,auth_login');
@@ -57,6 +58,15 @@ Route::middleware(['jwt.auth'])->group(function () {
     Route::get('/auth/profile', [AuthController::class, 'profile']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     Route::get('/auth/verify', [AuthController::class, 'verify']);
+
+    // PWA Web Push Notification Subscriptions (available to all authenticated owners & staff)
+    Route::prefix('push')->group(function () {
+        Route::get('/public-key', [PushSubscriptionController::class, 'publicKey']);
+        Route::get('/subscriptions', [PushSubscriptionController::class, 'index']);
+        Route::post('/subscribe', [PushSubscriptionController::class, 'store']);
+        Route::delete('/unsubscribe', [PushSubscriptionController::class, 'destroy']);
+        Route::post('/test', [PushSubscriptionController::class, 'test'])->middleware('throttle:6,1,push_test');
+    });
 
     // Dashboard Overview & Live Sidebar Status Dots
     Route::get('/stats', [DashboardController::class, 'stats'])

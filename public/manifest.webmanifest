@@ -1,0 +1,72 @@
+{
+  "id": "/dashboard",
+  "name": "Vyora — Hotel & Restaurant OS",
+  "short_name": "Vyora",
+  "description": "Manage live dining orders, kitchen KDS, table billing, hotel rooms, housekeeping, and guest folios from one app.",
+  "start_url": "/dashboard?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#F6F9F7",
+  "theme_color": "#064E3B",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["business", "food", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live Orders",
+      "short_name": "Orders",
+      "description": "View and accept incoming dining, takeaway, and room service orders",
+      "url": "/dashboard/orders?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Kitchen KDS",
+      "short_name": "KDS",
+      "description": "Open the Kitchen Display System ticket queue",
+      "url": "/dashboard/kds?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Hotel Rooms",
+      "short_name": "Rooms",
+      "description": "Manage hotel room grid, check-ins, and guest folios",
+      "url": "/dashboard/hotel/rooms?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Housekeeping",
+      "short_name": "Services",
+      "description": "Respond to room service and housekeeping requests",
+      "url": "/dashboard/hotel/services?source=shortcut",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

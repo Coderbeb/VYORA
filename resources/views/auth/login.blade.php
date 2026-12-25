@@ -7,6 +7,13 @@
   <meta name="description" content="Sign in to your Vyora hotel, dining, or staff workspace." />
   <link rel="icon" type="image/svg+xml" href="{{ asset('images/vyora-logo.svg') }}" />
   <link rel="alternate icon" href="{{ asset('images/vyora-logo.svg') }}" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#064E3B" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Vyora" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+  <script defer src="/js/vyora-pwa.js?v=1"></script>
 
   <!-- Compiled Tailwind CSS v4 (falls back to CDN only if build manifest is missing) -->
   @if(file_exists(public_path('build/manifest.json')))
@@ -335,7 +342,8 @@
         if (data.success && data.data) {
           localStorage.setItem('token', data.data.token);
           localStorage.setItem('owner', JSON.stringify(data.data.owner));
-          document.cookie = `token=${data.data.token}; path=/; max-age=86400; SameSite=Lax`;
+          const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+          document.cookie = `token=${data.data.token}; path=/; max-age=2592000; SameSite=Lax${secureFlag}`;
 
           const role = (data.data.owner.role || '').toUpperCase();
           const bType = data.data.owner.businessType;
