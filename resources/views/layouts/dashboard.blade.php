@@ -21,6 +21,110 @@
     animation: none;
     mix-blend-mode: normal;
   }
+
+  /* Clean subtle scrollbar for sidebar */
+  .sidebar-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .sidebar-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Polished Collapsed Icon-Rail Sidebar (desktop only so mobile drawer stays full-width) */
+  @media (min-width: 768px) {
+    #main-sidebar.sidebar-collapsed {
+      width: 68px !important;
+    }
+    #main-sidebar.sidebar-collapsed .sidebar-label,
+    #main-sidebar.sidebar-collapsed .sidebar-section-title {
+      display: none !important;
+    }
+    #main-sidebar.sidebar-collapsed .sidebar-brand-header {
+      height: 64px;
+      padding: 0;
+      justify-content: center;
+    }
+    #main-sidebar.sidebar-collapsed #collapse-btn {
+      position: static;
+      width: 40px;
+      height: 32px;
+      padding: 0;
+      margin: 10px auto 0;
+      border-radius: 10px;
+      border: 1px solid rgba(6, 40, 30, 0.12);
+      background: #F6F9F7;
+      color: #445750;
+      box-shadow: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #main-sidebar.sidebar-collapsed #collapse-btn:hover {
+      color: #064E3B;
+      border-color: rgba(6, 78, 59, 0.28);
+      background: #ECFDF5;
+    }
+    #main-sidebar.sidebar-collapsed #collapse-icon {
+      width: 16px;
+      height: 16px;
+      transform: rotate(180deg);
+    }
+    #main-sidebar.sidebar-collapsed nav {
+      padding: 10px 0 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    #main-sidebar.sidebar-collapsed nav > div {
+      width: 100%;
+      margin: 0 !important;
+    }
+    #main-sidebar.sidebar-collapsed nav > div + div {
+      position: relative;
+      padding-top: 8px;
+    }
+    #main-sidebar.sidebar-collapsed nav > div + div::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 1px;
+      background: rgba(6, 40, 30, 0.10);
+    }
+    #main-sidebar.sidebar-collapsed nav > div > div.space-y-1 {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    #main-sidebar.sidebar-collapsed nav > div > div.space-y-1 > * {
+      margin: 0 !important;
+    }
+    #main-sidebar.sidebar-collapsed .nav-link {
+      width: 40px;
+      height: 40px;
+      min-height: 40px;
+      padding: 0;
+      margin: 0 auto;
+      justify-content: center;
+      border-radius: 10px;
+    }
+    #main-sidebar.sidebar-collapsed .nav-link span[id^="nav-dot-"] {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      margin-left: 0;
+    }
+    #main-sidebar.sidebar-collapsed .sidebar-footer {
+      height: 60px;
+      padding: 0;
+      justify-content: center;
+    }
+  }
 </style>
 @endpush
 
@@ -31,23 +135,24 @@
 
   <!-- Crisp Light 2D Architectural Sidebar (Matches Landing & Super Admin) -->
   <aside id="main-sidebar" class="fixed md:sticky top-0 left-0 h-dvh z-50 flex flex-col justify-between bg-white text-ink transition-all duration-200 -translate-x-full md:translate-x-0 w-[240px] md:w-[var(--sidebar-width)] border-r border-emerald-950/10 shadow-layer-2 md:shadow-none">
-    <div class="flex flex-col h-full overflow-y-auto overflow-x-hidden">
+    <div class="sidebar-scroll flex flex-col h-full overflow-y-auto overflow-x-hidden">
       <!-- Brand Logo Header -->
-      <div class="h-16 px-4 flex items-center justify-between border-b border-emerald-950/10 shrink-0">
-        <a href="/dashboard" class="flex items-center gap-2.5 min-w-0">
+      <div class="sidebar-brand-header h-16 px-4 pr-12 flex items-center justify-between border-b border-emerald-950/10 shrink-0">
+        <a href="/dashboard" class="flex items-center gap-2.5 min-w-0" title="Vyora Overview">
           <x-vyora-logo size="sm" />
           <div class="sidebar-label min-w-0">
             <span class="block font-display font-extrabold text-base tracking-[-0.03em] text-ink leading-none">Vyora</span>
             <span class="block font-mono text-[9px] font-semibold uppercase tracking-widest text-brand-700 mt-0.5">Workspace</span>
           </div>
         </a>
-        <button onclick="toggleSidebarCollapse()" class="hidden md:flex p-1.5 rounded-lg border border-emerald-950/10 text-inkMuted hover:text-ink hover:bg-canvas transition" title="Toggle Sidebar" aria-label="Toggle Sidebar">
-          <i data-lucide="chevron-left" id="collapse-icon" class="w-4 h-4 transition-transform duration-200"></i>
-        </button>
         <button onclick="toggleMobileSidebar()" class="md:hidden p-1.5 rounded-lg text-inkSecondary hover:bg-canvas transition min-h-[36px] min-w-[36px] flex items-center justify-center" aria-label="Close Menu">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
+      <!-- Desktop Collapse / Expand Toggle (top-right when expanded, centered inside rail when collapsed) -->
+      <button id="collapse-btn" onclick="toggleSidebarCollapse()" class="hidden md:flex absolute top-4 right-3.5 p-1.5 rounded-lg border border-emerald-950/10 text-inkMuted hover:text-ink hover:bg-canvas transition cursor-pointer z-60" title="Collapse Sidebar" aria-label="Toggle Sidebar">
+        <i data-lucide="chevron-left" id="collapse-icon" class="w-4 h-4 transition-transform duration-200"></i>
+      </button>
 
       <!-- Navigation Menu Items -->
       <nav class="flex-1 px-3 py-4 space-y-5" aria-label="Workspace Navigation">
@@ -148,7 +253,7 @@
       </nav>
 
       <!-- Venue Info Footer -->
-      <div class="p-3.5 border-t border-emerald-950/10 bg-canvas/60 text-xs flex items-center gap-2.5 shrink-0">
+      <div class="sidebar-footer p-3.5 border-t border-emerald-950/10 bg-canvas/60 text-xs flex items-center gap-2.5 shrink-0">
         <div class="w-8 h-8 rounded-lg bg-brand-700 text-white flex items-center justify-center font-display font-bold text-xs shrink-0">
           <span id="sidebar-avatar-initial">V</span>
         </div>
@@ -162,11 +267,30 @@
       </div>
     </div>
   </aside>
+  <script>
+    // Apply saved collapsed state before paint to prevent reload flicker
+    (function() {
+      try {
+        if (localStorage.getItem('vyora_sidebar_collapsed') === 'true') {
+          var sb = document.getElementById('main-sidebar');
+          if (sb) {
+            sb.classList.add('sidebar-collapsed');
+            var btn = document.getElementById('collapse-btn');
+            if (btn) btn.setAttribute('title', 'Expand Sidebar');
+            sb.querySelectorAll('.nav-link').forEach(function(link) {
+              var lbl = link.querySelector('.sidebar-label');
+              if (lbl && lbl.textContent.trim()) link.setAttribute('title', lbl.textContent.trim());
+            });
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Main Content Body -->
   <div class="flex-1 flex flex-col min-w-0">
     <!-- Topbar Header (Matches SuperAdmin frosted 2D header) -->
-    <header id="dashboard-topbar" class="sticky top-0 z-30 flex items-center justify-between px-4 md:px-7 py-3 bg-white/90 backdrop-blur-md border-b border-emerald-950/10">
+    <header id="dashboard-topbar" class="sticky top-0 z-30 flex items-center justify-between px-4 md:px-7 py-3 md:h-16 md:py-0 bg-white/90 backdrop-blur-md border-b border-emerald-950/10">
       <div class="flex items-center gap-3 min-w-0">
         <button onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-xl border border-emerald-950/10 bg-white hover:bg-canvas transition min-h-[40px] min-w-[40px] flex items-center justify-center" aria-label="Open menu">
           <i data-lucide="menu" class="w-4 h-4 text-ink"></i>
@@ -305,7 +429,9 @@
 </div>
 
 <script>
-  let isSidebarCollapsed = false;
+  let isSidebarCollapsed = (() => {
+    try { return localStorage.getItem('vyora_sidebar_collapsed') === 'true'; } catch (e) { return false; }
+  })();
   let activeOwnerId = null;
   window.VYORA_AUTH = window.VYORA_AUTH || { isStaff: false, role: '', businessType: 'RESTAURANT' };
   window.__seenServiceReqIds = window.__seenServiceReqIds || new Set();
@@ -742,21 +868,26 @@
     ov.classList.toggle('hidden');
   }
 
+  function applySidebarCollapsedState(collapsed) {
+    const sb = document.getElementById('main-sidebar');
+    const btn = document.getElementById('collapse-btn');
+    if (!sb) return;
+    sb.classList.toggle('sidebar-collapsed', collapsed);
+    if (btn) btn.setAttribute('title', collapsed ? 'Expand Sidebar' : 'Collapse Sidebar');
+    sb.querySelectorAll('.nav-link').forEach(link => {
+      if (collapsed) {
+        const label = link.querySelector('.sidebar-label')?.textContent?.trim();
+        if (label) link.setAttribute('title', label);
+      } else {
+        link.removeAttribute('title');
+      }
+    });
+  }
+
   function toggleSidebarCollapse() {
     isSidebarCollapsed = !isSidebarCollapsed;
-    const sb = document.getElementById('main-sidebar');
-    const labels = document.querySelectorAll('.sidebar-label');
-    const icon = document.getElementById('collapse-icon');
-
-    if (isSidebarCollapsed) {
-      sb.style.width = '70px';
-      labels.forEach(l => l.style.display = 'none');
-      if (icon) icon.style.transform = 'rotate(180deg)';
-    } else {
-      sb.style.width = 'var(--sidebar-width)';
-      labels.forEach(l => l.style.display = '');
-      if (icon) icon.style.transform = 'rotate(0deg)';
-    }
+    try { localStorage.setItem('vyora_sidebar_collapsed', String(isSidebarCollapsed)); } catch (e) {}
+    applySidebarCollapsedState(isSidebarCollapsed);
   }
 
   function toggleProfileDropdown() {
