@@ -259,8 +259,8 @@ class AuthController extends Controller
             'logo_url' => 'nullable|url|max:1000',
             'coverImageUrl' => 'nullable|url|max:1000',
             'cover_image_url' => 'nullable|url|max:1000',
-            'logoFile' => 'nullable|file|image|max:5120|mimes:jpeg,png,webp,gif,svg',
-            'storeImageFile' => 'nullable|file|image|max:5120|mimes:jpeg,png,webp,gif',
+            'logoFile' => 'nullable|file',
+            'storeImageFile' => 'nullable|file',
         ]);
 
         $username = strtolower(trim((string) $request->input('username')));
@@ -303,14 +303,23 @@ class AuthController extends Controller
             $roomCount = min($roomCount, $maxRoomsCap);
         }
 
-        $logoUrl = $request->input('logoUrl') ?? $request->input('logo_url');
-        if ($request->hasFile('logoFile') && $request->file('logoFile')->isValid()) {
-            $logoUrl = \App\Services\StorageService::uploadFile($request->file('logoFile'));
-        }
+        try {
+            $logoUrl = $request->input('logoUrl') ?? $request->input('logo_url');
+            if ($request->hasFile('logoFile')) {
+                \App\Services\StorageService::validateImageUpload($request->file('logoFile'));
+                $logoUrl = \App\Services\StorageService::uploadFile($request->file('logoFile'));
+            }
 
-        $coverImageUrl = $request->input('coverImageUrl') ?? $request->input('cover_image_url');
-        if ($request->hasFile('storeImageFile') && $request->file('storeImageFile')->isValid()) {
-            $coverImageUrl = \App\Services\StorageService::uploadFile($request->file('storeImageFile'));
+            $coverImageUrl = $request->input('coverImageUrl') ?? $request->input('cover_image_url');
+            if ($request->hasFile('storeImageFile')) {
+                \App\Services\StorageService::validateImageUpload($request->file('storeImageFile'));
+                $coverImageUrl = \App\Services\StorageService::uploadFile($request->file('storeImageFile'));
+            }
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'INVALID_FILE', 'message' => $e->getMessage()]
+            ], 422);
         }
 
         $owner = Owner::create([

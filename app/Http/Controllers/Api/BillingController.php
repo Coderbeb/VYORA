@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Table;
 use App\Models\Order;
+use App\Models\Owner;
+use App\Models\PlatformSetting;
 use App\Services\BroadcastService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -110,6 +112,8 @@ class BillingController extends Controller
                             'id' => $o->id,
                             'status' => $o->status,
                             'isServed' => $o->status === 'completed',
+                            'paymentMethod' => $o->payment_method,
+                            'paymentStatus' => $o->payment_status,
                             'totalAmount' => (float) $o->total_amount,
                             'createdAt' => $o->created_at->toISOString(),
                         ];
@@ -125,7 +129,26 @@ class BillingController extends Controller
             ];
         });
 
-        return response()->json(['success' => true, 'data' => $result]);
+        $owner = Owner::find($user->id);
+        $currencySymbol = (string) PlatformSetting::get('currency_symbol', '₹');
+        $currencyCode = (string) PlatformSetting::get('currency_code', 'INR');
+
+        $venueInfo = [
+            'name' => $owner?->restaurant_name ?: 'Restaurant',
+            'logoUrl' => $owner?->logo_url ?: '',
+            'address' => $owner?->address ?: '',
+            'phone' => $owner?->phone ?: '',
+            'email' => $owner?->email ?: '',
+            'upiId' => $owner?->upi_id ?: '',
+            'gstin' => $owner?->gstin ?: '',
+            'fssaiNumber' => $owner?->fssai_number ?: '',
+            'taxRate' => (float) ($owner?->tax_rate ?? 0),
+            'currencySymbol' => $currencySymbol,
+            'currencyCode' => $currencyCode,
+            'businessType' => $owner?->business_type ?: 'RESTAURANT',
+        ];
+
+        return response()->json(['success' => true, 'data' => $result, 'venue' => $venueInfo]);
     }
 
     public function settle(Request $request)

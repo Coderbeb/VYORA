@@ -294,7 +294,7 @@
                       <i data-lucide="camera" id="reg-store-placeholder" class="w-5 h-5 text-inkMuted"></i>
                     </div>
                     <div class="flex-1 min-w-0">
-                      <input type="file" id="reg-store-file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="previewRegFile(event, 'store')">
+                      <input type="file" id="reg-store-file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="previewRegFile(event, 'store')">
                       <button type="button" onclick="document.getElementById('reg-store-file').click()" class="w-full px-3 py-2 rounded-lg bg-canvas hover:bg-emerald-950/5 border border-emerald-950/15 text-[11px] font-semibold text-ink transition flex items-center justify-center gap-1.5 cursor-pointer">
                         <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-brand-700"></i>
                         <span>Upload Store Photo</span>
@@ -450,16 +450,85 @@
       }
     }
 
-    function previewRegFile(event, kind) {
+    const preparedRegFiles = { logo: null, store: null };
+
+    async function prepareRegImageForUpload(file, kind) {
+      const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '');
+      const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name || '');
+      const maxDirectBytes = 1500 * 1024;
+      if (isGif) {
+        if (file.size > maxDirectBytes) throw new Error('GIF exceeds 1.5MB. Please pick a smaller image.');
+        return file;
+      }
+      if (!isSvg && file.size <= maxDirectBytes) return file;
+
+      return await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read the image file.'));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Could not process this image. Please use PNG, JPG, or WebP.'));
+          img.onload = () => {
+            const maxDim = kind === 'logo' ? 800 : 1600;
+            let width = img.naturalWidth || img.width || 512;
+            let height = img.naturalHeight || img.height || 512;
+            if (isSvg && width < 512 && height < 512) {
+              const s = 512 / Math.max(width, height);
+              width = Math.round(width * s);
+              height = Math.round(height * s);
+            }
+            if (width > maxDim || height > maxDim) {
+              const r = Math.min(maxDim / width, maxDim / height);
+              width = Math.max(1, Math.round(width * r));
+              height = Math.max(1, Math.round(height * r));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            const targetMime = (kind === 'logo' && (isSvg || file.type === 'image/png' || file.type === 'image/webp'))
+              ? 'image/png' : (file.type === 'image/png' ? 'image/webp' : 'image/jpeg');
+            const ext = targetMime === 'image/png' ? 'png' : (targetMime === 'image/webp' ? 'webp' : 'jpg');
+            const finalize = (blob) => {
+              if (!blob) return reject(new Error('Failed to optimize image.'));
+              resolve(new File([blob], `${(file.name || kind).replace(/\.[^.]+$/, '')}.${ext}`, { type: targetMime }));
+            };
+            canvas.toBlob((blob) => {
+              if (blob && blob.size > maxDirectBytes && targetMime !== 'image/jpeg') {
+                canvas.toBlob(finalize, 'image/jpeg', 0.82);
+              } else {
+                finalize(blob);
+              }
+            }, targetMime, targetMime === 'image/png' ? 1.0 : 0.85);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function previewRegFile(event, kind) {
       const file = event.target?.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        setRegPreview(kind, ev.target.result);
-        const urlInput = document.getElementById(`reg-${kind}-url`);
-        if (urlInput) urlInput.value = '';
-      };
-      reader.readAsDataURL(file);
+      const errDiv = document.getElementById('register-error');
+      try {
+        const prepared = await prepareRegImageForUpload(file, kind);
+        preparedRegFiles[kind] = prepared;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          setRegPreview(kind, ev.target.result);
+          const urlInput = document.getElementById(`reg-${kind}-url`);
+          if (urlInput) urlInput.value = '';
+        };
+        reader.readAsDataURL(prepared);
+        if (errDiv) errDiv.classList.add('hidden');
+      } catch (err) {
+        clearRegImage(kind);
+        if (errDiv) {
+          errDiv.textContent = err?.message || 'Selected image could not be processed.';
+          errDiv.classList.remove('hidden');
+        }
+      }
     }
 
     function previewRegUrl(val, kind) {
@@ -467,6 +536,7 @@
       if (trimmed) {
         const fileInput = document.getElementById(`reg-${kind}-file`);
         if (fileInput) fileInput.value = '';
+        preparedRegFiles[kind] = null;
         setRegPreview(kind, trimmed);
       } else {
         clearRegImage(kind);
@@ -522,12 +592,12 @@
       formData.append('tableCount', String(activeBizType === 'HOTEL' ? 0 : parseInt(document.getElementById('reg-table-count').value || 5, 10)));
       formData.append('roomCount', String(activeBizType === 'RESTAURANT' ? 0 : parseInt(document.getElementById('reg-room-count').value || 5, 10)));
 
-      const logoFile = document.getElementById('reg-logo-file')?.files?.[0];
+      const logoFile = preparedRegFiles.logo || document.getElementById('reg-logo-file')?.files?.[0];
       const logoUrl = document.getElementById('reg-logo-url')?.value.trim();
       if (logoFile) formData.append('logoFile', logoFile);
       else if (logoUrl) formData.append('logoUrl', logoUrl);
 
-      const storeFile = document.getElementById('reg-store-file')?.files?.[0];
+      const storeFile = preparedRegFiles.store || document.getElementById('reg-store-file')?.files?.[0];
       const storeUrl = document.getElementById('reg-store-url')?.value.trim();
       if (storeFile) formData.append('storeImageFile', storeFile);
       else if (storeUrl) formData.append('coverImageUrl', storeUrl);
@@ -550,7 +620,8 @@
             window.location.href = '/auth/login';
           }, 1100);
         } else {
-          errDiv.textContent = data.error?.message || data.message || 'Registration failed. Please review your input.';
+          const firstFieldErr = data?.errors ? Object.values(data.errors).flat()[0] : null;
+          errDiv.textContent = firstFieldErr || data.error?.message || data.message || 'Registration failed. Please review your input.';
           errDiv.classList.remove('hidden');
         }
       } catch (err) {

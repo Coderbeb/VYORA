@@ -216,7 +216,7 @@
         </span>
       </div>
 
-      <form onsubmit="saveVenueProfile(event)" class="space-y-6">
+      <form id="sett-venue-form" onsubmit="saveVenueProfile(event)" class="space-y-6">
         
         <!-- Section 1: Brand Visuals (Logo & Banner) -->
         <div>
@@ -248,7 +248,7 @@
               <div class="flex items-center gap-4">
                 <div id="sett-logo-preview-box" class="w-20 h-20 rounded-[20px] bg-[var(--bg-surface)] border-2 border-[var(--border)] shadow-md flex items-center justify-center overflow-hidden shrink-0 relative group">
                   <span id="sett-logo-fallback" class="font-serif font-black text-3xl text-[var(--accent)] {{ $owner && $owner->logo_url ? 'hidden' : '' }}">{{ strtoupper(substr($owner->restaurant_name ?? 'V', 0, 1)) }}</span>
-                  <img id="sett-logo-img" src="{{ $owner->logo_url ?? '' }}" alt="Logo" class="{{ $owner && $owner->logo_url ? '' : 'hidden' }} w-full h-full object-cover">
+                  <img id="sett-logo-img" src="{{ $owner->logo_url ?? '' }}" alt="Logo" onerror="handlePreviewImgError('logo')" class="{{ $owner && $owner->logo_url ? '' : 'hidden' }} w-full h-full object-cover">
                   <!-- Uploading Spinner -->
                   <div id="sett-logo-spinner" class="hidden absolute inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center">
                     <svg class="w-5 h-5 animate-spin text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-opacity="0.25"/><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>
@@ -256,27 +256,27 @@
                 </div>
 
                 <div class="space-y-2 flex-1">
-                  <input type="file" id="sett-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" onchange="handleFileUpload(event, 'logo')">
+                  <input type="file" id="sett-logo-file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="hidden" onchange="handleFileUpload(event, 'logo')">
                   <button 
                     type="button" 
                     onclick="document.getElementById('sett-logo-file').click()" 
-                    class="w-full sm:w-auto px-4 py-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] shadow-2xs transition flex items-center justify-center gap-1.5"
+                    class="w-full sm:w-auto px-4 py-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] shadow-2xs transition flex items-center justify-center gap-1.5 min-h-[44px]"
                   >
                     <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
                     <span>Upload Logo File</span>
                   </button>
-                  <p class="text-[10px] text-[var(--text-muted)]">PNG, JPG, SVG, WebP up to 5MB.</p>
+                  <p class="text-[10px] text-[var(--text-muted)]">PNG, JPG, WebP, GIF, or SVG (auto-converted to PNG). Large files are auto-optimized.</p>
                 </div>
               </div>
 
               <!-- Direct URL Option -->
               <div>
-                <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">Or Direct Logo Image URL</label>
+                <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">Or Direct Logo Image URL / Path</label>
                 <input 
-                  type="url" 
+                  type="text" 
                   id="sett-logo-url" 
                   value="{{ $owner->logo_url ?? '' }}"
-                  placeholder="https://.../logo.png" 
+                  placeholder="https://.../logo.png or /uploads/..." 
                   oninput="previewLogoUrl(this.value); checkVenueDirty();"
                   class="w-full px-3 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]"
                 >
@@ -303,7 +303,7 @@
 
               <!-- Cover Image Preview Banner -->
               <div class="relative h-24 rounded-2xl bg-brand-800 border border-emerald-950/15 overflow-hidden shadow-micro flex items-center justify-center group">
-                <img id="sett-cover-img" src="{{ $owner->cover_image_url ?? '' }}" alt="Cover" class="{{ $owner && $owner->cover_image_url ? '' : 'hidden' }} absolute inset-0 w-full h-full object-cover">
+                <img id="sett-cover-img" src="{{ $owner->cover_image_url ?? '' }}" alt="Cover" onerror="handlePreviewImgError('cover')" class="{{ $owner && $owner->cover_image_url ? '' : 'hidden' }} absolute inset-0 w-full h-full object-cover">
                 <div id="sett-cover-fallback" class="{{ $owner && $owner->cover_image_url ? 'hidden' : '' }} text-center text-white/70 text-xs font-medium flex items-center gap-1.5 px-3">
                   <i data-lucide="image" class="w-4 h-4 shrink-0"></i>
                   <span class="truncate">No cover uploaded (Default gradient active)</span>
@@ -315,26 +315,26 @@
               </div>
 
               <div class="flex items-center gap-3">
-                <input type="file" id="sett-cover-file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleFileUpload(event, 'cover')">
+                <input type="file" id="sett-cover-file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="handleFileUpload(event, 'cover')">
                 <button 
                   type="button" 
                   onclick="document.getElementById('sett-cover-file').click()" 
-                  class="w-full sm:w-auto px-4 py-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] shadow-2xs transition flex items-center justify-center gap-1.5"
+                  class="w-full sm:w-auto px-4 py-2.5 rounded-[var(--radius-sm)] bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)] border border-[var(--border)] text-xs font-bold text-[var(--text-primary)] shadow-2xs transition flex items-center justify-center gap-1.5 min-h-[44px]"
                 >
                   <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-[var(--accent)]"></i>
                   <span>Upload Cover Photo</span>
                 </button>
-                <p class="text-[10px] text-[var(--text-muted)] hidden sm:block">PNG, JPG, WebP up to 5MB.</p>
+                <p class="text-[10px] text-[var(--text-muted)] hidden sm:block">PNG, JPG, WebP, GIF (auto-optimized).</p>
               </div>
 
               <!-- Direct URL Option -->
               <div>
-                <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">Or Direct Cover Photo URL</label>
+                <label class="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1">Or Direct Cover Photo URL / Path</label>
                 <input 
-                  type="url" 
+                  type="text" 
                   id="sett-cover-url" 
                   value="{{ $owner->cover_image_url ?? '' }}"
-                  placeholder="https://images.unsplash.com/photo-..." 
+                  placeholder="https://images.unsplash.com/photo-... or /uploads/..." 
                   oninput="previewCoverUrl(this.value); checkVenueDirty();"
                   class="w-full px-3 py-2 text-xs bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)]"
                 >
@@ -429,7 +429,57 @@
           </div>
         </div>
 
-        <!-- Section 3: Physical Location & Address -->
+        <!-- Section 3: Tax & Invoice Details (For Printed Bills) -->
+        <div class="pt-5 border-t border-[var(--border)]">
+          <h4 class="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider mb-3 flex items-center gap-1.5">
+            <i data-lucide="receipt" class="w-3.5 h-3.5 text-emerald-600"></i>
+            <span>Tax & Invoice Details (Optional — Printed on Bills)</span>
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">GSTIN / Tax Registration No.</label>
+              <input 
+                type="text" 
+                id="sett-input-gstin" 
+                value="{{ $owner->gstin ?? '' }}" 
+                maxlength="32"
+                placeholder="e.g. 27AAAAA0000A1Z5" 
+                oninput="checkVenueDirty()"
+                class="w-full px-3.5 py-2 text-xs sm:text-sm uppercase font-mono bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium"
+              >
+              <p class="text-[10px] text-[var(--text-muted)] mt-0.5">Shown on tax invoices & receipts.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">FSSAI License No.</label>
+              <input 
+                type="text" 
+                id="sett-input-fssai" 
+                value="{{ $owner->fssai_number ?? '' }}" 
+                maxlength="32"
+                placeholder="e.g. 12345678901234" 
+                oninput="checkVenueDirty()"
+                class="w-full px-3.5 py-2 text-xs sm:text-sm font-mono bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium"
+              >
+              <p class="text-[10px] text-[var(--text-muted)] mt-0.5">14-digit food safety number for dining bills.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[var(--text-secondary)] mb-1">GST Rate (%) — Split CGST/SGST</label>
+              <input 
+                type="number" 
+                step="0.5"
+                min="0"
+                max="50"
+                id="sett-input-tax-rate" 
+                value="{{ $owner ? (float) ($owner->tax_rate ?? 0) : 0 }}" 
+                oninput="checkVenueDirty()"
+                class="w-full px-3.5 py-2 text-xs sm:text-sm font-mono bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] focus:outline-none focus:border-[var(--accent)] text-[var(--text-primary)] font-medium"
+              >
+              <p class="text-[10px] text-[var(--text-muted)] mt-0.5">0 = no GST breakdown. Typical: 5% (2.5% + 2.5%).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Physical Location & Address -->
         <div class="pt-5 border-t border-[var(--border)]">
           <h4 class="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider mb-3 flex items-center gap-1.5">
             <i data-lucide="map-pin" class="w-3.5 h-3.5 text-red-500"></i>
@@ -728,51 +778,41 @@
     owner_name: '',
     cuisine: '',
     phone: '',
+    upi_id: '',
+    gstin: '',
+    fssai_number: '',
+    tax_rate: '0',
     address: '',
     google_maps_link: '',
     logo_url: '',
     cover_image_url: ''
   };
 
-  function snapshotInitialData() {
-    initialVenueData = {
+  function getVenueFormSnapshot() {
+    return {
       restaurant_name: (document.getElementById('sett-input-rest-name')?.value || '').trim(),
       owner_name: (document.getElementById('sett-input-owner-name')?.value || '').trim(),
       cuisine: (document.getElementById('sett-input-cuisine')?.value || '').trim(),
       phone: window.vyoraGetPhoneValue('sett-input-phone'),
       upi_id: (document.getElementById('sett-input-upi-id')?.value || '').trim(),
+      gstin: (document.getElementById('sett-input-gstin')?.value || '').trim().toUpperCase(),
+      fssai_number: (document.getElementById('sett-input-fssai')?.value || '').trim(),
+      tax_rate: String(parseFloat(document.getElementById('sett-input-tax-rate')?.value || '0') || 0),
       address: (document.getElementById('sett-venue-address')?.value || '').trim(),
       google_maps_link: (document.getElementById('sett-venue-maps')?.value || '').trim(),
       logo_url: (document.getElementById('sett-logo-url')?.value || '').trim(),
       cover_image_url: (document.getElementById('sett-cover-url')?.value || '').trim(),
     };
+  }
+
+  function snapshotInitialData() {
+    initialVenueData = getVenueFormSnapshot();
     checkVenueDirty();
   }
 
   function checkVenueDirty() {
-    const current = {
-      restaurant_name: (document.getElementById('sett-input-rest-name')?.value || '').trim(),
-      owner_name: (document.getElementById('sett-input-owner-name')?.value || '').trim(),
-      cuisine: (document.getElementById('sett-input-cuisine')?.value || '').trim(),
-      phone: window.vyoraGetPhoneValue('sett-input-phone'),
-      upi_id: (document.getElementById('sett-input-upi-id')?.value || '').trim(),
-      address: (document.getElementById('sett-venue-address')?.value || '').trim(),
-      google_maps_link: (document.getElementById('sett-venue-maps')?.value || '').trim(),
-      logo_url: (document.getElementById('sett-logo-url')?.value || '').trim(),
-      cover_image_url: (document.getElementById('sett-cover-url')?.value || '').trim(),
-    };
-
-    const isDirty = (
-      current.restaurant_name !== initialVenueData.restaurant_name ||
-      current.owner_name !== initialVenueData.owner_name ||
-      current.cuisine !== initialVenueData.cuisine ||
-      current.phone !== initialVenueData.phone ||
-      current.upi_id !== initialVenueData.upi_id ||
-      current.address !== initialVenueData.address ||
-      current.google_maps_link !== initialVenueData.google_maps_link ||
-      current.logo_url !== initialVenueData.logo_url ||
-      current.cover_image_url !== initialVenueData.cover_image_url
-    );
+    const current = getVenueFormSnapshot();
+    const isDirty = Object.keys(current).some(k => current[k] !== initialVenueData[k]);
 
     const btn = document.getElementById('sett-venue-btn');
     const indicator = document.getElementById('sett-dirty-indicator');
@@ -881,6 +921,15 @@
         if (document.getElementById('sett-input-upi-id')) {
           document.getElementById('sett-input-upi-id').value = v.upiId || '';
         }
+        if (document.getElementById('sett-input-gstin')) {
+          document.getElementById('sett-input-gstin').value = v.gstin || '';
+        }
+        if (document.getElementById('sett-input-fssai')) {
+          document.getElementById('sett-input-fssai').value = v.fssaiNumber || '';
+        }
+        if (document.getElementById('sett-input-tax-rate')) {
+          document.getElementById('sett-input-tax-rate').value = v.taxRate ?? 0;
+        }
         if (document.getElementById('sett-input-email')) {
           document.getElementById('sett-input-email').value = v.email || '';
         }
@@ -898,14 +947,12 @@
         }
 
         // Populate Brand Logo & Cover Photo
-        if (v.logoUrl) {
-          document.getElementById('sett-logo-url').value = v.logoUrl;
-          previewLogoUrl(v.logoUrl);
-        }
-        if (v.coverImageUrl) {
-          document.getElementById('sett-cover-url').value = v.coverImageUrl;
-          previewCoverUrl(v.coverImageUrl);
-        }
+        const logoInput = document.getElementById('sett-logo-url');
+        if (logoInput) logoInput.value = v.logoUrl || '';
+        previewLogoUrl(v.logoUrl || '');
+        const coverInput = document.getElementById('sett-cover-url');
+        if (coverInput) coverInput.value = v.coverImageUrl || '';
+        previewCoverUrl(v.coverImageUrl || '');
 
         // Update Takeaway Status Badge & Preview Link (Controlled by SuperAdmin)
         const statusBadge = document.getElementById('sett-takeaway-status-badge');
@@ -964,25 +1011,61 @@
 
   // ─── BRANDING & MEDIA HANDLERS ───────────────────────────────────────
 
+  function isSafePreviewUrl(url) {
+    const u = (url || '').trim();
+    if (!u) return false;
+    return u.startsWith('/uploads/') || u.startsWith('https://') || u.startsWith('http://') || u.startsWith('data:image/');
+  }
+
+  function renderAvatarBox(url) {
+    const avatarBox = document.getElementById('sett-avatar-box');
+    if (!avatarBox) return;
+    avatarBox.innerHTML = '';
+    const trimmed = (url || '').trim();
+    if (trimmed && isSafePreviewUrl(trimmed)) {
+      const img = document.createElement('img');
+      img.src = trimmed;
+      img.alt = 'Logo';
+      img.className = 'w-full h-full object-cover';
+      img.onerror = () => renderAvatarBox('');
+      avatarBox.appendChild(img);
+    } else {
+      const span = document.createElement('span');
+      span.id = 'sett-avatar';
+      const restName = (document.getElementById('sett-input-rest-name')?.value || currentProfile?.restaurantName || 'V').trim();
+      span.textContent = (restName || 'V').charAt(0).toUpperCase();
+      avatarBox.appendChild(span);
+    }
+  }
+
+  function handlePreviewImgError(type) {
+    if (type === 'logo') {
+      document.getElementById('sett-logo-img')?.classList.add('hidden');
+      document.getElementById('sett-logo-fallback')?.classList.remove('hidden');
+      renderAvatarBox('');
+    } else {
+      document.getElementById('sett-cover-img')?.classList.add('hidden');
+      document.getElementById('sett-cover-fallback')?.classList.remove('hidden');
+    }
+  }
+
   function previewLogoUrl(url) {
     const img = document.getElementById('sett-logo-img');
     const fallback = document.getElementById('sett-logo-fallback');
     const removeBtn = document.getElementById('btn-remove-logo');
-    if (url && url.trim()) {
-      img.src = url.trim();
+    const trimmed = (url || '').trim();
+    if (trimmed && isSafePreviewUrl(trimmed)) {
+      img.src = trimmed;
       img.classList.remove('hidden');
       fallback.classList.add('hidden');
       removeBtn.classList.remove('hidden');
-      // Also update avatar box
-      const avatarBox = document.getElementById('sett-avatar-box');
-      if (avatarBox) {
-        avatarBox.innerHTML = `<img src="${url.trim()}" alt="Logo" class="w-full h-full object-cover">`;
-      }
+      renderAvatarBox(trimmed);
     } else {
-      img.src = '';
+      img.removeAttribute('src');
       img.classList.add('hidden');
       fallback.classList.remove('hidden');
       removeBtn.classList.add('hidden');
+      renderAvatarBox('');
     }
   }
 
@@ -990,42 +1073,156 @@
     const img = document.getElementById('sett-cover-img');
     const fallback = document.getElementById('sett-cover-fallback');
     const removeBtn = document.getElementById('btn-remove-cover');
-    if (url && url.trim()) {
-      img.src = url.trim();
+    const trimmed = (url || '').trim();
+    if (trimmed && isSafePreviewUrl(trimmed)) {
+      img.src = trimmed;
       img.classList.remove('hidden');
       fallback.classList.add('hidden');
       removeBtn.classList.remove('hidden');
     } else {
-      img.src = '';
+      img.removeAttribute('src');
       img.classList.add('hidden');
       fallback.classList.remove('hidden');
       removeBtn.classList.add('hidden');
     }
   }
 
-  function removeLogo() {
+  async function removeLogo() {
     document.getElementById('sett-logo-url').value = '';
     previewLogoUrl('');
-    checkVenueDirty();
+    const saved = await autoSaveMediaField('logo', null);
+    if (saved) {
+      window.showToast?.('Logo removed & saved.', 'info');
+    } else {
+      checkVenueDirty();
+    }
   }
 
-  function removeCover() {
+  async function removeCover() {
     document.getElementById('sett-cover-url').value = '';
     previewCoverUrl('');
-    checkVenueDirty();
+    const saved = await autoSaveMediaField('cover', null);
+    if (saved) {
+      window.showToast?.('Cover photo removed & saved.', 'info');
+    } else {
+      checkVenueDirty();
+    }
+  }
+
+  async function autoSaveMediaField(type, url) {
+    const fieldKey = type === 'logo' ? 'logo_url' : 'cover_image_url';
+    const normalized = (url || '').trim() || null;
+    try {
+      const res = await fetch('/api/settings/venue', {
+        method: 'PUT',
+        headers: window.getAuthHeader(),
+        body: JSON.stringify({ [fieldKey]: normalized }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.success) {
+        initialVenueData[fieldKey] = normalized || '';
+        if (type === 'logo') {
+          try {
+            const cached = JSON.parse(localStorage.getItem('owner') || '{}');
+            cached.logoUrl = normalized;
+            localStorage.setItem('owner', JSON.stringify(cached));
+          } catch (_) {}
+        }
+        checkVenueDirty();
+        return true;
+      }
+      const msg = data?.error?.message || data?.message || 'Could not auto-save image';
+      window.showToast?.(`${msg} — click Save to retry.`, 'error');
+      return false;
+    } catch (err) {
+      console.error('Auto-save media error:', err);
+      window.showToast?.(normalized ? 'Uploaded, but auto-save failed. Please click Save.' : 'Could not save removal. Please click Save.', 'error');
+      return false;
+    }
+  }
+
+  // Safely rasterize SVG logos to PNG and optimize oversized images (> 1.5MB) so uploads always pass server size limits
+  async function prepareImageForUpload(file, type) {
+    const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name || '');
+    const isGif = file.type === 'image/gif' || /\.gif$/i.test(file.name || '');
+    const maxDirectBytes = 1500 * 1024; // stay safely below common 2MB PHP upload_max_filesize
+
+    if (isGif) {
+      if (file.size > maxDirectBytes) {
+        throw new Error('GIF exceeds 1.5MB. Please upload a smaller GIF or convert to WebP/PNG.');
+      }
+      return file;
+    }
+
+    if (!isSvg && file.size <= maxDirectBytes) {
+      return file;
+    }
+
+    return await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read the selected image file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Could not process this image. Please try a PNG, JPG, or WebP file.'));
+        img.onload = () => {
+          const maxDim = type === 'logo' ? 800 : 1600;
+          let width = img.naturalWidth || img.width || (type === 'logo' ? 512 : 1280);
+          let height = img.naturalHeight || img.height || (type === 'logo' ? 512 : 720);
+          if (isSvg && width < 512 && height < 512) {
+            const scaleUp = 512 / Math.max(width, height);
+            width = Math.round(width * scaleUp);
+            height = Math.round(height * scaleUp);
+          }
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.max(1, Math.round(width * ratio));
+            height = Math.max(1, Math.round(height * ratio));
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const targetMime = (type === 'logo' && (isSvg || file.type === 'image/png' || file.type === 'image/webp'))
+            ? 'image/png'
+            : (file.type === 'image/png' ? 'image/webp' : 'image/jpeg');
+          const ext = targetMime === 'image/png' ? 'png' : (targetMime === 'image/webp' ? 'webp' : 'jpg');
+          const quality = targetMime === 'image/png' ? 1.0 : 0.85;
+
+          const finalize = (blob) => {
+            if (!blob) return reject(new Error('Failed to optimize image for upload.'));
+            const baseName = (file.name || type).replace(/\.[^.]+$/, '');
+            resolve(new File([blob], `${baseName}.${ext}`, { type: targetMime }));
+          };
+
+          canvas.toBlob((blob) => {
+            if (blob && blob.size > maxDirectBytes && targetMime !== 'image/jpeg') {
+              canvas.toBlob(finalize, 'image/jpeg', 0.82);
+            } else {
+              finalize(blob);
+            }
+          }, targetMime, quality);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   async function handleFileUpload(event, type) {
-    const file = event.target.files[0];
-    if (!file) return;
+    const rawFile = event.target.files[0];
+    if (!rawFile) return;
 
     const spinner = document.getElementById(type === 'logo' ? 'sett-logo-spinner' : 'sett-cover-spinner');
     if (spinner) spinner.classList.remove('hidden');
 
-    const formData = new FormData();
-    formData.append('file', file);
-
     try {
+      const preparedFile = await prepareImageForUpload(rawFile, type);
+      const formData = new FormData();
+      formData.append('file', preparedFile);
+
       const headers = window.getAuthHeader();
       delete headers['Content-Type']; // Let browser set multipart boundary
 
@@ -1035,8 +1232,14 @@
         body: formData,
       });
 
-      const data = await res.json();
-      if (data.success && data.url) {
+      let data = null;
+      try {
+        data = await res.json();
+      } catch (_) {
+        throw new Error(`Upload failed (HTTP ${res.status}). Server returned an unexpected response.`);
+      }
+
+      if (res.ok && data?.success && data.url) {
         if (type === 'logo') {
           document.getElementById('sett-logo-url').value = data.url;
           previewLogoUrl(data.url);
@@ -1044,14 +1247,20 @@
           document.getElementById('sett-cover-url').value = data.url;
           previewCoverUrl(data.url);
         }
-        checkVenueDirty();
-        window.showToast?.(`${type === 'logo' ? 'Logo' : 'Cover photo'} uploaded! Click Save to apply.`, 'success');
+        const label = type === 'logo' ? 'Logo' : 'Cover photo';
+        const saved = await autoSaveMediaField(type, data.url);
+        if (saved) {
+          window.showToast?.(`${label} uploaded & saved!`, 'success');
+        } else {
+          checkVenueDirty();
+        }
       } else {
-        alert(data.error?.message || 'Upload failed');
+        const msg = data?.error?.message || data?.errors?.file?.[0] || data?.message || 'Upload failed';
+        alert(msg);
       }
     } catch (err) {
       console.error(err);
-      alert('Upload failed due to network error');
+      alert(err?.message || 'Upload failed due to network error');
     } finally {
       if (spinner) spinner.classList.add('hidden');
       event.target.value = '';
@@ -1075,6 +1284,9 @@
       cuisine: document.getElementById('sett-input-cuisine').value.trim(),
       phone: window.vyoraGetPhoneValue('sett-input-phone'),
       upi_id: document.getElementById('sett-input-upi-id')?.value.trim() || null,
+      gstin: document.getElementById('sett-input-gstin')?.value.trim().toUpperCase() || null,
+      fssai_number: document.getElementById('sett-input-fssai')?.value.trim() || null,
+      tax_rate: parseFloat(document.getElementById('sett-input-tax-rate')?.value || '0') || 0,
       address: document.getElementById('sett-venue-address').value.trim(),
       google_maps_link: document.getElementById('sett-venue-maps').value.trim(),
     };
@@ -1086,14 +1298,21 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (data.success) {
+      if (res.ok && data.success) {
         window.showToast?.('Venue profile & brand saved successfully!', 'success');
         document.getElementById('sett-rest-name-header').textContent = payload.restaurant_name;
         document.getElementById('sett-cuisine-header').textContent = payload.cuisine || 'General Restaurant';
+        try {
+          const cached = JSON.parse(localStorage.getItem('owner') || '{}');
+          cached.restaurantName = payload.restaurant_name;
+          cached.logoUrl = payload.logo_url;
+          localStorage.setItem('owner', JSON.stringify(cached));
+        } catch (_) {}
         await loadVenueSettings();
         snapshotInitialData();
       } else {
-        alert(data.error?.message || 'Failed to save venue profile');
+        const msg = data?.error?.message || data?.message || 'Failed to save venue profile';
+        alert(msg);
       }
     } catch(err) {
       alert('Network error saving venue profile');
@@ -1191,11 +1410,7 @@
       document.getElementById('sett-input-username').value = '@' + u.username;
     }
 
-    if (u.logoUrl) {
-      document.getElementById('sett-avatar-box').innerHTML = `<img src="${u.logoUrl}" alt="Logo" class="w-full h-full object-cover">`;
-    } else {
-      document.getElementById('sett-avatar').textContent = (u.restaurantName || 'Q').charAt(0).toUpperCase();
-    }
+    renderAvatarBox(u.logoUrl || '');
 
     if (u.plan) {
       document.getElementById('sett-plan-badge').textContent = u.plan.tier + ' PLAN';

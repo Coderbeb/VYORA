@@ -46,6 +46,8 @@ _ide_helper_models.php
 /public/build
 /public/hot
 /public/storage
+/public/uploads/*
+!/public/uploads/.gitignore
 /public/fonts-manifest.dev.json
 /.next
 *.tsbuildinfo

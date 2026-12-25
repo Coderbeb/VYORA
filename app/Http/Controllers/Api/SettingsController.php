@@ -47,6 +47,9 @@ class SettingsController extends Controller
                 'googleMapsLink' => $owner->google_maps_link ?: '',
                 'takeawayEnabled' => (bool) $owner->takeaway_enabled,
                 'upiId' => $owner->upi_id ?: '',
+                'gstin' => $owner->gstin ?: '',
+                'fssaiNumber' => $owner->fssai_number ?: '',
+                'taxRate' => (float) ($owner->tax_rate ?? 0),
                 'hasRazorpayKeys' => $hasKeys,
                 'razorpayKeyId' => $maskedKeyId,
                 'rawKeyId' => $owner->razorpay_key_id ?: '',
@@ -54,9 +57,26 @@ class SettingsController extends Controller
         ]);
     }
 
+    private function isValidMediaUrl(?string $value): bool
+    {
+        if ($value === null || $value === '') {
+            return true;
+        }
+        // Accept safe relative local upload paths
+        if (str_starts_with($value, '/uploads/') && !str_contains($value, '..')) {
+            return true;
+        }
+        // Accept valid http/https URLs
+        if (filter_var($value, FILTER_VALIDATE_URL)) {
+            $scheme = strtolower((string) parse_url($value, PHP_URL_SCHEME));
+            return in_array($scheme, ['http', 'https'], true);
+        }
+        return false;
+    }
+
     /**
      * PUT /api/settings/venue
-     * Updates venue profile, brand visuals, location/address, and restaurant's own Razorpay keys.
+     * Updates venue profile, brand visuals, location/address, tax info, and restaurant's own Razorpay keys.
      */
     public function updateVenue(Request $request)
     {
@@ -71,8 +91,8 @@ class SettingsController extends Controller
         }
 
         $validated = $request->validate([
-            'logo_url' => 'nullable|string',
-            'cover_image_url' => 'nullable|string',
+            'logo_url' => 'nullable|string|max:1000',
+            'cover_image_url' => 'nullable|string|max:1000',
             'restaurant_name' => 'nullable|string|max:255',
             'restaurantName' => 'nullable|string|max:255',
             'owner_name' => 'nullable|string|max:255',
@@ -84,16 +104,35 @@ class SettingsController extends Controller
             'googleMapsLink' => 'nullable|string|max:1000',
             'upi_id' => 'nullable|string|max:150',
             'upiId' => 'nullable|string|max:150',
+            'gstin' => 'nullable|string|max:32',
+            'fssai_number' => 'nullable|string|max:32',
+            'fssaiNumber' => 'nullable|string|max:32',
+            'tax_rate' => 'nullable|numeric|min:0|max:50',
+            'taxRate' => 'nullable|numeric|min:0|max:50',
             'razorpay_key_id' => 'nullable|string|max:255',
             'razorpay_key_secret' => 'nullable|string|max:255',
         ]);
 
         if (array_key_exists('logo_url', $validated)) {
-            $owner->logo_url = trim((string) $validated['logo_url']) ?: null;
+            $logoVal = trim((string) $validated['logo_url']);
+            if (!$this->isValidMediaUrl($logoVal)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'INVALID_LOGO_URL', 'message' => 'Logo URL must be a valid http(s) URL or an uploaded /uploads/ path.']
+                ], 422);
+            }
+            $owner->logo_url = $logoVal ?: null;
         }
 
         if (array_key_exists('cover_image_url', $validated)) {
-            $owner->cover_image_url = trim((string) $validated['cover_image_url']) ?: null;
+            $coverVal = trim((string) $validated['cover_image_url']);
+            if (!$this->isValidMediaUrl($coverVal)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'INVALID_COVER_URL', 'message' => 'Cover / Banner URL must be a valid http(s) URL or an uploaded /uploads/ path.']
+                ], 422);
+            }
+            $owner->cover_image_url = $coverVal ?: null;
         }
 
         $restName = $validated['restaurant_name'] ?? $validated['restaurantName'] ?? null;
@@ -126,6 +165,20 @@ class SettingsController extends Controller
         $upiId = $validated['upi_id'] ?? $validated['upiId'] ?? null;
         if ($upiId !== null) {
             $owner->upi_id = trim((string) $upiId) ?: null;
+        }
+
+        if (array_key_exists('gstin', $validated)) {
+            $owner->gstin = strtoupper(trim((string) $validated['gstin'])) ?: null;
+        }
+
+        $fssai = $validated['fssai_number'] ?? $validated['fssaiNumber'] ?? null;
+        if ($fssai !== null) {
+            $owner->fssai_number = trim((string) $fssai) ?: null;
+        }
+
+        $taxRate = $validated['tax_rate'] ?? $validated['taxRate'] ?? null;
+        if ($taxRate !== null) {
+            $owner->tax_rate = round((float) $taxRate, 2);
         }
 
         // Update or clear Razorpay credentials safely (prevent mismatched key_id + old secret)
@@ -196,8 +249,13 @@ class SettingsController extends Controller
             'success' => true,
             'message' => 'Venue settings updated successfully',
             'data' => [
+                'logoUrl' => $owner->logo_url ?: '',
+                'coverImageUrl' => $owner->cover_image_url ?: '',
                 'address' => $owner->address,
                 'googleMapsLink' => $owner->google_maps_link,
+                'gstin' => $owner->gstin ?: '',
+                'fssaiNumber' => $owner->fssai_number ?: '',
+                'taxRate' => (float) ($owner->tax_rate ?? 0),
                 'takeawayEnabled' => (bool) $owner->takeaway_enabled,
                 'hasRazorpayKeys' => !empty($owner->razorpay_key_id) && !empty($owner->razorpay_key_secret),
             ]

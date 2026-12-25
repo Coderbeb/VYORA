@@ -48,6 +48,9 @@ class Owner extends Model
         'razorpay_key_id',
         'razorpay_key_secret',
         'upi_id',
+        'gstin',
+        'fssai_number',
+        'tax_rate',
     ];
 
     protected $hidden = [
@@ -59,6 +62,7 @@ class Owner extends Model
         'show_on_landing' => 'boolean',
         'takeaway_enabled' => 'boolean',
         'subscription_expires_at' => 'datetime',
+        'tax_rate' => 'decimal:2',
     ];
 
     /**

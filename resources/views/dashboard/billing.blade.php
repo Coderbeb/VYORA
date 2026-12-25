@@ -43,29 +43,52 @@
 <div id="receipt-modal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 hidden backdrop-blur-sm">
   <div class="bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] w-full max-w-md p-6 relative max-h-[90vh] flex flex-col justify-between">
     <div class="overflow-y-auto pr-1">
-      <div class="flex justify-between items-center pb-3 border-b border-[var(--border)] mb-4">
-        <div>
-          <h3 id="receipt-modal-title" class="font-serif font-bold text-lg text-[var(--text-primary)]">Table # Session Bill</h3>
-          <p id="receipt-modal-time" class="text-xs text-[var(--text-muted)]">Session details</p>
+      <!-- Modal Brand Header -->
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)] mb-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="receipt-venue-logo-wrap" class="hidden w-11 h-11 rounded-xl border border-[var(--border)] overflow-hidden shrink-0 bg-white">
+            <img id="receipt-venue-logo" src="" alt="Logo" class="w-full h-full object-contain">
+          </div>
+          <div class="min-w-0">
+            <h3 id="receipt-modal-venue" class="font-serif font-bold text-base text-[var(--text-primary)] truncate">Table # Session Bill</h3>
+            <p id="receipt-modal-title" class="text-xs font-semibold text-[var(--accent)]">Table # Session Bill</p>
+            <p id="receipt-modal-time" class="text-[11px] text-[var(--text-muted)]">Session details</p>
+          </div>
         </div>
-        <button onclick="closeReceiptModal()" class="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+        <button onclick="closeReceiptModal()" class="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <!-- Itemized Table List -->
-      <div class="space-y-3 mb-6">
+      <div class="space-y-2.5 mb-5">
         <div id="receipt-items-list" class="divide-y divide-[var(--border)] text-xs">
           <!-- Populated by JS -->
         </div>
 
-        <div id="receipt-paid-online-row" class="hidden pt-2 flex justify-between items-center text-xs font-bold text-emerald-700">
-          <span>Already Paid Online (Razorpay)</span>
-          <span id="receipt-paid-online-total" class="font-mono">₹0.00</span>
+        <div id="receipt-subtotal-row" class="pt-2.5 border-t border-[var(--border)] flex justify-between items-center text-xs text-[var(--text-secondary)]">
+          <span>Subtotal</span>
+          <span id="receipt-subtotal-total" class="font-mono font-semibold text-[var(--text-primary)]">₹0.00</span>
         </div>
 
-        <div class="pt-3 border-t-2 border-[var(--border)] flex justify-between items-center text-sm font-bold text-[var(--text-primary)]">
-          <span>Balance Due (Cash)</span>
+        <div id="receipt-tax-rows" class="hidden space-y-1 text-xs text-[var(--text-secondary)]">
+          <div class="flex justify-between items-center">
+            <span id="receipt-cgst-label">CGST (2.5%)</span>
+            <span id="receipt-cgst-val" class="font-mono">₹0.00</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span id="receipt-sgst-label">SGST (2.5%)</span>
+            <span id="receipt-sgst-val" class="font-mono">₹0.00</span>
+          </div>
+        </div>
+
+        <div id="receipt-paid-online-row" class="hidden pt-1 flex justify-between items-center text-xs font-bold text-emerald-700">
+          <span>Already Paid Online (Razorpay)</span>
+          <span id="receipt-paid-online-total" class="font-mono">-₹0.00</span>
+        </div>
+
+        <div class="pt-2.5 border-t-2 border-[var(--border)] flex justify-between items-center text-sm font-bold text-[var(--text-primary)]">
+          <span id="receipt-balance-label">Balance Due</span>
           <span id="receipt-grand-total" class="font-mono text-base text-[var(--accent)]">₹0.00</span>
         </div>
       </div>
@@ -89,6 +112,19 @@
 
 <script>
   let tablesData = [];
+  let venueInfo = {
+    name: 'Restaurant',
+    logoUrl: '',
+    address: '',
+    phone: '',
+    email: '',
+    upiId: '',
+    gstin: '',
+    fssaiNumber: '',
+    taxRate: 0,
+    currencySymbol: '₹',
+    currencyCode: 'INR',
+  };
   let currentFilter = 'active';
   let activeSelectedTable = null;
 
@@ -114,6 +150,9 @@
       const data = await res.json();
       if (data.success && data.data) {
         tablesData = data.data;
+        if (data.venue) {
+          venueInfo = { ...venueInfo, ...data.venue };
+        }
         updateCounts();
         renderBillingGrid();
       }
@@ -234,14 +273,119 @@
     lucide.createIcons();
   }
 
+  function getCurrencySymbol() {
+    return venueInfo.currencySymbol || '₹';
+  }
+
+  function formatMoney(amount) {
+    return `${getCurrencySymbol()}${Number(amount || 0).toFixed(2)}`;
+  }
+
+  function amountToWords(num, currencyCode = 'INR') {
+    const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+      'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+    const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+    function twoDigits(n) {
+      if (n < 20) return ones[n];
+      return tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : '');
+    }
+
+    function threeDigits(n) {
+      const h = Math.floor(n / 100);
+      const rem = n % 100;
+      return (h ? ones[h] + ' Hundred' + (rem ? ' ' : '') : '') + (rem ? twoDigits(rem) : '');
+    }
+
+    function convertInt(n) {
+      if (n === 0) return 'Zero';
+      if (currencyCode === 'INR') {
+        let out = '';
+        const crore = Math.floor(n / 10000000); n %= 10000000;
+        const lakh = Math.floor(n / 100000); n %= 100000;
+        const thousand = Math.floor(n / 1000); n %= 1000;
+        if (crore) out += convertInt(crore) + ' Crore ';
+        if (lakh) out += twoDigits(lakh) + ' Lakh ';
+        if (thousand) out += twoDigits(thousand) + ' Thousand ';
+        if (n) out += threeDigits(n);
+        return out.trim();
+      }
+      let out = '';
+      const billion = Math.floor(n / 1000000000); n %= 1000000000;
+      const million = Math.floor(n / 1000000); n %= 1000000;
+      const thousand = Math.floor(n / 1000); n %= 1000;
+      if (billion) out += threeDigits(billion) + ' Billion ';
+      if (million) out += threeDigits(million) + ' Million ';
+      if (thousand) out += threeDigits(thousand) + ' Thousand ';
+      if (n) out += threeDigits(n);
+      return out.trim();
+    }
+
+    const abs = Math.max(0, Number(num) || 0);
+    const whole = Math.floor(abs);
+    const frac = Math.round((abs - whole) * 100);
+    const major = currencyCode === 'INR' ? 'Rupees' : (currencyCode === 'USD' ? 'Dollars' : (currencyCode === 'EUR' ? 'Euros' : currencyCode));
+    const minor = currencyCode === 'INR' ? 'Paise' : 'Cents';
+    let words = `${major} ${convertInt(whole)}`;
+    if (frac > 0) words += ` and ${twoDigits(frac)} ${minor}`;
+    return words + ' Only';
+  }
+
+  function computeBillBreakdown(session) {
+    const subtotal = (session.items || []).reduce((sum, i) => sum + (Number(i.price) * Number(i.quantity)), 0);
+    const taxRate = Number(venueInfo.taxRate || 0);
+    const taxAmount = taxRate > 0 ? Math.round((subtotal * taxRate) / 100 * 100) / 100 : 0;
+    const cgst = taxRate > 0 ? Math.round((taxAmount / 2) * 100) / 100 : 0;
+    const sgst = taxRate > 0 ? Math.round((taxAmount - cgst) * 100) / 100 : 0;
+    const rawGross = subtotal + taxAmount;
+    const grandTotal = taxRate > 0 ? Math.round(rawGross) : Math.round(rawGross * 100) / 100;
+    const roundOff = Math.round((grandTotal - rawGross) * 100) / 100;
+    const paidOnline = Number(session.paidOnlineAmount || 0);
+    const balanceDue = Math.max(0, Math.round((grandTotal - paidOnline) * 100) / 100);
+    return {
+      subtotal: Math.round(subtotal * 100) / 100,
+      taxRate,
+      cgst,
+      sgst,
+      taxAmount,
+      roundOff,
+      grandTotal,
+      paidOnline,
+      balanceDue,
+    };
+  }
+
+  function buildThermalBillNumber(table) {
+    const now = new Date();
+    const fyStart = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+    const fy = `${String(fyStart).slice(-2)}-${String(fyStart + 1).slice(-2)}`;
+    const firstOrderId = table.session?.orders?.[0]?.id || '';
+    const suffix = firstOrderId ? String(firstOrderId).replace(/-/g, '').slice(-4).toUpperCase() : String(Date.now()).slice(-4);
+    return `BILL/${fy}/T${String(table.tableNumber).padStart(2, '0')}-${suffix}`;
+  }
+
   function openReceiptModal(tableNumber) {
     const table = tablesData.find(t => t.tableNumber === tableNumber);
     if (!table || !table.session) return;
     activeSelectedTable = table;
 
+    const venueNameEl = document.getElementById('receipt-modal-venue');
+    const logoWrap = document.getElementById('receipt-venue-logo-wrap');
+    const logoImg = document.getElementById('receipt-venue-logo');
+    if (venueNameEl) venueNameEl.textContent = venueInfo.name || 'Restaurant';
+    if (logoWrap && logoImg) {
+      if (venueInfo.logoUrl) {
+        logoImg.src = venueInfo.logoUrl;
+        logoImg.onerror = () => logoWrap.classList.add('hidden');
+        logoWrap.classList.remove('hidden');
+      } else {
+        logoWrap.classList.add('hidden');
+      }
+    }
+
     document.getElementById('receipt-modal-title').textContent = `Table #${table.tableNumber} Session Bill`;
     const started = new Date(table.session.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    document.getElementById('receipt-modal-time').textContent = `Session started at ${started}`;
+    document.getElementById('receipt-modal-time').textContent = `Session started at ${started} • ${buildThermalBillNumber(table)}`;
 
     const itemsContainer = document.getElementById('receipt-items-list');
     itemsContainer.innerHTML = '';
@@ -271,9 +415,9 @@
             </p>
             ${addonsText ? `<div class="mt-0.5 flex flex-wrap gap-1">${addonsText}</div>` : ''}
             ${notesText}
-            <p class="text-[10px] text-[var(--text-muted)] mt-0.5">₹${parseFloat(item.price).toFixed(2)} each • <span class="text-emerald-700 font-bold">Served</span></p>
+            <p class="text-[10px] text-[var(--text-muted)] mt-0.5">${formatMoney(item.price)} each • <span class="text-emerald-700 font-bold">Served</span></p>
           </div>
-          <span class="font-mono font-bold text-[var(--text-primary)] shrink-0 pt-0.5">₹${(item.price * item.quantity).toFixed(2)}</span>
+          <span class="font-mono font-bold text-[var(--text-primary)] shrink-0 pt-0.5">${formatMoney(item.price * item.quantity)}</span>
         `;
         itemsContainer.appendChild(row);
       });
@@ -290,18 +434,40 @@
       itemsContainer.appendChild(notice);
     }
 
+    const totals = computeBillBreakdown(table.session);
+    const subtotalEl = document.getElementById('receipt-subtotal-total');
+    if (subtotalEl) subtotalEl.textContent = formatMoney(totals.subtotal);
+
+    const taxRows = document.getElementById('receipt-tax-rows');
+    if (taxRows) {
+      if (totals.taxRate > 0) {
+        const half = (totals.taxRate / 2).toFixed(totals.taxRate % 2 === 0 ? 1 : 2);
+        document.getElementById('receipt-cgst-label').textContent = `CGST @ ${half}%`;
+        document.getElementById('receipt-cgst-val').textContent = formatMoney(totals.cgst);
+        document.getElementById('receipt-sgst-label').textContent = `SGST @ ${half}%`;
+        document.getElementById('receipt-sgst-val').textContent = formatMoney(totals.sgst);
+        taxRows.classList.remove('hidden');
+      } else {
+        taxRows.classList.add('hidden');
+      }
+    }
+
     const paidOnlineRow = document.getElementById('receipt-paid-online-row');
     const paidOnlineEl = document.getElementById('receipt-paid-online-total');
-    const paidOnlineVal = parseFloat(table.session.paidOnlineAmount || 0);
     if (paidOnlineRow && paidOnlineEl) {
-      if (paidOnlineVal > 0) {
-        paidOnlineEl.textContent = `₹${paidOnlineVal.toFixed(2)}`;
+      if (totals.paidOnline > 0) {
+        paidOnlineEl.textContent = `-${formatMoney(totals.paidOnline)}`;
         paidOnlineRow.classList.remove('hidden');
       } else {
         paidOnlineRow.classList.add('hidden');
       }
     }
-    document.getElementById('receipt-grand-total').textContent = `₹${parseFloat(table.session.totalAmount).toFixed(2)}`;
+
+    const balLabel = document.getElementById('receipt-balance-label');
+    if (balLabel) {
+      balLabel.textContent = totals.paidOnline > 0 ? 'Balance Due (Cash/UPI)' : (totals.taxRate > 0 ? 'Grand Total (Incl. GST)' : 'Total Amount Due');
+    }
+    document.getElementById('receipt-grand-total').textContent = formatMoney(totals.balanceDue);
     document.getElementById('receipt-modal').classList.remove('hidden');
     lucide.createIcons();
   }
@@ -345,67 +511,216 @@
     if (!activeSelectedTable || !activeSelectedTable.session) return;
     const t = activeSelectedTable;
     const esc = window.escapeHtml;
-    const itemsHtml = t.session.items.map(i => {
+    const sym = esc(getCurrencySymbol());
+    const currencyCode = venueInfo.currencyCode || 'INR';
+    const totals = computeBillBreakdown(t.session);
+    const billNo = buildThermalBillNumber(t);
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+
+    let absoluteLogoUrl = '';
+    if (venueInfo.logoUrl) {
+      try {
+        absoluteLogoUrl = new URL(venueInfo.logoUrl, window.location.origin).href;
+      } catch (_) {
+        absoluteLogoUrl = venueInfo.logoUrl;
+      }
+    }
+
+    const hasTax = totals.taxRate > 0 || Boolean(venueInfo.gstin);
+    const docTitle = hasTax ? 'TAX INVOICE' : 'BILL / RECEIPT';
+    const halfRateStr = totals.taxRate > 0 ? (totals.taxRate / 2).toFixed(totals.taxRate % 2 === 0 ? 1 : 2) : '0';
+
+    const servedOrders = (t.session.orders || []).filter(o => o.isServed);
+    const hasOnline = totals.paidOnline > 0;
+    const hasCash = totals.balanceDue > 0;
+    const paymentMode = (hasOnline && hasCash)
+      ? 'Split (Online + Cash/UPI)'
+      : (hasOnline ? 'Paid Online (Razorpay)' : 'Cash / UPI');
+
+    const totalQty = (t.session.items || []).reduce((s, i) => s + Number(i.quantity || 0), 0);
+
+    const itemsHtml = (t.session.items || []).map(i => {
       const variantStr = i.selectedVariant ? ` (${esc(i.selectedVariant)})` : '';
       const addonsStr = (i.selectedAddons && i.selectedAddons.length > 0)
-        ? `<div style="font-size: 10px; color: #555;">+ ${i.selectedAddons.map(a => esc(a.name || a)).join(', ')}</div>`
+        ? `<div class="item-sub">+ ${i.selectedAddons.map(a => esc(a.name || a)).join(', ')}</div>`
         : '';
-      const notesStr = i.notes ? `<div style="font-size: 10px; font-style: italic; color: #666;">Note: ${esc(i.notes)}</div>` : '';
+      const notesStr = i.notes ? `<div class="item-sub italic">Note: ${esc(i.notes)}</div>` : '';
+      const lineAmt = (Number(i.price) * Number(i.quantity)).toFixed(2);
 
       return `
         <tr>
-          <td style="padding: 4px 0; vertical-align: top;">
-            <div class="bold">${Number(i.quantity)}x ${esc(i.menuItemName)}${variantStr}</div>
+          <td class="col-item">
+            <div class="item-name">${esc(i.menuItemName)}${variantStr}</div>
             ${addonsStr}
             ${notesStr}
           </td>
-          <td style="text-align: right; padding: 4px 0; font-family: monospace; vertical-align: top;">₹${(i.price * i.quantity).toFixed(2)}</td>
+          <td class="col-qty">${Number(i.quantity)}</td>
+          <td class="col-rate">${Number(i.price).toFixed(2)}</td>
+          <td class="col-amt">${lineAmt}</td>
         </tr>
       `;
     }).join('');
+
+    const taxRowsHtml = totals.taxRate > 0 ? `
+      <div class="row"><span>Taxable Value (SAC 996331)</span><span class="mono">${totals.subtotal.toFixed(2)}</span></div>
+      <div class="row"><span>CGST @ ${halfRateStr}%</span><span class="mono">${totals.cgst.toFixed(2)}</span></div>
+      <div class="row"><span>SGST @ ${halfRateStr}%</span><span class="mono">${totals.sgst.toFixed(2)}</span></div>
+      ${Math.abs(totals.roundOff) > 0.001 ? `<div class="row"><span>Round Off</span><span class="mono">${totals.roundOff >= 0 ? '+' : ''}${totals.roundOff.toFixed(2)}</span></div>` : ''}
+    ` : '';
+
+    const paidOnlineRowHtml = hasOnline ? `
+      <div class="row" style="margin-top:3px;"><span>Paid Online (Razorpay)</span><span class="mono">-${totals.paidOnline.toFixed(2)}</span></div>
+    ` : '';
 
     const printContent = `<!DOCTYPE html>
       <html>
       <head>
         <meta charset="utf-8">
-        <title>Receipt Table #${t.tableNumber}</title>
+        <title>${esc(venueInfo.name || 'Bill')} - Table #${t.tableNumber}</title>
         <style>
-          @page { size: 80mm auto; margin: 4mm; }
+          @page { size: 80mm auto; margin: 3mm; }
+          * { box-sizing: border-box; }
           body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
-            padding: 10px;
-            font-size: 13px;
+            font-family: "Courier New", Courier, "Segoe UI", monospace;
+            font-size: 11px;
+            line-height: 1.35;
             color: #000;
             background: #fff;
             width: 72mm;
             margin: 0 auto;
+            padding: 4px 2px 12px;
           }
           .center { text-align: center; }
-          .bold { font-weight: bold; }
-          hr { border: none; border-top: 1px dashed #444; margin: 8px 0; }
-          table { width: 100%; border-collapse: collapse; font-size: 12px; }
+          .right { text-align: right; }
+          .bold { font-weight: 700; }
+          .italic { font-style: italic; }
+          .mono { font-family: "Courier New", Courier, monospace; font-variant-numeric: tabular-nums; }
+          .logo-wrap { text-align: center; margin-bottom: 5px; }
+          .logo-img {
+            max-width: 56px;
+            max-height: 56px;
+            object-fit: contain;
+            display: inline-block;
+            border-radius: 6px;
+          }
+          .venue-name {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            margin: 2px 0;
+          }
+          .venue-sub { font-size: 10px; color: #222; margin: 1px 0; }
+          .doc-title {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            padding: 3px 0;
+            margin: 6px 0;
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            text-align: center;
+          }
+          .divider { border: none; border-top: 1px dashed #333; margin: 6px 0; }
+          .divider-solid { border: none; border-top: 1.5px solid #000; margin: 6px 0; }
+          .meta-grid { font-size: 10px; }
+          .row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin: 2px 0; }
+          table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+          thead th {
+            border-top: 1px dashed #333;
+            border-bottom: 1px dashed #333;
+            padding: 4px 0;
+            font-weight: 700;
+            text-align: left;
+            font-size: 10px;
+          }
+          tbody td { padding: 3.5px 0; vertical-align: top; }
+          .col-item { width: 52%; padding-right: 4px; }
+          .col-qty { width: 12%; text-align: center; }
+          .col-rate { width: 17%; text-align: right; }
+          .col-amt { width: 19%; text-align: right; font-weight: 700; }
+          th.col-qty { text-align: center; }
+          th.col-rate, th.col-amt { text-align: right; }
+          .item-name { font-weight: 700; word-break: break-word; }
+          .item-sub { font-size: 9px; color: #333; padding-left: 4px; }
+          .grand-total {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            font-size: 14px;
+            font-weight: 800;
+            padding: 4px 0;
+          }
+          .words {
+            font-size: 9.5px;
+            color: #222;
+            padding: 3px 0;
+            border-bottom: 1px dashed #333;
+            margin-bottom: 5px;
+          }
+          .footer-note { font-size: 10px; margin-top: 5px; }
+          .tiny { font-size: 9px; color: #444; }
           @media print {
             body { width: 100%; margin: 0; padding: 0; }
           }
         </style>
       </head>
       <body>
-        <div class="center bold" style="font-size: 16px; letter-spacing: 1px;">VYORA</div>
-        <div class="center" style="font-size: 11px; margin-top: 2px;">Table #${t.tableNumber} Dining Receipt</div>
-        <div class="center" style="font-size: 10px; color: #555; margin-top: 2px;">${new Date().toLocaleString()}</div>
-        <hr/>
-        <table>
+        ${absoluteLogoUrl ? `<div class="logo-wrap"><img id="bill-logo" class="logo-img" src="${esc(absoluteLogoUrl)}" alt="Logo" /></div>` : ''}
+        <div class="center venue-name">${esc(venueInfo.name || 'Restaurant')}</div>
+        ${venueInfo.address ? `<div class="center venue-sub">${esc(venueInfo.address)}</div>` : ''}
+        ${(venueInfo.phone || venueInfo.email) ? `<div class="center venue-sub">${venueInfo.phone ? 'Ph: ' + esc(venueInfo.phone) : ''}${venueInfo.phone && venueInfo.email ? ' | ' : ''}${venueInfo.email ? esc(venueInfo.email) : ''}</div>` : ''}
+        ${venueInfo.gstin ? `<div class="center venue-sub bold">GSTIN: ${esc(venueInfo.gstin)}</div>` : ''}
+        ${venueInfo.fssaiNumber ? `<div class="center venue-sub">FSSAI Lic No: ${esc(venueInfo.fssaiNumber)}</div>` : ''}
+
+        <div class="doc-title">${docTitle}</div>
+
+        <div class="meta-grid">
+          <div class="row"><span><strong>Bill No:</strong> ${esc(billNo)}</span><span><strong>Date:</strong> ${esc(dateStr)}</span></div>
+          <div class="row"><span><strong>Table:</strong> T-${t.tableNumber} (Dine-In)</span><span><strong>Time:</strong> ${esc(timeStr)}</span></div>
+          <div class="row"><span><strong>Tickets:</strong> ${servedOrders.length || (t.session.orders || []).length}</span><span><strong>Items Qty:</strong> ${totalQty}</span></div>
+        </div>
+
+        <table style="margin-top:5px;">
+          <thead>
+            <tr>
+              <th class="col-item">Item</th>
+              <th class="col-qty">Qty</th>
+              <th class="col-rate">Rate</th>
+              <th class="col-amt">Amt</th>
+            </tr>
+          </thead>
           <tbody>
-            ${itemsHtml}
+            ${itemsHtml || '<tr><td colspan="4" class="center" style="padding:8px 0;">No served items</td></tr>'}
           </tbody>
         </table>
-        <hr/>
-        <div style="display: flex; justify-content: space-between; font-size: 14px;" class="bold">
-          <span>TOTAL AMOUNT:</span>
-          <span style="font-family: monospace;">₹${parseFloat(t.session.totalAmount).toFixed(2)}</span>
+
+        <hr class="divider" />
+        <div class="row"><span>Sub Total (${totalQty} items)</span><span class="mono bold">${sym}${totals.subtotal.toFixed(2)}</span></div>
+        ${taxRowsHtml}
+        ${paidOnlineRowHtml}
+
+        <hr class="divider-solid" />
+        <div class="row grand-total">
+          <span>${hasOnline ? 'BALANCE DUE' : 'GRAND TOTAL'}</span>
+          <span class="mono">${sym}${(hasOnline ? totals.balanceDue : totals.grandTotal).toFixed(2)}</span>
         </div>
-        <hr/>
-        <div class="center" style="font-size: 11px; margin-top: 6px;">Thank you for dining with us!</div>
+        ${hasOnline ? `<div class="row tiny"><span>Bill Total:</span><span class="mono">${sym}${totals.grandTotal.toFixed(2)}</span></div>` : ''}
+        <hr class="divider" />
+
+        <div class="words"><strong>In Words:</strong> ${esc(amountToWords(hasOnline ? totals.balanceDue : totals.grandTotal, currencyCode))}</div>
+
+        <div class="meta-grid">
+          <div class="row"><span><strong>Payment Mode:</strong></span><span>${esc(paymentMode)}</span></div>
+          ${venueInfo.upiId ? `<div class="row"><span><strong>UPI ID:</strong></span><span class="mono">${esc(venueInfo.upiId)}</span></div>` : ''}
+        </div>
+
+        <hr class="divider" />
+        <div class="center footer-note bold">Thank You! Please Visit Again</div>
+        <div class="center tiny" style="margin-top:2px;">This is a computer-generated bill.</div>
+        <div class="center tiny" style="margin-top:4px;">*** END OF BILL ***</div>
       </body>
       </html>`;
 
@@ -427,10 +742,32 @@
     doc.write(printContent);
     doc.close();
 
-    printFrame.contentWindow.focus();
-    setTimeout(() => {
-      printFrame.contentWindow.print();
-    }, 250);
+    const triggerPrint = () => {
+      try {
+        printFrame.contentWindow.focus();
+        printFrame.contentWindow.print();
+      } catch (err) {
+        console.error('Print failed:', err);
+      }
+    };
+
+    const logoEl = doc.getElementById('bill-logo');
+    if (logoEl && !logoEl.complete) {
+      let printed = false;
+      const done = () => {
+        if (printed) return;
+        printed = true;
+        triggerPrint();
+      };
+      logoEl.onload = done;
+      logoEl.onerror = () => {
+        logoEl.remove();
+        done();
+      };
+      setTimeout(done, 1500);
+    } else {
+      setTimeout(triggerPrint, 200);
+    }
   }
 </script>
 @endsection
