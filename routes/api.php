@@ -37,6 +37,9 @@ use App\Http\Controllers\Api\MenuSuiteController;
 use App\Http\Controllers\Api\HousekeepingTaskController;
 use App\Http\Controllers\Api\ReservationController;
 use App\Http\Controllers\Api\FloorPlanController;
+use App\Http\Controllers\Api\InventoryController;
+use App\Http\Controllers\Api\StaffHrController;
+use App\Http\Controllers\Api\FeedbackAndCrmController;
 
 // Public Auth Endpoints
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1,auth_login');
@@ -52,6 +55,7 @@ Route::post('/public/orders', [PublicOrderController::class, 'store'])->middlewa
 Route::post('/public/orders/verify-payment', [PublicOrderController::class, 'verifyPayment'])->middleware('throttle:30,1,public_orders_verify');
 Route::post('/public/orders/request-bill', [PublicOrderController::class, 'requestBill'])->middleware('throttle:20,1,public_orders_bill');
 Route::post('/public/coupons/validate', [CouponController::class, 'validateCode'])->middleware('throttle:30,1,public_coupons_val');
+Route::post('/public/feedback', [FeedbackAndCrmController::class, 'submitPublicFeedback'])->middleware('throttle:20,1,public_feedback');
 Route::post('/service-request', [ServiceRequestController::class, 'store'])->middleware('throttle:60,1,service_request');
 
 // Public Takeaway / Self-Pickup Endpoints
@@ -185,6 +189,24 @@ Route::middleware(['jwt.auth'])->group(function () {
         Route::post('/coupons', [CouponController::class, 'store']);
         Route::put('/coupons/{id}', [CouponController::class, 'update']);
         Route::delete('/coupons/{id}', [CouponController::class, 'destroy']);
+
+        Route::get('/inventory', [InventoryController::class, 'index']);
+        Route::post('/inventory/ingredients', [InventoryController::class, 'storeIngredient']);
+        Route::post('/inventory/ingredients/{id}/adjust', [InventoryController::class, 'adjustStock']);
+        Route::post('/inventory/vendors', [InventoryController::class, 'storeVendor']);
+        Route::post('/inventory/wastage', [InventoryController::class, 'recordWastage']);
+        Route::post('/inventory/recipes', [InventoryController::class, 'linkRecipe']);
+
+        Route::get('/staff-hr', [StaffHrController::class, 'overview']);
+        Route::post('/staff-hr/clock-in', [StaffHrController::class, 'clockIn']);
+        Route::post('/staff-hr/clock-out', [StaffHrController::class, 'clockOut']);
+        Route::post('/staff-hr/leave', [StaffHrController::class, 'requestLeave']);
+        Route::put('/staff-hr/leave/{id}', [StaffHrController::class, 'reviewLeave']);
+
+        Route::get('/feedback', [FeedbackAndCrmController::class, 'listFeedback']);
+        Route::put('/feedback/{id}/respond', [FeedbackAndCrmController::class, 'respondFeedback']);
+        Route::get('/crm/guests', [FeedbackAndCrmController::class, 'listGuests']);
+        Route::post('/crm/guests/{guestId}/loyalty', [FeedbackAndCrmController::class, 'adjustLoyalty']);
 
         Route::get('/plans/available', [PlanUpgradeController::class, 'available']);
         Route::post('/plans/create-order', [PlanUpgradeController::class, 'createOrder']);

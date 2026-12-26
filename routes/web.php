@@ -70,6 +70,12 @@ Route::prefix('dashboard')->middleware(['jwt.auth'])->group(function () {
     Route::get('/notifications', [WebController::class, 'notifications'])->name('dashboard.notifications');
     Route::get('/audit-logs', [WebController::class, 'auditLogs'])->name('dashboard.audit_logs')
         ->middleware('tenant.role:MANAGER');
+    Route::get('/inventory', [WebController::class, 'inventory'])->name('dashboard.inventory')
+        ->middleware('tenant.role:MANAGER,CHEF');
+    Route::get('/staff-hr', [WebController::class, 'staffHr'])->name('dashboard.staff_hr')
+        ->middleware('tenant.role:MANAGER');
+    Route::get('/feedback', [WebController::class, 'feedback'])->name('dashboard.feedback')
+        ->middleware('tenant.role:MANAGER');
     Route::get('/hotel-requests', [WebController::class, 'hotelRequests'])->name('dashboard.hotel_requests')
         ->middleware('tenant.role:MANAGER');
 

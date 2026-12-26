@@ -718,4 +718,8 @@ class WebController extends Controller
         if ($owner->business_type === 'RESTAURANT') return redirect('/dashboard');
         return view('hotel.housekeeping');
     }
+
+    public function inventory() { return view('dashboard.inventory'); }
+    public function staffHr() { return view('dashboard.staff-hr'); }
+    public function feedback() { return view('dashboard.feedback'); }
 }

@@ -285,6 +285,18 @@
               <span id="nav-hotel-requests-label" class="sidebar-label truncate">Hotel Requests</span>
               <span id="nav-hotel-requests-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">0</span>
             </a>
+            <a href="/dashboard/inventory" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/inventory*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="package" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Inventory</span>
+            </a>
+            <a href="/dashboard/staff-hr" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/staff-hr*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="calendar-check" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Attendance &amp; Leave</span>
+            </a>
+            <a href="/dashboard/feedback" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/feedback*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="star" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Feedback</span>
+            </a>
             <a href="/dashboard/notifications" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/notifications*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Notifications</span>
