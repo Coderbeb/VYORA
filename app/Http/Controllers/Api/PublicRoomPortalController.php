@@ -218,6 +218,15 @@ class PublicRoomPortalController extends Controller
             }
 
             $billingType = $isPartner ? 'direct_restaurant' : 'folio';
+            if ($isPartner) {
+                $activePartnership = \App\Models\HotelPartnership::where('hotel_id', $hotel->id)
+                    ->where('restaurant_id', $orderOwnerId)
+                    ->where('status', 'active')
+                    ->first();
+                if ($activePartnership && $activePartnership->billing_mode === 'folio') {
+                    $billingType = 'folio';
+                }
+            }
 
             // Validate items and compute total strictly server-side
             $itemIds = collect($request->items)->pluck('menuItemId')->unique()->values();

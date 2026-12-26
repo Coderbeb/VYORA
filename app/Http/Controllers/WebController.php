@@ -677,4 +677,25 @@ class WebController extends Controller
     {
         return view('dashboard.combos');
     }
+
+    public function hotelRequests(Request $request)
+    {
+        $owner = $this->resolveAuthOwner($request);
+        if (!$owner) {
+            return redirect('/auth/login');
+        }
+        // Hotels use /dashboard/hotel/partner
+        if (in_array($owner->business_type, ['HOTEL', 'BOTH'], true)) {
+            return redirect('/dashboard/hotel/partner');
+        }
+        // Strict isolation: independent restaurants with zero requests/links go back to dashboard
+        $hasAny = \App\Models\HotelPartnership::where('restaurant_id', $owner->id)
+            ->whereIn('status', ['pending', 'active'])
+            ->exists()
+            || $owner->activeConnectedHotelsCount() > 0;
+        if (!$hasAny) {
+            return redirect('/dashboard');
+        }
+        return view('dashboard.hotel-requests');
+    }
 }

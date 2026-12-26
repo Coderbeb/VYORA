@@ -1,219 +1,204 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Partner Dining Network - Vyora')
-@section('page_title', 'Cross-Business Partner Dining Network')
+@section('title', 'Partner Dining Network — Vyora')
+@section('page_title', 'Partner Dining Network')
 
 @section('dashboard_content')
-<div class="space-y-6 max-w-4xl">
-  <!-- Explanation Banner -->
-  <div class="p-6 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-3">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-bold">
-        <i data-lucide="utensils-crossed" class="w-5 h-5"></i>
-      </div>
-      <div>
-        <h3 class="font-serif font-bold text-lg text-[var(--text-primary)]">Multi-Hotel & Multi-Restaurant Partner Network</h3>
-        <p class="text-xs text-[var(--text-secondary)]">Hotels can partner with multiple nearby restaurants, and restaurants can fulfill orders from multiple partner hotels simultaneously.</p>
-      </div>
+<div class="space-y-6">
+  <!-- Intro -->
+  <div class="p-5 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h2 class="font-serif text-xl font-bold text-[var(--text-primary)]">Discover Nearby Partner Restaurants</h2>
+      <p class="text-xs text-[var(--text-secondary)]">Distances are calculated automatically from saved Google Maps locations. Restaurants must accept your request before appearing in rooms.</p>
     </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 text-xs">
-      <div class="p-4 rounded-[var(--radius-md)] bg-[var(--bg-base)] border border-[var(--border)] space-y-1">
-        <h4 class="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-          <i data-lucide="hotel" class="w-4 h-4 text-purple-600"></i>
-          <span>For Hotels (Guest Choice)</span>
-        </h4>
-        <p class="text-[var(--text-secondary)]">Link 1 or more partner restaurants below. Guests in their room can switch between partner restaurant menus. Orders dispatch straight to the partner kitchen!</p>
-      </div>
-      <div class="p-4 rounded-[var(--radius-md)] bg-[var(--bg-base)] border border-[var(--border)] space-y-1">
-        <h4 class="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-          <i data-lucide="utensils" class="w-4 h-4 text-[var(--accent)]"></i>
-          <span>For Restaurants (Incoming Room Tickets)</span>
-        </h4>
-        <p class="text-[var(--text-secondary)]">When partner hotel guests order, your Kanban Board and Kitchen KDS will clearly display: <strong class="text-purple-600">Hotel Name • Room #[Number]</strong>.</p>
-      </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="partner-dist-filter" onchange="loadPartners()" class="px-3 py-2 min-h-[44px] text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-md)]">
+        <option value="">Any Distance</option>
+        <option value="2">Within 2 km</option>
+        <option value="5">Within 5 km</option>
+        <option value="10">Within 10 km</option>
+      </select>
+      <input type="text" id="partner-search" oninput="loadPartners()" placeholder="Search restaurant or city..." class="px-3 py-2 min-h-[44px] text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-md)]">
     </div>
   </div>
 
-  <!-- Currently Linked Partners Summary -->
-  <div class="p-6 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-4">
-    <div class="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-      <div>
-        <h3 class="font-serif font-bold text-base text-[var(--text-primary)]">Active Food Partnerships</h3>
-        <p class="text-xs text-[var(--text-secondary)]">Restaurants currently fulfilling in-room guest orders for your property.</p>
-      </div>
-      <span id="active-partners-count" class="px-3 py-1 rounded-full bg-blue-500/10 text-blue-600 font-bold text-xs">
-        0 Partners Linked
-      </span>
+  <!-- Active Connected Partners -->
+  <div class="p-5 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] space-y-3">
+    <div class="flex items-center justify-between">
+      <h3 class="font-serif text-base font-bold">Active Partners</h3>
+      <span id="active-partners-count" class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">0 Linked</span>
     </div>
-
-    <div id="linked-partners-list" class="space-y-2 py-2">
-      <!-- Populated by JS -->
-    </div>
+    <div id="linked-partners-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
   </div>
 
-  <!-- Available Restaurants Directory -->
-  <div class="p-6 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] shadow-sm space-y-4">
-    <h3 class="font-serif font-bold text-base text-[var(--text-primary)]">Available Nearby Vyora Restaurants</h3>
-    <p class="text-xs text-[var(--text-secondary)]">Click to link or unlink partner restaurants for your in-room guest portal.</p>
+  <!-- Outgoing Requests (Including Visible Rejection Reasons!) -->
+  <div id="outgoing-section" class="hidden p-5 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] space-y-3">
+    <h3 class="font-serif text-base font-bold">Sent Requests &amp; Responses</h3>
+    <div id="outgoing-list" class="space-y-2 text-xs"></div>
+  </div>
 
-    <div id="restaurants-list" class="space-y-3 pt-2">
-      <div class="p-8 text-center text-xs text-[var(--text-muted)]">Loading available restaurants...</div>
-    </div>
+  <!-- Nearby Restaurant Directory -->
+  <div class="p-5 rounded-[var(--radius-xl)] bg-[var(--bg-surface)] border border-[var(--border)] space-y-3">
+    <h3 class="font-serif text-base font-bold">Available Restaurants</h3>
+    <div id="available-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs"></div>
   </div>
 </div>
 
+<!-- Send Partnership Request Modal -->
+<div id="send-req-modal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+  <form onsubmit="submitPartnerRequest(event)" class="bg-[var(--bg-surface)] border border-[var(--border)] rounded-[var(--radius-xl)] w-full max-w-md p-6 space-y-3">
+    <h3 class="font-serif text-lg font-bold">Send Partnership Request</h3>
+    <p id="req-rest-label" class="text-xs text-[var(--text-secondary)]"></p>
+    <input type="hidden" id="req-rest-id">
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <label class="block text-[11px] font-semibold mb-1">Billing Mode</label>
+        <select id="req-billing-mode" class="w-full px-2.5 py-2 min-h-[42px] text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-md)]">
+          <option value="folio">Charge to Room Folio</option>
+          <option value="direct">Guest Pays Direct</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold mb-1">Commission %</label>
+        <input type="number" step="0.5" min="0" max="80" id="req-commission" value="10" class="w-full px-2.5 py-2 min-h-[42px] text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-md)]">
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold mb-1">Delivery Setup</label>
+        <select id="req-delivery" class="w-full px-2.5 py-2 min-h-[42px] text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-md)]">
+          <option value="restaurant_delivers_lobby">Deliver to Lobby</option>
+          <option value="restaurant_delivers_room">Deliver to Room</option>
+          <option value="hotel_picks_up">Hotel Picks Up</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-semibold mb-1">Settlement Cycle</label>
+        <select id="req-settlement" class="w-full px-2.5 py-2 min-h-[42px] text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-md)]">
+          <option value="weekly">Weekly</option>
+          <option value="daily">Daily</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+    </div>
+    <textarea id="req-msg" rows="2" placeholder="Optional note to the restaurant..." class="w-full px-3 py-2 text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-md)]"></textarea>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="closeReqModal()" class="px-4 py-2 min-h-[42px] text-xs font-semibold rounded-[var(--radius-sm)] border border-[var(--border)] cursor-pointer">Cancel</button>
+      <button type="submit" class="px-4 py-2 min-h-[42px] text-xs font-bold rounded-[var(--radius-sm)] bg-[var(--accent)] text-white cursor-pointer">Send Request</button>
+    </div>
+  </form>
+</div>
+
 <script>
-  let partnerData = null;
+  document.addEventListener('DOMContentLoaded', loadPartners);
+  function escP(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    try {
-      const ownerStr = localStorage.getItem('owner');
-      const owner = ownerStr ? JSON.parse(ownerStr) : null;
-      if (owner && owner.businessType === 'RESTAURANT') {
-        window.location.href = '/dashboard';
-        return;
-      }
-    } catch(e) {}
-    loadPartnerSettings();
-  });
+  async function loadPartners() {
+    const params = new URLSearchParams();
+    const d = document.getElementById('partner-dist-filter').value;
+    const s = document.getElementById('partner-search').value.trim();
+    if (d) params.set('maxDistanceKm', d);
+    if (s) params.set('search', s);
 
-  async function loadPartnerSettings() {
-    try {
-      const res = await fetch('/api/hotel/partner', { headers: window.getAuthHeader() });
-      const data = await res.json();
-      if (data.success && data.data) {
-        partnerData = data.data;
-        renderPartnerView(partnerData);
-      }
-    } catch(err) {
-      console.error(err);
-    }
-  }
+    const res = await fetch('/api/hotel/partner?' + params.toString(), { headers: window.getAuthHeader() });
+    const json = await res.json();
+    if (!json.success) return;
+    const data = json.data;
 
-  function canManagePartners() {
-    try {
-      const u = JSON.parse(localStorage.getItem('owner') || '{}');
-      return !u.isStaff || (u.role || '').toUpperCase() === 'MANAGER';
-    } catch (e) {
-      return true;
-    }
-  }
-
-  function renderPartnerView(d) {
-    const countBadge = document.getElementById('active-partners-count');
-    const linkedList = document.getElementById('linked-partners-list');
-    const canManage = canManagePartners();
-
-    const esc = window.escapeHtml;
-    const linked = d.linkedPartners || [];
-    countBadge.textContent = `${linked.length} Partner${linked.length === 1 ? '' : 's'} Linked`;
-
-    if (linked.length > 0) {
-      linkedList.innerHTML = '';
-      linked.forEach(p => {
-        const item = document.createElement('div');
-        item.className = 'flex items-center justify-between p-3.5 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)]';
-        item.innerHTML = `
-          <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 flex items-center justify-center font-bold">
-              <i data-lucide="utensils" class="w-4 h-4"></i>
-            </div>
-            <div>
-              <h4 class="font-bold text-sm text-[var(--text-primary)]">${esc(p.name)}</h4>
-              <p class="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
-                <span>${esc(p.cuisine || 'Restaurant')}</span>
-                <span>•</span>
-                <i data-lucide="phone" class="w-3 h-3 text-[var(--text-muted)]"></i>
-                <span>${esc(p.phone || 'No phone')}</span>
-              </p>
-            </div>
+    // Active
+    const linked = data.linkedPartners || [];
+    document.getElementById('active-partners-count').textContent = `${linked.length} Linked`;
+    document.getElementById('linked-partners-list').innerHTML = linked.length === 0
+      ? '<p class="text-[var(--text-muted)] col-span-full">No active restaurant partners yet.</p>'
+      : linked.map(r => `
+        <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)] flex justify-between items-start gap-2">
+          <div>
+            <div class="font-bold text-sm">${escP(r.name)}</div>
+            <div class="text-[11px] text-[var(--text-secondary)]">${r.billingMode === 'folio' ? 'Room Folio Billing' : 'Direct Pay'} • ${r.commissionPercentage}% comm.</div>
           </div>
-          ${canManage ? `
-            <button onclick="togglePartnerLink('${esc(p.id)}', false)" class="px-3 py-1.5 rounded-[var(--radius-sm)] border border-red-500/20 text-red-500 hover:bg-red-500/10 text-xs font-semibold cursor-pointer">
-              Unlink
-            </button>
-          ` : `<span class="px-2.5 py-1 rounded bg-purple-500/10 text-purple-600 text-[11px] font-bold">Active</span>`}
-        `;
-        linkedList.appendChild(item);
-      });
+          <button onclick="endPartner('${r.id}')" class="px-2.5 py-1 text-[11px] font-bold text-rose-600 border border-rose-200 rounded-[var(--radius-sm)] cursor-pointer">End</button>
+        </div>`).join('');
+
+    // Outgoing & Rejected (with rejection reason!)
+    const outgoing = data.outgoingRequests || [];
+    const outSec = document.getElementById('outgoing-section');
+    if (outgoing.length > 0) {
+      outSec.classList.remove('hidden');
+      document.getElementById('outgoing-list').innerHTML = outgoing.map(r => `
+        <div class="p-3.5 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-base)] flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <strong>${escP(r.name)}</strong>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${r.status === 'rejected' ? 'bg-rose-50 text-rose-700' : (r.status === 'pending' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-600')}">${escP(r.status)}</span>
+          </div>
+          ${r.status === 'rejected' && r.rejectedReason ? `<div class="p-2 rounded bg-rose-50 border border-rose-200 text-rose-800"><strong>Restaurant Reason:</strong> ${escP(r.rejectedReason)}</div>` : ''}
+          ${r.status === 'pending' ? `<div class="flex justify-end"><button onclick="withdrawReq('${r.id}')" class="text-[11px] text-rose-600 font-semibold cursor-pointer">Withdraw</button></div>` : ''}
+        </div>`).join('');
     } else {
-      linkedList.innerHTML = `
-        <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)] text-xs text-[var(--text-secondary)]">
-          <p class="font-semibold text-[var(--text-primary)]">In-House Kitchen Active</p>
-          <p>No external restaurants linked. Dishes from your <a href="/dashboard/menu" class="text-[var(--accent)] underline font-bold">Menu Catalog</a> are served to rooms and billed to the guest's folio.</p>
-        </div>
-      `;
+      outSec.classList.add('hidden');
     }
 
-    const restList = document.getElementById('restaurants-list');
-    restList.innerHTML = '';
-
-    if (!d.availableRestaurants || d.availableRestaurants.length === 0) {
-      restList.innerHTML = '<div class="p-8 text-center text-xs text-[var(--text-muted)]">No other restaurants available on the platform yet.</div>';
-      return;
-    }
-
-    d.availableRestaurants.forEach(r => {
-      const card = document.createElement('div');
-      card.className = `p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)] flex items-center justify-between gap-4 transition hover:border-[var(--accent)] ${r.isLinked ? 'border-purple-500' : ''}`;
-
-      card.innerHTML = `
-        <div>
-          <div class="flex items-center gap-2">
-            <h4 class="font-bold text-sm text-[var(--text-primary)]">${esc(r.name)}</h4>
-            ${r.isLinked ? '<span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-600 font-bold text-[10px]">Active Partner</span>' : ''}
-          </div>
-          <p class="text-xs text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
-            <span>${esc(r.cuisine || 'General Dining')}</span>
-            <span>•</span>
-            <span>${Number(r.itemCount || 0)} menu dishes</span>
-            <span>•</span>
-            <i data-lucide="user" class="w-3 h-3 text-[var(--text-muted)]"></i>
-            <span>${esc(r.ownerName)}</span>
-          </p>
-        </div>
-        <div>
-          ${!canManage
-            ? `<span class="px-2.5 py-1 rounded bg-[var(--bg-surface)] border border-[var(--border)] text-[11px] font-semibold text-[var(--text-muted)]">${r.isLinked ? 'Linked (View Only)' : 'Manager Required'}</span>`
-            : (r.isLinked ? `
-              <button onclick="togglePartnerLink('${esc(r.id)}', false)" class="px-3.5 py-2 rounded-[var(--radius-sm)] border border-red-500/20 text-red-500 hover:bg-red-500/10 text-xs font-semibold transition cursor-pointer">
-                Unlink Partner
-              </button>
-            ` : `
-              <button onclick="togglePartnerLink('${esc(r.id)}', true)" class="px-4 py-2 rounded-[var(--radius-sm)] bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white font-bold text-xs shadow-sm transition cursor-pointer">
-                + Link Partner
-              </button>
-            `)
-          }
-        </div>
-      `;
-      restList.appendChild(card);
-    });
-
-    lucide.createIcons();
+    // Available directory sorted by distance
+    const avail = data.availableRestaurants || [];
+    document.getElementById('available-list').innerHTML = avail.length === 0
+      ? '<p class="text-[var(--text-muted)] col-span-full">No matching restaurants found.</p>'
+      : avail.map(r => {
+        const distBadge = r.distanceKm !== null
+          ? `<span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 font-mono text-[10px] font-bold">${r.distanceKm} km away</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px]">Location unpinned</span>`;
+        const btn = r.isLinked
+          ? '<span class="text-emerald-700 font-bold text-[11px]">✓ Connected</span>'
+          : (r.partnershipStatus === 'pending'
+              ? '<span class="text-amber-700 font-bold text-[11px]">⏳ Pending Approval</span>'
+              : `<button onclick="openReqModal('${r.id}', '${escP(r.name)}')" class="w-full py-2 min-h-[40px] rounded-[var(--radius-md)] bg-[var(--accent)] text-white font-bold cursor-pointer">${r.partnershipStatus === 'rejected' ? 'Resend Request' : 'Send Request'}</button>`);
+        return `
+          <div class="p-4 rounded-[var(--radius-lg)] bg-[var(--bg-base)] border border-[var(--border)] flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2"><strong class="text-sm">${escP(r.name)}</strong>${distBadge}</div>
+              <p class="text-[11px] text-[var(--text-secondary)] mt-1">${escP(r.cuisine || 'Dining')} • ${r.itemCount} items</p>
+              ${r.rejectedReason ? `<p class="mt-2 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 p-2 rounded">Last rejection: ${escP(r.rejectedReason)}</p>` : ''}
+            </div>
+            <div>${btn}</div>
+          </div>`;
+      }).join('');
   }
 
-  async function togglePartnerLink(partnerId, link) {
-    const verb = link ? 'Link' : 'Unlink';
-    if (!confirm(`${verb} this restaurant partnership?`)) return;
-
-    try {
-      const res = await fetch('/api/hotel/partner', {
-        method: 'POST',
-        headers: window.getAuthHeader(),
-        body: JSON.stringify({ restaurantId: partnerId, link: link })
-      });
-      const data = await res.json();
-      if (data.success) {
-        window.showToast(data.message || 'Partnership updated!');
-        loadPartnerSettings();
-      } else {
-        alert(data.error?.message || 'Action failed');
-      }
-    } catch(err) {
-      console.error(err);
-    }
+  function openReqModal(id, name) {
+    document.getElementById('req-rest-id').value = id;
+    document.getElementById('req-rest-label').textContent = `Requesting partnership with ${name}`;
+    const m = document.getElementById('send-req-modal');
+    m.classList.remove('hidden'); m.classList.add('flex');
+  }
+  function closeReqModal() {
+    const m = document.getElementById('send-req-modal');
+    m.classList.add('hidden'); m.classList.remove('flex');
+  }
+  async function submitPartnerRequest(e) {
+    e.preventDefault();
+    const res = await fetch('/api/hotel/partner/request', {
+      method: 'POST',
+      headers: { ...window.getAuthHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        restaurantId: document.getElementById('req-rest-id').value,
+        billing_mode: document.getElementById('req-billing-mode').value,
+        commission_percentage: parseFloat(document.getElementById('req-commission').value || '0'),
+        delivery_arrangement: document.getElementById('req-delivery').value,
+        settlement_frequency: document.getElementById('req-settlement').value,
+        request_message: document.getElementById('req-msg').value.trim() || null,
+      })
+    });
+    const d = await res.json();
+    if (window.showToast) window.showToast(d.message || (d.error && d.error.message) || 'Sent');
+    if (d.success) { closeReqModal(); loadPartners(); }
+  }
+  async function withdrawReq(id) {
+    await fetch(`/api/hotel/partner/requests/${id}/withdraw`, { method: 'POST', headers: window.getAuthHeader() });
+    loadPartners();
+  }
+  async function endPartner(id) {
+    const reason = prompt('Optional reason for ending this partnership:') || '';
+    await fetch(`/api/partnerships/${id}/status`, {
+      method: 'PUT', headers: { ...window.getAuthHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'terminated', reason })
+    });
+    loadPartners();
   }
 </script>
 @endsection

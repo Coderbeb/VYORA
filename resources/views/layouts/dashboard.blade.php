@@ -260,6 +260,11 @@
               <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Cash Closing</span>
             </a>
+            <a href="/dashboard/hotel-requests" id="nav-hotel-requests-link" style="display:none;" class="nav-link items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/hotel-requests*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i>
+              <span id="nav-hotel-requests-label" class="sidebar-label truncate">Hotel Requests</span>
+              <span id="nav-hotel-requests-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">0</span>
+            </a>
             <a href="/dashboard/notifications" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/notifications*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Notifications</span>
@@ -1065,6 +1070,26 @@
       setDot('nav-dot-billing', Boolean(s.tableBillingActive));
       setDot('nav-dot-hotel-rooms', Boolean(s.hotelRoomsDirty));
       setDot('nav-dot-hotel-services', Boolean(s.hotelServicesPending));
+
+      // Strict 4-state UI isolation for independent restaurants vs requested/connected restaurants
+      const hrLink = document.getElementById('nav-hotel-requests-link');
+      const hrLabel = document.getElementById('nav-hotel-requests-label');
+      const hrBadge = document.getElementById('nav-hotel-requests-badge');
+      const bType = (window.VYORA_AUTH && window.VYORA_AUTH.businessType) || 'RESTAURANT';
+      const pendingReqs = Number(s.pendingHotelRequestsCount || 0);
+      const activeHotels = Number(s.activeConnectedHotelsCount || 0);
+      if (hrLink) {
+        if (bType === 'RESTAURANT' && (pendingReqs > 0 || activeHotels > 0)) {
+          hrLink.style.display = 'flex';
+          if (hrLabel) hrLabel.textContent = activeHotels > 0 ? 'Hotel Partners' : 'Hotel Requests';
+          if (hrBadge) {
+            if (pendingReqs > 0) { hrBadge.textContent = pendingReqs; hrBadge.classList.remove('hidden'); }
+            else { hrBadge.classList.add('hidden'); }
+          }
+        } else {
+          hrLink.style.display = 'none';
+        }
+      }
     } catch (e) {}
   };
 

@@ -120,6 +120,10 @@ class DashboardController extends Controller
             ->whereIn('status', ['pending', 'in_progress'])
             ->count();
 
+        $ownerModel = \App\Models\Owner::find($user->id);
+        $pendingHotelReqs = $ownerModel ? $ownerModel->pendingHotelRequestsCount() : 0;
+        $activeConnectedHotels = $ownerModel ? $ownerModel->activeConnectedHotelsCount() : 0;
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -128,6 +132,8 @@ class DashboardController extends Controller
                 'tableBillingActive' => $unsettledTables > 0,
                 'hotelRoomsDirty' => $dirtyRooms > 0,
                 'hotelServicesPending' => $pendingServices > 0,
+                'pendingHotelRequestsCount' => $pendingHotelReqs,
+                'activeConnectedHotelsCount' => $activeConnectedHotels,
                 'counts' => [
                     'pendingOrders' => $pendingOrders,
                     'pendingTableCalls' => $pendingTableCalls,
@@ -135,6 +141,8 @@ class DashboardController extends Controller
                     'unsettledTables' => $unsettledTables,
                     'dirtyRooms' => $dirtyRooms,
                     'pendingServices' => $pendingServices,
+                    'pendingHotelRequests' => $pendingHotelReqs,
+                    'activeConnectedHotels' => $activeConnectedHotels,
                 ],
             ],
         ]);

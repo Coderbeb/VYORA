@@ -62,6 +62,8 @@ Route::prefix('dashboard')->middleware(['jwt.auth'])->group(function () {
     Route::get('/notifications', [WebController::class, 'notifications'])->name('dashboard.notifications');
     Route::get('/audit-logs', [WebController::class, 'auditLogs'])->name('dashboard.audit_logs')
         ->middleware('tenant.role:MANAGER');
+    Route::get('/hotel-requests', [WebController::class, 'hotelRequests'])->name('dashboard.hotel_requests')
+        ->middleware('tenant.role:MANAGER');
 
     // Hotel PMS Specific Routes
     Route::prefix('hotel')->group(function () {

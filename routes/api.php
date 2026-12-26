@@ -204,12 +204,25 @@ Route::middleware(['jwt.auth'])->group(function () {
             Route::post('/rooms', [HotelRoomController::class, 'store']);
             Route::delete('/rooms/{id}', [HotelRoomController::class, 'destroy']);
             Route::post('/partner', [HotelPartnerController::class, 'togglePartner']);
+            Route::post('/partner/request', [HotelPartnerController::class, 'sendRequest']);
+            Route::post('/partner/requests/{id}/withdraw', [HotelPartnerController::class, 'withdrawRequest']);
 
             Route::get('/areas', [PropertyAreaController::class, 'index']);
             Route::post('/areas', [PropertyAreaController::class, 'store']);
             Route::put('/areas/{id}', [PropertyAreaController::class, 'update']);
             Route::delete('/areas/{id}', [PropertyAreaController::class, 'destroy']);
         });
+    });
+
+    // Restaurant Incoming Hotel Partnership Requests (accept / reject with reason / counter)
+    Route::middleware(['tenant.role:MANAGER'])->group(function () {
+        Route::get('/restaurant/hotel-requests', [HotelPartnerController::class, 'incomingRequests']);
+        Route::post('/restaurant/hotel-requests/{id}/respond', [HotelPartnerController::class, 'respondToRequest']);
+        Route::put('/partnerships/{id}/status', [HotelPartnerController::class, 'updateStatus']);
+        Route::get('/partnerships/{id}/settlements', [HotelPartnerController::class, 'listSettlements']);
+        Route::post('/partnerships/{id}/settlements/generate', [HotelPartnerController::class, 'generateSettlement']);
+        Route::post('/settlements/{id}/mark-settled', [HotelPartnerController::class, 'markSettled']);
+        Route::post('/partnerships/{id}/disputes', [HotelPartnerController::class, 'raiseDispute']);
     });
 
     // Super Admin Area
