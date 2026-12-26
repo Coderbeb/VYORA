@@ -51,6 +51,35 @@ class Owner extends Model
         'gstin',
         'fssai_number',
         'tax_rate',
+        'slug',
+        'description',
+        'cover_photos',
+        'year_established',
+        'star_rating',
+        'cuisine_types',
+        'city',
+        'state',
+        'country',
+        'pincode',
+        'latitude',
+        'longitude',
+        'secondary_phone',
+        'website',
+        'social_links',
+        'pan_number',
+        'trade_license',
+        'operating_hours',
+        'is_24_hours',
+        'accepts_walkins',
+        'accepts_reservations',
+        'delivery_available',
+        'delivery_radius_km',
+        'avg_cost_for_two',
+        'is_verified',
+        'is_live',
+        'setup_completed',
+        'token_version',
+        'settings',
     ];
 
     protected $hidden = [
@@ -63,7 +92,103 @@ class Owner extends Model
         'takeaway_enabled' => 'boolean',
         'subscription_expires_at' => 'datetime',
         'tax_rate' => 'decimal:2',
+        'cover_photos' => 'array',
+        'year_established' => 'integer',
+        'star_rating' => 'integer',
+        'cuisine_types' => 'array',
+        'latitude' => 'float',
+        'longitude' => 'float',
+        'social_links' => 'array',
+        'operating_hours' => 'array',
+        'is_24_hours' => 'boolean',
+        'accepts_walkins' => 'boolean',
+        'accepts_reservations' => 'boolean',
+        'delivery_available' => 'boolean',
+        'delivery_radius_km' => 'decimal:2',
+        'avg_cost_for_two' => 'decimal:2',
+        'is_verified' => 'boolean',
+        'is_live' => 'boolean',
+        'setup_completed' => 'boolean',
+        'token_version' => 'integer',
+        'settings' => 'array',
     ];
+
+    public function getSetting(string $path, mixed $default = null): mixed
+    {
+        return data_get($this->settings ?? [], $path, $default);
+    }
+
+    public function setSetting(string $path, mixed $value): void
+    {
+        $settings = is_array($this->settings) ? $this->settings : [];
+        data_set($settings, $path, $value);
+        $this->settings = $settings;
+    }
+
+    public static function generateUniqueSlug(string $name, ?string $ignoreId = null): string
+    {
+        $base = \Illuminate\Support\Str::slug($name);
+        if ($base === '') {
+            $base = 'venue';
+        }
+        $slug = $base;
+        $counter = 1;
+        while (
+            self::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = "{$base}-{$counter}";
+            $counter++;
+        }
+        return $slug;
+    }
+
+    public function pendingHotelRequestsCount(): int
+    {
+        if (in_array($this->business_type, ['HOTEL', 'BOTH'], true)) {
+            return 0;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('hotel_partnerships')) {
+            return (int) \Illuminate\Support\Facades\DB::table('hotel_partnerships')
+                ->where('restaurant_id', $this->id)
+                ->where('status', 'pending')
+                ->whereNull('deleted_at')
+                ->count();
+        }
+        return 0;
+    }
+
+    public function activeConnectedHotelsCount(): int
+    {
+        if (in_array($this->business_type, ['HOTEL', 'BOTH'], true)) {
+            return 0;
+        }
+        $pivotCount = (int) \Illuminate\Support\Facades\DB::table('hotel_partner_restaurants')
+            ->where('restaurant_id', $this->id)
+            ->where('is_active', true)
+            ->count();
+        $directCount = (int) self::where('partner_restaurant_id', $this->id)->count();
+        if (\Illuminate\Support\Facades\Schema::hasTable('hotel_partnerships')) {
+            $newCount = (int) \Illuminate\Support\Facades\DB::table('hotel_partnerships')
+                ->where('restaurant_id', $this->id)
+                ->where('status', 'active')
+                ->whereNull('deleted_at')
+                ->count();
+            return max($newCount, $pivotCount + $directCount);
+        }
+        return $pivotCount + $directCount;
+    }
+
+    public function propertyAreas()
+    {
+        return $this->hasMany(PropertyArea::class, 'owner_id');
+    }
+
+    public function qrCodes()
+    {
+        return $this->hasMany(QrCode::class, 'owner_id');
+    }
 
     /**
      * Automatically fall back to the matching FREE plan if a paid subscription has expired.

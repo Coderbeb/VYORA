@@ -45,6 +45,26 @@ class SettingsController extends Controller
                 'coverImageUrl' => $owner->cover_image_url ?: '',
                 'address' => $owner->address ?: '',
                 'googleMapsLink' => $owner->google_maps_link ?: '',
+                'latitude' => $owner->latitude,
+                'longitude' => $owner->longitude,
+                'slug' => $owner->slug ?: '',
+                'description' => $owner->description ?: '',
+                'city' => $owner->city ?: '',
+                'state' => $owner->state ?: '',
+                'country' => $owner->country ?: 'India',
+                'pincode' => $owner->pincode ?: '',
+                'secondaryPhone' => $owner->secondary_phone ?: '',
+                'website' => $owner->website ?: '',
+                'panNumber' => $owner->pan_number ?: '',
+                'tradeLicense' => $owner->trade_license ?: '',
+                'operatingHours' => $owner->operating_hours,
+                'is24Hours' => (bool) $owner->is_24_hours,
+                'acceptsWalkins' => (bool) ($owner->accepts_walkins ?? true),
+                'acceptsReservations' => (bool) $owner->accepts_reservations,
+                'isLive' => (bool) ($owner->is_live ?? true),
+                'setupCompleted' => (bool) ($owner->setup_completed ?? true),
+                'isVerified' => (bool) $owner->is_verified,
+                'settings' => $owner->settings ?? [],
                 'takeawayEnabled' => (bool) $owner->takeaway_enabled,
                 'upiId' => $owner->upi_id ?: '',
                 'gstin' => $owner->gstin ?: '',
@@ -102,6 +122,22 @@ class SettingsController extends Controller
             'address' => 'nullable|string|max:500',
             'google_maps_link' => 'nullable|string|max:1000',
             'googleMapsLink' => 'nullable|string|max:1000',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'description' => 'nullable|string|max:2000',
+            'city' => 'nullable|string|max:120',
+            'state' => 'nullable|string|max:120',
+            'country' => 'nullable|string|max:120',
+            'pincode' => 'nullable|string|max:20',
+            'secondary_phone' => 'nullable|string|max:50',
+            'website' => 'nullable|string|max:500',
+            'pan_number' => 'nullable|string|max:32',
+            'trade_license' => 'nullable|string|max:64',
+            'operating_hours' => 'nullable|array',
+            'is_24_hours' => 'nullable|boolean',
+            'accepts_walkins' => 'nullable|boolean',
+            'accepts_reservations' => 'nullable|boolean',
+            'settings' => 'nullable|array',
             'upi_id' => 'nullable|string|max:150',
             'upiId' => 'nullable|string|max:150',
             'gstin' => 'nullable|string|max:32',
@@ -160,6 +196,36 @@ class SettingsController extends Controller
         $mapsLink = $validated['google_maps_link'] ?? $validated['googleMapsLink'] ?? null;
         if ($mapsLink !== null) {
             $owner->google_maps_link = trim((string) $mapsLink) ?: null;
+            if (!empty($owner->google_maps_link)) {
+                $coords = \App\Services\GeoLocationService::extractCoordsFromGoogleMapsUrl($owner->google_maps_link, true);
+                if ($coords) {
+                    $owner->latitude = $coords['latitude'];
+                    $owner->longitude = $coords['longitude'];
+                }
+            }
+        }
+        if (array_key_exists('latitude', $validated) && $validated['latitude'] !== null) {
+            $owner->latitude = (float) $validated['latitude'];
+        }
+        if (array_key_exists('longitude', $validated) && $validated['longitude'] !== null) {
+            $owner->longitude = (float) $validated['longitude'];
+        }
+        foreach (['description', 'city', 'state', 'country', 'pincode', 'secondary_phone', 'website', 'pan_number', 'trade_license'] as $profileCol) {
+            if (array_key_exists($profileCol, $validated)) {
+                $owner->{$profileCol} = trim((string) ($validated[$profileCol] ?? '')) ?: null;
+            }
+        }
+        if (array_key_exists('operating_hours', $validated)) {
+            $owner->operating_hours = $validated['operating_hours'];
+        }
+        foreach (['is_24_hours', 'accepts_walkins', 'accepts_reservations'] as $boolCol) {
+            if (array_key_exists($boolCol, $validated)) {
+                $owner->{$boolCol} = (bool) $validated[$boolCol];
+            }
+        }
+        if (array_key_exists('settings', $validated) && is_array($validated['settings'])) {
+            $existing = is_array($owner->settings) ? $owner->settings : [];
+            $owner->settings = array_replace_recursive($existing, $validated['settings']);
         }
 
         $upiId = $validated['upi_id'] ?? $validated['upiId'] ?? null;
@@ -245,6 +311,10 @@ class SettingsController extends Controller
 
         $owner->save();
 
+        \App\Services\AuditService::log('settings.venue_updated', $owner->id, 'owner', $owner->id, null, [
+            'updated_fields' => array_keys($validated),
+        ], null, $request);
+
         return response()->json([
             'success' => true,
             'message' => 'Venue settings updated successfully',
@@ -253,12 +323,64 @@ class SettingsController extends Controller
                 'coverImageUrl' => $owner->cover_image_url ?: '',
                 'address' => $owner->address,
                 'googleMapsLink' => $owner->google_maps_link,
+                'latitude' => $owner->latitude,
+                'longitude' => $owner->longitude,
                 'gstin' => $owner->gstin ?: '',
                 'fssaiNumber' => $owner->fssai_number ?: '',
                 'taxRate' => (float) ($owner->tax_rate ?? 0),
                 'takeawayEnabled' => (bool) $owner->takeaway_enabled,
                 'hasRazorpayKeys' => !empty($owner->razorpay_key_id) && !empty($owner->razorpay_key_secret),
+                'isLive' => (bool) ($owner->is_live ?? true),
+                'setupCompleted' => (bool) ($owner->setup_completed ?? true),
             ]
+        ]);
+    }
+
+    /**
+     * PUT /api/settings/go-live
+     */
+    public function goLive(Request $request)
+    {
+        $user = $request->attributes->get('auth_user');
+        $owner = Owner::find($user->id);
+        if (!$owner) {
+            return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Venue not found']], 404);
+        }
+
+        $next = $request->has('isLive') ? (bool) $request->input('isLive') : !$owner->is_live;
+        $owner->is_live = $next;
+        $owner->save();
+
+        \App\Services\AuditService::log('settings.go_live_toggled', $owner->id, 'owner', $owner->id, null, ['is_live' => $next], null, $request);
+
+        return response()->json([
+            'success' => true,
+            'data' => ['isLive' => (bool) $owner->is_live],
+            'message' => $next ? 'Your venue is now LIVE for guests.' : 'Your venue is temporarily paused.',
+        ]);
+    }
+
+    /**
+     * POST /api/settings/setup-complete
+     */
+    public function completeSetup(Request $request)
+    {
+        $user = $request->attributes->get('auth_user');
+        $owner = Owner::find($user->id);
+        if (!$owner) {
+            return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Venue not found']], 404);
+        }
+
+        $owner->setup_completed = true;
+        if ($request->has('goLive')) {
+            $owner->is_live = (bool) $request->input('goLive');
+        }
+        $owner->save();
+
+        return response()->json([
+            'success' => true,
+            'data' => ['setupCompleted' => true, 'isLive' => (bool) $owner->is_live],
+            'message' => 'Setup wizard completed!',
         ]);
     }
 }

@@ -244,6 +244,14 @@
               <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Team &amp; Staff</span>
             </a>
+            <a href="/dashboard/notifications" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/notifications*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Notifications</span>
+            </a>
+            <a href="/dashboard/audit-logs" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/audit-logs*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Audit Logs</span>
+            </a>
             <a href="/dashboard/settings" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/settings*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Settings</span>

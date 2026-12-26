@@ -25,10 +25,17 @@ use App\Http\Controllers\Api\PlanUpgradeController;
 use App\Http\Controllers\Api\TakeawayController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\PushSubscriptionController;
+use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\AuditLogController;
+use App\Http\Controllers\Api\QrCodeController;
+use App\Http\Controllers\Api\PropertyAreaController;
 
 // Public Auth Endpoints
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1,auth_login');
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:30,1,auth_register');
+Route::post('/auth/forgot-password', [PasswordResetController::class, 'forgotPassword'])->middleware('throttle:10,1,auth_forgot');
+Route::post('/auth/reset-password', [PasswordResetController::class, 'resetPassword'])->middleware('throttle:15,1,auth_reset');
 
 // Public Customer Dining Endpoints (Restaurant)
 Route::get('/public/featured', [PublicMenuController::class, 'featured']);
@@ -57,7 +64,13 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Auth profile & password
     Route::get('/auth/profile', [AuthController::class, 'profile']);
     Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
+    Route::post('/auth/force-logout', [PasswordResetController::class, 'forceLogout']);
     Route::get('/auth/verify', [AuthController::class, 'verify']);
+
+    // Persistent In-App Notifications
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::put('/notifications/{id}/read', [NotificationController::class, 'markRead']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
 
     // PWA Web Push Notification Subscriptions (available to all authenticated owners & staff)
     Route::prefix('push')->group(function () {
@@ -120,6 +133,14 @@ Route::middleware(['jwt.auth'])->group(function () {
 
         Route::get('/settings/venue', [SettingsController::class, 'getVenue']);
         Route::put('/settings/venue', [SettingsController::class, 'updateVenue']);
+        Route::put('/settings/go-live', [SettingsController::class, 'goLive']);
+        Route::post('/settings/setup-complete', [SettingsController::class, 'completeSetup']);
+
+        Route::get('/audit-logs', [AuditLogController::class, 'index']);
+
+        Route::get('/qr-codes', [QrCodeController::class, 'index']);
+        Route::put('/qr-codes/{id}/toggle', [QrCodeController::class, 'toggle']);
+        Route::post('/qr-codes/{id}/regenerate', [QrCodeController::class, 'regenerate']);
 
         Route::get('/plans/available', [PlanUpgradeController::class, 'available']);
         Route::post('/plans/create-order', [PlanUpgradeController::class, 'createOrder']);
@@ -150,6 +171,11 @@ Route::middleware(['jwt.auth'])->group(function () {
             Route::post('/rooms', [HotelRoomController::class, 'store']);
             Route::delete('/rooms/{id}', [HotelRoomController::class, 'destroy']);
             Route::post('/partner', [HotelPartnerController::class, 'togglePartner']);
+
+            Route::get('/areas', [PropertyAreaController::class, 'index']);
+            Route::post('/areas', [PropertyAreaController::class, 'store']);
+            Route::put('/areas/{id}', [PropertyAreaController::class, 'update']);
+            Route::delete('/areas/{id}', [PropertyAreaController::class, 'destroy']);
         });
     });
 

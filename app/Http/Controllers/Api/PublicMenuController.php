@@ -55,9 +55,26 @@ class PublicMenuController extends Controller
 
         // 2. If no valid session token exists (e.g. freshly scanned QR code from camera), verify QR HMAC code
         if (!$isValid && !$isExpiredToken && $code) {
-            $expectedSignature = SecurityService::getTableSignature($ownerId, $tableNumber);
+            // Check explicit QR active/version status gracefully (missing qr_codes row ALWAYS stays valid for printed QRs!)
+            $qrActive = \App\Services\QRService::isActiveOrLegacy('table', $table->id);
+            if (!$qrActive) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'QR_DEACTIVATED', 'message' => 'This QR code has been temporarily deactivated. Please ask a staff member for assistance.']
+                ], 403);
+            }
+            $qrVersion = \App\Services\QRService::getEffectiveVersion('table', $table->id);
+            $expectedSignature = SecurityService::getTableSignature($ownerId, $tableNumber, $qrVersion);
             if (hash_equals($expectedSignature, (string) $code)) {
                 $isValid = true;
+                $qrRow = \App\Services\QRService::syncQrCodeRecord(
+                    $ownerId,
+                    'table',
+                    $table->id,
+                    (string) $tableNumber,
+                    $table->qr_code_data ?: \App\Services\QRService::buildTableUrl($ownerId, $tableNumber, $request->getSchemeAndHttpHost(), $qrVersion)
+                );
+                \App\Services\QRService::recordScan($qrRow);
             }
         }
 

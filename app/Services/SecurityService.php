@@ -18,16 +18,26 @@ class SecurityService
         return $secret;
     }
 
-    public static function getTableSignature(string $ownerId, int $tableNumber): string
+    public static function getTableSignature(string $ownerId, int $tableNumber, int $version = 1): string
     {
         $secret = self::getSecret();
-        return substr(hash_hmac('sha256', "{$ownerId}:{$tableNumber}", $secret), 0, 16);
+        // Version 1 MUST remain byte-for-byte identical forever so already-printed QR codes never break.
+        $payload = $version <= 1 ? "{$ownerId}:{$tableNumber}" : "{$ownerId}:{$tableNumber}:v{$version}";
+        return substr(hash_hmac('sha256', $payload, $secret), 0, 16);
     }
 
-    public static function getRoomSignature(string $hotelId, string $roomNumber): string
+    public static function getRoomSignature(string $hotelId, string $roomNumber, int $version = 1): string
     {
         $secret = self::getSecret();
-        return substr(hash_hmac('sha256', "room:{$hotelId}:{$roomNumber}", $secret), 0, 16);
+        // Version 1 MUST remain byte-for-byte identical forever so already-printed room QR codes never break.
+        $payload = $version <= 1 ? "room:{$hotelId}:{$roomNumber}" : "room:{$hotelId}:{$roomNumber}:v{$version}";
+        return substr(hash_hmac('sha256', $payload, $secret), 0, 16);
+    }
+
+    public static function getAreaSignature(string $hotelId, string $areaCode, int $version = 1): string
+    {
+        $secret = self::getSecret();
+        return substr(hash_hmac('sha256', "area:{$hotelId}:{$areaCode}:v{$version}", $secret), 0, 16);
     }
 
     public static function generateSessionToken(string $entityId, DateTimeInterface $updatedAt, ?int $sessionVersion = null): string

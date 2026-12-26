@@ -526,4 +526,135 @@ class WebController extends Controller
             'token' => $token,
         ]);
     }
+
+    // Password Recovery Views (Email link — NO OTP)
+    public function forgotPassword()
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function resetPassword(Request $request, string $token)
+    {
+        return view('auth.reset-password', [
+            'token' => $token,
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    // Clean Slug-Based QR Route: /r/{slug}/{shortCode}
+    public function slugTableOrder(string $slug, string $shortCode)
+    {
+        $owner = Owner::where('slug', $slug)->orWhere('username', $slug)->first();
+        if (!$owner) {
+            return response()->view('order.index', ['ownerId' => $slug, 'tableNumber' => 0], 404);
+        }
+        if ($owner->is_live === false) {
+            return response('This venue is temporarily unavailable.', 503);
+        }
+        $qr = \App\Models\QrCode::where('owner_id', $owner->id)
+            ->where('type', 'table')
+            ->where('short_code', strtoupper($shortCode))
+            ->first();
+        if (!$qr || !$qr->is_active) {
+            return response($qr ? 'This QR code has been deactivated.' : 'Invalid QR code.', 403);
+        }
+        $table = Table::where('owner_id', $owner->id)->where('id', $qr->linked_entity_id)->first();
+        if (!$table) {
+            return response('Table not found.', 404);
+        }
+        $sig = \App\Services\SecurityService::getTableSignature($owner->id, (int) $table->table_number, (int) $qr->version);
+        return redirect("/order/{$owner->id}/{$table->table_number}?code={$sig}");
+    }
+
+    // Clean Slug-Based Room QR Route: /h/{slug}/{shortCode}
+    public function slugRoomOrder(string $slug, string $shortCode)
+    {
+        $owner = Owner::where('slug', $slug)->orWhere('username', $slug)->first();
+        if (!$owner) {
+            return response('Property not found.', 404);
+        }
+        if ($owner->is_live === false) {
+            return response('This property is temporarily unavailable.', 503);
+        }
+        $qr = \App\Models\QrCode::where('owner_id', $owner->id)
+            ->where('type', 'room')
+            ->where('short_code', strtoupper($shortCode))
+            ->first();
+        if (!$qr || !$qr->is_active) {
+            return response($qr ? 'This QR code has been deactivated.' : 'Invalid QR code.', 403);
+        }
+        $room = Room::where('owner_id', $owner->id)->where('id', $qr->linked_entity_id)->first();
+        if (!$room) {
+            return response('Room not found.', 404);
+        }
+        $sig = \App\Services\SecurityService::getRoomSignature($owner->id, (string) $room->room_number, (int) $qr->version);
+        return redirect("/room/{$owner->id}/{$room->room_number}?code={$sig}");
+    }
+
+    // Hotel Common-Area QR Route: /h/{slug}/area/{areaCode}
+    public function areaOrder(Request $request, string $slug, string $areaCode)
+    {
+        $hotel = Owner::where('slug', $slug)->orWhere('username', $slug)->first();
+        if (!$hotel || !in_array($hotel->business_type, ['HOTEL', 'BOTH'], true)) {
+            return response('Property not found.', 404);
+        }
+        $area = \App\Models\PropertyArea::where('owner_id', $hotel->id)
+            ->where('area_code', strtoupper($areaCode))
+            ->where('is_active', true)
+            ->first();
+        if (!$area) {
+            return response('Service area QR not found or inactive.', 404);
+        }
+
+        $qr = \App\Models\QrCode::where('type', 'area')->where('linked_entity_id', $area->id)->first();
+        if ($qr && !$qr->is_active) {
+            return response('This QR code has been deactivated.', 403);
+        }
+        \App\Services\QRService::recordScan($qr);
+
+        $roomNumber = trim((string) $request->query('roomNumber', ''));
+        $error = null;
+        if ($roomNumber !== '') {
+            $room = Room::where('owner_id', $hotel->id)
+                ->where('room_number', $roomNumber)
+                ->where('status', 'occupied')
+                ->first();
+            if ($room) {
+                $ver = \App\Services\QRService::getEffectiveVersion('room', $room->id);
+                $sig = \App\Services\SecurityService::getRoomSignature($hotel->id, (string) $room->room_number, $ver);
+                return redirect("/room/{$hotel->id}/{$room->room_number}?code={$sig}&area=" . urlencode($area->name));
+            }
+            $error = "Room {$roomNumber} does not have an active check-in. Please verify your room number or visit the front desk.";
+        }
+
+        return view('room.area', [
+            'hotel' => $hotel,
+            'area' => $area,
+            'error' => $error,
+        ]);
+    }
+
+    // Dashboard Onboarding, Notifications & Audit Log Views
+    public function setupWizard(Request $request)
+    {
+        $owner = $this->resolveAuthOwner($request);
+        if (!$owner) {
+            return redirect('/auth/login');
+        }
+        return view('dashboard.setup-wizard', ['owner' => $owner]);
+    }
+
+    public function notifications(Request $request)
+    {
+        return view('dashboard.notifications');
+    }
+
+    public function auditLogs(Request $request)
+    {
+        $owner = $this->resolveAuthOwner($request);
+        if (!$owner) {
+            return redirect('/auth/login');
+        }
+        return view('dashboard.audit-logs');
+    }
 }

@@ -57,9 +57,24 @@ class PublicRoomPortalController extends Controller
         }
 
         if (!$isValid && !$isExpiredSession && $code) {
-            $validSig = SecurityService::getRoomSignature($hotelId, $roomNumber);
+            if (!\App\Services\QRService::isActiveOrLegacy('room', $room->id)) {
+                return response()->json([
+                    'success' => false,
+                    'error' => ['code' => 'QR_DEACTIVATED', 'message' => 'This room QR code has been temporarily deactivated. Please contact the front desk.']
+                ], 403);
+            }
+            $qrVersion = \App\Services\QRService::getEffectiveVersion('room', $room->id);
+            $validSig = SecurityService::getRoomSignature($hotelId, $roomNumber, $qrVersion);
             if (hash_equals($validSig, (string) $code)) {
                 $isValid = true;
+                $qrRow = \App\Services\QRService::syncQrCodeRecord(
+                    $hotelId,
+                    'room',
+                    $room->id,
+                    (string) $roomNumber,
+                    $room->qr_code_data ?: \App\Services\QRService::buildRoomUrl($hotelId, $roomNumber, $request->getSchemeAndHttpHost(), $qrVersion)
+                );
+                \App\Services\QRService::recordScan($qrRow);
             }
         }
 

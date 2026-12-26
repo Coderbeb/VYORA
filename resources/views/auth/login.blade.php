@@ -207,7 +207,10 @@
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <label for="login-password" class="block text-xs font-semibold text-ink" id="password-label">Password</label>
-                <span class="font-mono text-[10px] text-inkMuted" id="password-hint"></span>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[10px] text-inkMuted" id="password-hint"></span>
+                  <a href="/auth/forgot-password" class="text-[11px] font-semibold text-brand-700 hover:underline">Forgot?</a>
+                </div>
               </div>
               <div class="relative">
                 <input

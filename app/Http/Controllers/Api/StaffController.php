@@ -13,9 +13,9 @@ class StaffController extends Controller
     private function allowedRolesForBusinessType(?string $businessType): array
     {
         return match (strtoupper((string) $businessType)) {
-            'HOTEL' => ['FRONT_DESK', 'HOUSEKEEPING', 'MANAGER'],
-            'RESTAURANT' => ['CHEF', 'WAITER', 'CASHIER', 'MANAGER'],
-            default => ['FRONT_DESK', 'HOUSEKEEPING', 'CHEF', 'WAITER', 'CASHIER', 'MANAGER'],
+            'HOTEL' => ['FRONT_DESK', 'RECEPTIONIST', 'HOUSEKEEPING', 'ACCOUNTANT', 'MANAGER'],
+            'RESTAURANT' => ['CHEF', 'WAITER', 'CASHIER', 'DELIVERY_STAFF', 'ACCOUNTANT', 'MANAGER'],
+            default => ['FRONT_DESK', 'RECEPTIONIST', 'HOUSEKEEPING', 'CHEF', 'WAITER', 'CASHIER', 'DELIVERY_STAFF', 'ACCOUNTANT', 'MANAGER'],
         };
     }
 
@@ -52,7 +52,12 @@ class StaffController extends Controller
             'phone' => 'nullable|string|max:50',
             'password' => 'nullable|string|min:4',
             'pin' => 'nullable|string|max:10',
-            'role' => 'required|in:FRONT_DESK,HOUSEKEEPING,CHEF,WAITER,CASHIER,MANAGER',
+            'role' => 'required|in:FRONT_DESK,RECEPTIONIST,HOUSEKEEPING,CHEF,WAITER,CASHIER,DELIVERY_STAFF,ACCOUNTANT,MANAGER',
+            'department' => 'nullable|string|max:60',
+            'emergency_contact' => 'nullable|string|max:150',
+            'assigned_areas' => 'nullable|array',
+            'permissions_override' => 'nullable|array',
+            'joined_date' => 'nullable|date',
         ]);
 
         if (!in_array($validated['role'], $allowedRoles, true)) {
@@ -90,7 +95,20 @@ class StaffController extends Controller
             'pin' => $validated['pin'] ?? null,
             'role' => $validated['role'],
             'is_active' => true,
+            'department' => $validated['department'] ?? null,
+            'emergency_contact' => $validated['emergency_contact'] ?? null,
+            'assigned_areas' => $validated['assigned_areas'] ?? null,
+            'permissions_override' => $validated['permissions_override'] ?? null,
+            'joined_date' => $validated['joined_date'] ?? now()->toDateString(),
+            'created_by' => $user->staffId ?? $user->id,
+            'token_version' => 1,
         ]);
+
+        \App\Services\AuditService::log('staff.created', $user->id, 'staff', $staff->id, null, [
+            'name' => $staff->name,
+            'username' => $staff->username,
+            'role' => $staff->role,
+        ], null, $request);
 
         return response()->json([
             'success' => true,
@@ -114,8 +132,12 @@ class StaffController extends Controller
             'phone' => 'nullable|string|max:50',
             'password' => 'nullable|string|min:4',
             'pin' => 'nullable|string|max:10',
-            'role' => 'sometimes|required|in:FRONT_DESK,HOUSEKEEPING,CHEF,WAITER,CASHIER,MANAGER',
+            'role' => 'sometimes|required|in:FRONT_DESK,RECEPTIONIST,HOUSEKEEPING,CHEF,WAITER,CASHIER,DELIVERY_STAFF,ACCOUNTANT,MANAGER',
             'is_active' => 'sometimes|boolean',
+            'department' => 'nullable|string|max:60',
+            'emergency_contact' => 'nullable|string|max:150',
+            'assigned_areas' => 'nullable|array',
+            'permissions_override' => 'nullable|array',
         ]);
 
         if (isset($validated['name'])) $staff->name = trim($validated['name']);
@@ -153,13 +175,22 @@ class StaffController extends Controller
         }
         if (isset($validated['is_active'])) $staff->is_active = (bool) $validated['is_active'];
         if (array_key_exists('pin', $validated)) $staff->pin = $validated['pin'] !== null && trim((string) $validated['pin']) !== '' ? trim((string) $validated['pin']) : null;
+        if (array_key_exists('department', $validated)) $staff->department = $validated['department'];
+        if (array_key_exists('emergency_contact', $validated)) $staff->emergency_contact = $validated['emergency_contact'];
+        if (array_key_exists('assigned_areas', $validated)) $staff->assigned_areas = $validated['assigned_areas'];
+        if (array_key_exists('permissions_override', $validated)) $staff->permissions_override = $validated['permissions_override'];
 
         if (!empty($validated['password'])) {
             $staff->password_hash = SecurityService::hashPassword($validated['password']);
+            $staff->token_version = ((int) ($staff->token_version ?? 1)) + 1;
         }
 
         $staff->save();
         \Illuminate\Support\Facades\Cache::forget("staff_active_status_{$staff->id}");
+        \App\Services\AuditService::log('staff.updated', $user->id, 'staff', $staff->id, null, [
+            'role' => $staff->role,
+            'is_active' => $staff->is_active,
+        ], null, $request);
 
         return response()->json([
             'success' => true,

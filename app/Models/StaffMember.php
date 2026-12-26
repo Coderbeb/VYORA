@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class StaffMember extends Model
 {
+    use SoftDeletes;
     protected $table = 'staff_members';
     public $incrementing = false;
     protected $keyType = 'string';
@@ -22,6 +24,16 @@ class StaffMember extends Model
         'pin',
         'role',
         'is_active',
+        'department',
+        'profile_photo',
+        'emergency_contact',
+        'assigned_areas',
+        'shift_schedule',
+        'permissions_override',
+        'joined_date',
+        'last_login',
+        'created_by',
+        'token_version',
     ];
 
     protected $hidden = [
@@ -35,6 +47,12 @@ class StaffMember extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'assigned_areas' => 'array',
+        'shift_schedule' => 'array',
+        'permissions_override' => 'array',
+        'joined_date' => 'date',
+        'last_login' => 'datetime',
+        'token_version' => 'integer',
     ];
 
     public function getHasPinAttribute(): bool

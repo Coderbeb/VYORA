@@ -61,6 +61,7 @@ class JwtAuthMiddleware
         }
 
         // SEC-05: Inactive staff / revoked tenant account check (cache scalars only to avoid serialization class issues)
+        $tokenVersionClaim = isset($user['tv']) ? (int) $user['tv'] : 1;
         $staffId = $user['staffId'] ?? null;
         if ((!empty($user['isStaff']) || !empty($staffId)) && !empty($staffId)) {
             $staffState = \Illuminate\Support\Facades\Cache::remember(
@@ -69,22 +70,23 @@ class JwtAuthMiddleware
                 function () use ($staffId): array {
                     $s = \App\Models\StaffMember::find($staffId);
                     return $s
-                        ? ['exists' => true, 'active' => (bool) $s->is_active, 'owner_id' => (string) $s->owner_id]
-                        : ['exists' => false, 'active' => false, 'owner_id' => ''];
+                        ? ['exists' => true, 'active' => (bool) $s->is_active, 'owner_id' => (string) $s->owner_id, 'tv' => (int) ($s->token_version ?? 1)]
+                        : ['exists' => false, 'active' => false, 'owner_id' => '', 'tv' => 1];
                 }
             );
-            if (empty($staffState['exists']) || empty($staffState['active']) || (!empty($user['id']) && $staffState['owner_id'] !== (string) $user['id'])) {
+            $currentTv = (int) ($staffState['tv'] ?? 1);
+            if (empty($staffState['exists']) || empty($staffState['active']) || (!empty($user['id']) && $staffState['owner_id'] !== (string) $user['id']) || $tokenVersionClaim < $currentTv) {
                 if ($request->expectsJson() || $request->is('api/*')) {
                     return response()->json([
                         'success' => false,
-                        'error' => ['code' => 'ACCOUNT_DEACTIVATED', 'message' => 'This staff account has been deactivated.']
+                        'error' => ['code' => 'ACCOUNT_DEACTIVATED', 'message' => 'This staff session is no longer active. Please sign in again.']
                     ], 401);
                 }
                 return redirect('/auth/login');
             }
         }
 
-        // Enforce suspended tenant lockout immediately for venue owners & their staff
+        // Enforce suspended tenant lockout & owner token_version force-logout immediately
         $roleUpper = strtoupper((string) ($user['role'] ?? ''));
         if ($roleUpper !== 'SUPER_ADMIN' && !empty($user['id'])) {
             $ownerState = \Illuminate\Support\Facades\Cache::remember(
@@ -93,8 +95,8 @@ class JwtAuthMiddleware
                 function () use ($user): array {
                     $o = \App\Models\Owner::find($user['id']);
                     return $o
-                        ? ['exists' => true, 'status' => (string) ($o->subscription_status ?? 'active')]
-                        : ['exists' => false, 'status' => 'suspended'];
+                        ? ['exists' => true, 'status' => (string) ($o->subscription_status ?? 'active'), 'tv' => (int) ($o->token_version ?? 1)]
+                        : ['exists' => false, 'status' => 'suspended', 'tv' => 1];
                 }
             );
             if (empty($ownerState['exists']) || $ownerState['status'] === 'suspended') {
@@ -103,6 +105,15 @@ class JwtAuthMiddleware
                         'success' => false,
                         'error' => ['code' => 'ACCOUNT_SUSPENDED', 'message' => 'This venue account is suspended or unavailable.']
                     ], 403);
+                }
+                return redirect('/auth/login');
+            }
+            if (empty($staffId) && $tokenVersionClaim < (int) ($ownerState['tv'] ?? 1)) {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => ['code' => 'SESSION_REVOKED', 'message' => 'Your session was signed out. Please log in again.']
+                    ], 401);
                 }
                 return redirect('/auth/login');
             }

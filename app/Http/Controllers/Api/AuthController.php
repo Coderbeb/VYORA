@@ -26,6 +26,16 @@ class AuthController extends Controller
         $password = (string) $request->input('password');
         $venueInput = trim($request->input('venue', ''));
 
+        // Brute-force lockout check (10-minute cooldown after 10 failed attempts)
+        $lockKey = 'login_fail_' . sha1(strtolower($venueInput . '|' . $rawUsername) . '|' . $request->ip());
+        $attempts = (int) \Illuminate\Support\Facades\Cache::get($lockKey, 0);
+        if ($attempts >= 10) {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'TOO_MANY_ATTEMPTS', 'message' => 'Too many failed login attempts. Please wait 10 minutes or reset your password via email.']
+            ], 429);
+        }
+
         // Check for compound username format e.g. 'spicehub/rahul' or 'rahul@spicehub'
         $venueSlug = $venueInput;
         $username = $rawUsername;
@@ -75,6 +85,7 @@ class AuthController extends Controller
                 })->values();
 
                 if ($matched->count() === 1) {
+                    \Illuminate\Support\Facades\Cache::forget($lockKey);
                     return $this->generateStaffAuthResponse($venue, $matched->first());
                 }
 
@@ -95,6 +106,7 @@ class AuthController extends Controller
         // 2. No venue specified: Check Venue Owner / Super Admin
         $owner = Owner::whereRaw('LOWER(username) = ?', [strtolower($username)])->first();
         if ($owner && SecurityService::comparePassword($password, $owner->password_hash)) {
+            \Illuminate\Support\Facades\Cache::forget($lockKey);
             return $this->generateOwnerAuthResponse($owner);
         }
 
@@ -141,6 +153,8 @@ class AuthController extends Controller
             }
         }
 
+        \Illuminate\Support\Facades\Cache::put($lockKey, $attempts + 1, now()->addMinutes(10));
+
         return response()->json([
             'success' => false,
             'error' => ['code' => 'INVALID_CREDENTIALS', 'message' => 'Invalid username or password']
@@ -157,6 +171,8 @@ class AuthController extends Controller
         }
         $owner->syncSubscriptionExpiry();
         $hasConnectedHotel = $owner->hasConnectedHotel();
+        $pendingHotelRequestsCount = $owner->pendingHotelRequestsCount();
+        $activeConnectedHotelsCount = $owner->activeConnectedHotelsCount();
         $token = SecurityService::generateJwtToken([
             'id' => $owner->id,
             'username' => $owner->username,
@@ -165,6 +181,7 @@ class AuthController extends Controller
             'businessType' => $owner->business_type,
             'hasConnectedHotel' => $hasConnectedHotel,
             'isStaff' => false,
+            'tv' => (int) ($owner->token_version ?? 1),
         ]);
 
         return response()->json([
@@ -174,12 +191,18 @@ class AuthController extends Controller
                 'owner' => [
                     'id' => $owner->id,
                     'username' => $owner->username,
+                    'slug' => $owner->slug,
                     'email' => $owner->email,
                     'restaurantName' => $owner->restaurant_name,
                     'ownerName' => $owner->owner_name,
                     'role' => $owner->role,
                     'businessType' => $owner->business_type,
                     'hasConnectedHotel' => $hasConnectedHotel,
+                    'pendingHotelRequestsCount' => $pendingHotelRequestsCount,
+                    'activeConnectedHotelsCount' => $activeConnectedHotelsCount,
+                    'hasHotelPartnerActivity' => $activeConnectedHotelsCount > 0 || $pendingHotelRequestsCount > 0,
+                    'isLive' => (bool) ($owner->is_live ?? true),
+                    'setupCompleted' => (bool) ($owner->setup_completed ?? true),
                     'isStaff' => false,
                 ]
             ]
@@ -195,7 +218,14 @@ class AuthController extends Controller
             ], 403);
         }
         $venue->syncSubscriptionExpiry();
+        $staff->timestamps = false;
+        $staff->last_login = now();
+        $staff->save();
+        $staff->timestamps = true;
+
         $hasConnectedHotel = $venue->hasConnectedHotel();
+        $pendingHotelRequestsCount = $venue->pendingHotelRequestsCount();
+        $activeConnectedHotelsCount = $venue->activeConnectedHotelsCount();
         $token = SecurityService::generateJwtToken([
             'id' => $venue->id,
             'venueId' => $venue->id,
@@ -207,6 +237,7 @@ class AuthController extends Controller
             'businessType' => $venue->business_type,
             'hasConnectedHotel' => $hasConnectedHotel,
             'isStaff' => true,
+            'tv' => (int) ($staff->token_version ?? 1),
         ]);
 
         return response()->json([
@@ -218,6 +249,7 @@ class AuthController extends Controller
                     'venueId' => $venue->id,
                     'staffId' => $staff->id,
                     'username' => $staff->username,
+                    'slug' => $venue->slug,
                     'email' => $staff->email ?? $venue->email,
                     'restaurantName' => $venue->restaurant_name,
                     'ownerName' => $staff->name,
@@ -225,6 +257,11 @@ class AuthController extends Controller
                     'role' => $staff->role,
                     'businessType' => $venue->business_type,
                     'hasConnectedHotel' => $hasConnectedHotel,
+                    'pendingHotelRequestsCount' => $pendingHotelRequestsCount,
+                    'activeConnectedHotelsCount' => $activeConnectedHotelsCount,
+                    'hasHotelPartnerActivity' => $activeConnectedHotelsCount > 0 || $pendingHotelRequestsCount > 0,
+                    'isLive' => (bool) ($venue->is_live ?? true),
+                    'setupCompleted' => (bool) ($venue->setup_completed ?? true),
                     'isStaff' => true,
                 ]
             ]
@@ -322,8 +359,13 @@ class AuthController extends Controller
             ], 422);
         }
 
+        $mapsLink = trim((string) ($request->input('googleMapsLink') ?? $request->input('google_maps_link')));
+        $coords = \App\Services\GeoLocationService::extractCoordsFromGoogleMapsUrl($mapsLink, true);
+        $slug = Owner::generateUniqueSlug((string) $request->input('restaurantName'));
+
         $owner = Owner::create([
             'username' => $username,
+            'slug' => $slug,
             'email' => $email,
             'password_hash' => SecurityService::hashPassword($request->input('password')),
             'restaurant_name' => $request->input('restaurantName'),
@@ -331,13 +373,26 @@ class AuthController extends Controller
             'phone' => $request->input('phone'),
             'cuisine' => $request->input('cuisine'),
             'address' => trim((string) $request->input('address')),
-            'google_maps_link' => trim((string) ($request->input('googleMapsLink') ?? $request->input('google_maps_link'))),
+            'google_maps_link' => $mapsLink,
+            'latitude' => $coords['latitude'] ?? null,
+            'longitude' => $coords['longitude'] ?? null,
+            'city' => trim((string) $request->input('city', '')) ?: null,
+            'state' => trim((string) $request->input('state', '')) ?: null,
+            'pincode' => trim((string) $request->input('pincode', '')) ?: null,
             'logo_url' => $logoUrl ?: null,
             'cover_image_url' => $coverImageUrl ?: null,
             'business_type' => $businessType,
             'plan_id' => $freePlan->id,
             'role' => 'RESTAURANT_OWNER',
+            'is_live' => true,
+            'setup_completed' => false,
+            'token_version' => 1,
         ]);
+
+        \App\Services\AuditService::log('owner.registered', $owner->id, 'owner', $owner->id, null, [
+            'username' => $owner->username,
+            'business_type' => $businessType,
+        ], 'New venue registration', $request);
 
         $host = $request->getSchemeAndHttpHost();
 
@@ -425,7 +480,13 @@ class AuthController extends Controller
                     'phone' => ($staffMember && $staffMember->phone) ? $staffMember->phone : $owner->phone,
                     'role' => $staffMember ? $staffMember->role : $owner->role,
                     'businessType' => $owner->business_type,
+                    'slug' => $owner->slug,
                     'hasConnectedHotel' => $owner->hasConnectedHotel(),
+                    'pendingHotelRequestsCount' => $owner->pendingHotelRequestsCount(),
+                    'activeConnectedHotelsCount' => $owner->activeConnectedHotelsCount(),
+                    'hasHotelPartnerActivity' => $owner->activeConnectedHotelsCount() > 0 || $owner->pendingHotelRequestsCount() > 0,
+                    'isLive' => (bool) ($owner->is_live ?? true),
+                    'setupCompleted' => (bool) ($owner->setup_completed ?? true),
                     'connectedHotels' => $owner->getConnectedHotels()->map(fn($h) => [
                         'id' => $h->id,
                         'name' => $h->restaurant_name,

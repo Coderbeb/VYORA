@@ -241,17 +241,42 @@
   }
 
   function downloadQrPng() {
-    if (!selectedTableForQr) return;
+    if (!selectedTableForQr || !selectedTableForQr.qrCodeImageUrl) return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const size = 1024;
+      const pad = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, pad, pad, size - pad * 2, size - pad * 2);
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `table-${selectedTableForQr.tableNumber}-qr.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, 'image/png');
+    };
+    img.src = selectedTableForQr.qrCodeImageUrl;
+  }
+
+  function downloadQrSvg() {
+    if (!selectedTableForQr || !selectedTableForQr.qrCodeImageUrl) return;
     const a = document.createElement('a');
     a.href = selectedTableForQr.qrCodeImageUrl;
     a.download = `table-${selectedTableForQr.tableNumber}-qr.svg`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-  }
-
-  function downloadQrSvg() {
-    downloadQrPng();
   }
 
   function copyOrderLink() {

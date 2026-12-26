@@ -9,10 +9,17 @@ Route::get('/terms', [WebController::class, 'terms'])->name('terms');
 Route::get('/policy', [WebController::class, 'policy'])->name('policy');
 Route::get('/auth/login', [WebController::class, 'login'])->name('login');
 Route::get('/auth/register', [WebController::class, 'register'])->name('register');
+Route::get('/auth/forgot-password', [WebController::class, 'forgotPassword'])->name('password.request');
+Route::get('/auth/reset-password/{token}', [WebController::class, 'resetPassword'])->name('password.reset');
 
-// Customer Dining & Order Pages (Restaurant)
+// Customer Dining & Order Pages (Legacy UUID QR URLs — kept permanently intact!)
 Route::get('/order/{ownerId}/{tableNumber}', [WebController::class, 'customerOrder'])->name('customer.order');
 Route::get('/order/{ownerId}/{tableNumber}/success', [WebController::class, 'customerOrderSuccess'])->name('customer.success');
+
+// Clean Slug-Based QR URLs & Hotel Common-Area QRs (additive, never replaces legacy URLs)
+Route::get('/r/{slug}/{shortCode}', [WebController::class, 'slugTableOrder'])->name('customer.slug.table');
+Route::get('/h/{slug}/area/{areaCode}', [WebController::class, 'areaOrder'])->name('customer.slug.area');
+Route::get('/h/{slug}/{shortCode}', [WebController::class, 'slugRoomOrder'])->name('customer.slug.room');
 
 // Customer Takeaway / Self-Pickup Pages
 Route::get('/takeaway', [WebController::class, 'takeawayDirectory'])->name('customer.takeaway.directory');
@@ -41,6 +48,11 @@ Route::prefix('dashboard')->middleware(['jwt.auth'])->group(function () {
     Route::get('/staff', [WebController::class, 'staff'])->name('dashboard.staff')
         ->middleware('tenant.role:MANAGER');
     Route::get('/settings', [WebController::class, 'settings'])->name('dashboard.settings')
+        ->middleware('tenant.role:MANAGER');
+    Route::get('/setup-wizard', [WebController::class, 'setupWizard'])->name('dashboard.setup_wizard')
+        ->middleware('tenant.role:MANAGER');
+    Route::get('/notifications', [WebController::class, 'notifications'])->name('dashboard.notifications');
+    Route::get('/audit-logs', [WebController::class, 'auditLogs'])->name('dashboard.audit_logs')
         ->middleware('tenant.role:MANAGER');
 
     // Hotel PMS Specific Routes

@@ -87,6 +87,9 @@ class EnsureTenantRole
             'CASHIER' => '/dashboard/billing',
             'HOUSEKEEPING' => '/dashboard/hotel/services',
             'FRONT_DESK' => '/dashboard/hotel/rooms',
+            'RECEPTIONIST' => '/dashboard/hotel/rooms',
+            'DELIVERY_STAFF' => '/dashboard/orders',
+            'ACCOUNTANT' => '/dashboard/reports',
             default => '/dashboard',
         };
     }

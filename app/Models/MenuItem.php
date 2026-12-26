@@ -4,11 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 
 class MenuItem extends Model
 {
-    use HasUuids;
+    use HasUuids, SoftDeletes;
 
     protected static function booted(): void
     {
