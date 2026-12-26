@@ -45,12 +45,27 @@ class Order extends Model
         'service_charge_amount',
         'tip_amount',
         'bill_requested_at',
+        'order_number',
+        'priority',
+        'scheduled_for',
+        'delivery_type',
+        'delivery_charge',
+        'packaging_required',
+        'cancelled_by',
+        'staff_notes',
+        'confirmed_at',
+        'preparing_at',
+        'ready_at',
+        'delivered_at',
+        'cancelled_at',
     ];
 
     protected $casts = [
         'total_amount' => 'decimal:2',
+        'delivery_charge' => 'decimal:2',
         'estimated_time' => 'integer',
         'table_number' => 'integer',
+        'packaging_required' => 'boolean',
         'pickup_ready_at' => 'datetime',
         'completed_at' => 'datetime',
         'discount_amount' => 'decimal:2',
@@ -58,6 +73,12 @@ class Order extends Model
         'service_charge_amount' => 'decimal:2',
         'tip_amount' => 'decimal:2',
         'bill_requested_at' => 'datetime',
+        'scheduled_for' => 'datetime',
+        'confirmed_at' => 'datetime',
+        'preparing_at' => 'datetime',
+        'ready_at' => 'datetime',
+        'delivered_at' => 'datetime',
+        'cancelled_at' => 'datetime',
     ];
 
     public function owner()

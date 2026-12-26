@@ -32,11 +32,15 @@ class MenuCategory extends Model
         'description',
         'sort_order',
         'tax_rate',
+        'parent_id',
+        'image_url',
+        'is_active',
     ];
 
     protected $casts = [
         'sort_order' => 'integer',
         'tax_rate' => 'decimal:2',
+        'is_active' => 'boolean',
     ];
 
     public function owner()

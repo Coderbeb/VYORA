@@ -672,4 +672,9 @@ class WebController extends Controller
     {
         return view('dashboard.cash-reconciliation');
     }
+
+    public function combos(Request $request)
+    {
+        return view('dashboard.combos');
+    }
 }

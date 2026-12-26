@@ -31,6 +31,17 @@
         </button>
       </div>
 
+      <select id="kds-station-filter" onchange="loadKDS()" class="px-2.5 py-1.5 text-xs bg-[var(--bg-base)] border border-[var(--border)] rounded-[var(--radius-sm)] font-semibold">
+        <option value="all">All Stations</option>
+        <option value="main_kitchen">Main Kitchen</option>
+        <option value="tandoor">Tandoor</option>
+        <option value="grill">Grill</option>
+        <option value="bar">Bar</option>
+        <option value="dessert">Desserts</option>
+      </select>
+      <button onclick="setKdsFilter('recall')" id="kds-filter-recall" class="px-2.5 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] cursor-pointer">
+        Recall Done
+      </button>
       <button onclick="loadKDS()" class="p-2 rounded-[var(--radius-sm)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] transition shrink-0" title="Refresh">
         <i data-lucide="refresh-cw" id="kds-refresh-icon" class="w-4 h-4"></i>
       </button>
@@ -98,11 +109,15 @@
     if (icon) icon.classList.add('animate-spin');
 
     try {
-      const res = await fetch('/api/orders?limit=100', { headers: window.getAuthHeader() });
+      const station = document.getElementById('kds-station-filter')?.value || 'all';
+      const qs = station && station !== 'all' ? `&station=${encodeURIComponent(station)}` : '';
+      const res = await fetch('/api/orders?limit=100' + qs, { headers: window.getAuthHeader() });
       const data = await res.json();
       if (data.success && Array.isArray(data.data)) {
-        // KDS shows preparing, ready, and paid takeaway tickets (oldest first)
-        const acceptedOrders = data.data.filter(o => o.status === 'preparing' || o.status === 'ready' || (o.status === 'pending' && o.orderType === 'takeaway'));
+        // KDS shows preparing, ready, paid takeaway tickets, or recalled completed tickets
+        const acceptedOrders = kdsActiveFilter === 'recall'
+          ? data.data.filter(o => o.status === 'completed' || o.status === 'delivered').slice(0, 20)
+          : data.data.filter(o => o.status === 'preparing' || o.status === 'ready' || (o.status === 'pending' && o.orderType === 'takeaway'));
 
         // As requested: exclude water bottles / non-kitchen items. If an order ONLY has water bottles, hide ticket entirely from chef.
         const kitchenTickets = acceptedOrders.filter(o => {
@@ -277,8 +292,11 @@
           </ul>
           ${notes}
         </div>
-        <div>
-          ${actionBtn}
+        <div class="flex gap-2">
+          <div class="flex-1">${actionBtn}</div>
+          <button onclick="printKot('${order.id}')" class="px-3 py-3 rounded-[var(--radius-md)] border border-[var(--border)] hover:bg-[var(--bg-hover)] text-xs font-bold cursor-pointer" title="Print Thermal KOT">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+          </button>
         </div>
       `;
       grid.appendChild(card);
@@ -306,6 +324,17 @@
         t.className = 'flex items-center gap-1 font-mono text-xs font-bold text-amber-600 bg-amber-500/10 px-2.5 py-1 rounded-full kds-timer';
       }
     });
+  }
+
+  function printKot(orderId) {
+    const order = kdsOrders.find(o => o.id === orderId);
+    if (!order) return;
+    const itemsHtml = (order.items || []).filter(isKitchenDish).map(i => `<div style="display:flex;justify-content:space-between;margin:4px 0;"><strong>${i.quantity}x ${window.escapeHtml ? window.escapeHtml(i.menuItemName) : i.menuItemName}</strong><span>${i.selectedVariant || ''}</span></div>${i.notes ? `<div style="font-size:11px;font-style:italic;">Note: ${i.notes}</div>` : ''}`).join('');
+    const loc = order.orderType === 'room_service' ? `Room #${order.roomNumber}` : (order.orderType === 'takeaway' ? `Takeaway ${order.pickupToken || ''}` : `Table #${order.tableNumber}`);
+    const win = window.open('', '_blank', 'width=320,height=500');
+    if (!win) return;
+    win.document.write(`<html><head><title>KOT ${loc}</title><style>body{font-family:monospace;padding:12px;width:72mm;}h2{margin:0 0 6px;font-size:16px;}hr{border:none;border-top:1px dashed #000;margin:8px 0;}</style></head><body><h2>KOT — ${loc}</h2><div>${new Date(order.createdAt).toLocaleString()}</div><hr/>${itemsHtml}${order.notes ? `<hr/><div><strong>ORDER NOTE:</strong> ${order.notes}</div>` : ''}<hr/><script>window.print();setTimeout(()=>window.close(),300);<\/script></body></html>`);
+    win.document.close();
   }
 
   async function updateKdsStatus(orderId, nextStatus) {

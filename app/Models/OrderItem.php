@@ -24,6 +24,10 @@ class OrderItem extends Model
         'is_complimentary',
         'complimentary_reason',
         'discount_amount',
+        'item_status',
+        'kitchen_station',
+        'spice_level',
+        'cancelled_reason',
     ];
 
     protected $casts = [

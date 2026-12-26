@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\PropertyAreaController;
 use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\BillController;
 use App\Http\Controllers\Api\CashReconciliationController;
+use App\Http\Controllers\Api\MenuSuiteController;
 
 // Public Auth Endpoints
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1,auth_login');
@@ -95,8 +96,10 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Orders & Operations
     Route::middleware(['tenant.role:MANAGER,CHEF,WAITER,CASHIER,FRONT_DESK'])->group(function () {
         Route::get('/orders', [OrderController::class, 'index']);
+        Route::post('/orders/manual', [OrderController::class, 'storeManual']);
         Route::get('/orders/{id}', [OrderController::class, 'show']);
         Route::put('/orders/{id}', [OrderController::class, 'update']);
+        Route::put('/orders/{id}/items/{itemId}', [OrderController::class, 'updateItemStatus']);
 
         Route::get('/menu', [MenuController::class, 'index']);
         Route::get('/categories', [CategoryController::class, 'index']);
@@ -127,8 +130,19 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Menu, Categories, Tables Write, Uploads, Staff, Venue Settings & Plan Upgrades (Owner / Manager only)
     Route::middleware(['tenant.role:MANAGER'])->group(function () {
         Route::post('/menu', [MenuController::class, 'store']);
+        Route::post('/menu/bulk-import', [MenuSuiteController::class, 'bulkImport']);
+        Route::post('/menu/reorder', [MenuSuiteController::class, 'reorder']);
+        Route::post('/menu/{id}/duplicate', [MenuSuiteController::class, 'duplicateItem']);
         Route::put('/menu/{id}', [MenuController::class, 'update']);
         Route::delete('/menu/{id}', [MenuController::class, 'destroy']);
+
+        Route::get('/menus', [MenuSuiteController::class, 'listMenus']);
+        Route::post('/menus', [MenuSuiteController::class, 'storeMenu']);
+        Route::delete('/menus/{id}', [MenuSuiteController::class, 'destroyMenu']);
+
+        Route::get('/combos', [MenuSuiteController::class, 'listCombos']);
+        Route::post('/combos', [MenuSuiteController::class, 'storeCombo']);
+        Route::delete('/combos/{id}', [MenuSuiteController::class, 'destroyCombo']);
 
         Route::post('/categories', [CategoryController::class, 'store']);
         Route::put('/categories/{id}', [CategoryController::class, 'update']);

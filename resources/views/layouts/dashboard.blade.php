@@ -244,6 +244,10 @@
               <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Team &amp; Staff</span>
             </a>
+            <a href="/dashboard/combos" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/combos*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Combos &amp; Import</span>
+            </a>
             <a href="/dashboard/bills" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/bills*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Bills &amp; Invoices</span>
