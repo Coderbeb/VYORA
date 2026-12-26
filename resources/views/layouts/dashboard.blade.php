@@ -218,6 +218,10 @@
               <span class="sidebar-label truncate">Housekeeping</span>
               <span id="nav-dot-hotel-services" class="hidden ml-auto w-2 h-2 rounded-full bg-orange-500 shrink-0 {{ $actServices ? 'ring-2 ring-white/80' : '' }}" aria-hidden="true" title="Pending housekeeping requests"></span>
             </a>
+            <a href="/dashboard/hotel/housekeeping" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/hotel/housekeeping*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="sparkles" class="w-4 h-4 shrink-0 text-amber-600"></i>
+              <span class="sidebar-label truncate">Turnover Checklists</span>
+            </a>
             @php $actPartner = request()->is('dashboard/hotel/partner*'); @endphp
             <a href="/dashboard/hotel/partner" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ $actPartner ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="link" class="w-4 h-4 shrink-0 {{ $actPartner ? 'text-white' : 'text-amber-600' }}"></i>
@@ -247,6 +251,22 @@
             <a href="/dashboard/combos" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/combos*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
               <span class="sidebar-label truncate">Combos &amp; Import</span>
+            </a>
+            <a href="/dashboard/reservations" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/reservations*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Reservations</span>
+            </a>
+            <a href="/dashboard/floor-plan" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/floor-plan*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="layout-grid" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Floor Plan</span>
+            </a>
+            <a href="/dashboard/waiter" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/waiter*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
+              <i data-lucide="smartphone" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Waiter View</span>
+            </a>
+            <a href="/dashboard/qr-print" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] text-inkSecondary hover:bg-canvas hover:text-ink font-medium">
+              <i data-lucide="printer" class="w-4 h-4 shrink-0"></i>
+              <span class="sidebar-label truncate">Print QR Cards</span>
             </a>
             <a href="/dashboard/bills" class="nav-link flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition min-h-[40px] {{ request()->is('dashboard/bills*') ? 'bg-brand-700 text-white font-semibold shadow-micro' : 'text-inkSecondary hover:bg-canvas hover:text-ink font-medium' }}">
               <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>

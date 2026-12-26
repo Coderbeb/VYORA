@@ -34,6 +34,9 @@ use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\BillController;
 use App\Http\Controllers\Api\CashReconciliationController;
 use App\Http\Controllers\Api\MenuSuiteController;
+use App\Http\Controllers\Api\HousekeepingTaskController;
+use App\Http\Controllers\Api\ReservationController;
+use App\Http\Controllers\Api\FloorPlanController;
 
 // Public Auth Endpoints
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1,auth_login');
@@ -104,6 +107,14 @@ Route::middleware(['jwt.auth'])->group(function () {
         Route::get('/menu', [MenuController::class, 'index']);
         Route::get('/categories', [CategoryController::class, 'index']);
         Route::get('/tables', [TableController::class, 'index']);
+        Route::get('/reservations', [ReservationController::class, 'index']);
+        Route::post('/reservations', [ReservationController::class, 'store']);
+        Route::put('/reservations/{id}/status', [ReservationController::class, 'updateStatus']);
+        Route::post('/waitlist', [ReservationController::class, 'storeWaitlist']);
+        Route::put('/waitlist/{id}', [ReservationController::class, 'updateWaitlist']);
+        Route::get('/floor-plan', [FloorPlanController::class, 'index']);
+        Route::post('/floor-plan/positions', [FloorPlanController::class, 'savePositions']);
+        Route::post('/floor-plan/transfer', [FloorPlanController::class, 'transferTable']);
     });
 
     // Table Billing & Settlement
@@ -188,6 +199,9 @@ Route::middleware(['jwt.auth'])->group(function () {
             Route::put('/rooms/{id}', [HotelRoomController::class, 'update']);
             Route::get('/services', [HotelServiceController::class, 'index']);
             Route::put('/services/{id}', [HotelServiceController::class, 'update']);
+            Route::get('/housekeeping-tasks', [HousekeepingTaskController::class, 'index']);
+            Route::post('/housekeeping-tasks', [HousekeepingTaskController::class, 'store']);
+            Route::put('/housekeeping-tasks/{id}', [HousekeepingTaskController::class, 'update']);
         });
 
         Route::middleware(['tenant.role:HOTEL_VENUE,MANAGER,FRONT_DESK'])->group(function () {

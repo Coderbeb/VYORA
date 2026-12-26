@@ -161,14 +161,38 @@ class HotelBookingController extends Controller
             }
 
             // Mark room as vacant_dirty (requires housekeeping turnover)
+            $autoTask = null;
             if ($booking->room) {
                 $booking->room->status = 'vacant_dirty';
+                $booking->room->housekeeping_status = 'dirty';
                 $booking->room->session_version = ($booking->room->session_version ?? 1) + 1;
                 $booking->room->touch(); // invalidates guest QR session token
                 $booking->room->save();
+
+                // Auto-create CHECKOUT_CLEANING housekeeping task with default turnover checklist
+                $ownerModel = \App\Models\Owner::find($ownerId);
+                $autoEnabled = $ownerModel ? (bool) $ownerModel->getSetting('hotel.auto_create_housekeeping_on_checkout', true) : true;
+                if ($autoEnabled && \Illuminate\Support\Facades\Schema::hasTable('housekeeping_tasks')) {
+                    $autoTask = \App\Models\HousekeepingTask::create([
+                        'owner_id' => $ownerId,
+                        'room_id' => $booking->room->id,
+                        'booking_id' => $booking->id,
+                        'task_type' => 'CHECKOUT_CLEANING',
+                        'priority' => 'high',
+                        'status' => 'pending',
+                        'checklist' => [
+                            ['task' => 'Change bed linen & pillow covers', 'done' => false],
+                            ['task' => 'Sanitize bathroom & restock toiletries', 'done' => false],
+                            ['task' => 'Replace towels & water bottles', 'done' => false],
+                            ['task' => 'Vacuum / mop floor & wipe surfaces', 'done' => false],
+                            ['task' => 'Check AC, TV, minibar & remote', 'done' => false],
+                        ],
+                        'notes' => 'Auto-created after guest check-out.',
+                    ]);
+                }
             }
 
-            return ['booking' => $booking];
+            return ['booking' => $booking, 'autoTask' => $autoTask];
         });
 
         if (isset($txResult['error'])) {

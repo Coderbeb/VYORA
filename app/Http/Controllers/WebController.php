@@ -698,4 +698,24 @@ class WebController extends Controller
         }
         return view('dashboard.hotel-requests');
     }
+
+    public function qrPrint(Request $request)
+    {
+        $owner = $this->resolveAuthOwner($request);
+        if (!$owner) return redirect('/auth/login');
+        $tables = in_array($owner->business_type, ['RESTAURANT', 'BOTH'], true) ? Table::where('owner_id', $owner->id)->where('is_active', true)->orderBy('table_number')->get() : collect();
+        $rooms = in_array($owner->business_type, ['HOTEL', 'BOTH'], true) ? Room::where('owner_id', $owner->id)->orderBy('room_number')->get() : collect();
+        return view('dashboard.qr-print', compact('owner', 'tables', 'rooms'));
+    }
+
+    public function reservations() { return view('dashboard.reservations'); }
+    public function floorPlan() { return view('dashboard.floor-plan'); }
+    public function waiter() { return view('dashboard.waiter'); }
+    public function hotelHousekeeping(Request $request)
+    {
+        $owner = $this->resolveAuthOwner($request);
+        if (!$owner) return redirect('/auth/login');
+        if ($owner->business_type === 'RESTAURANT') return redirect('/dashboard');
+        return view('hotel.housekeeping');
+    }
 }

@@ -51,6 +51,14 @@ Route::prefix('dashboard')->middleware(['jwt.auth'])->group(function () {
         ->middleware('tenant.role:MANAGER');
     Route::get('/tables', [WebController::class, 'tables'])->name('dashboard.tables')
         ->middleware('tenant.role:MANAGER,WAITER');
+    Route::get('/qr-print', [WebController::class, 'qrPrint'])->name('dashboard.qr_print')
+        ->middleware('tenant.role:MANAGER');
+    Route::get('/reservations', [WebController::class, 'reservations'])->name('dashboard.reservations')
+        ->middleware('tenant.role:MANAGER,WAITER,FRONT_DESK,RECEPTIONIST');
+    Route::get('/floor-plan', [WebController::class, 'floorPlan'])->name('dashboard.floor_plan')
+        ->middleware('tenant.role:MANAGER,WAITER');
+    Route::get('/waiter', [WebController::class, 'waiter'])->name('dashboard.waiter')
+        ->middleware('tenant.role:MANAGER,WAITER');
     Route::get('/reports', [WebController::class, 'reports'])->name('dashboard.reports')
         ->middleware('tenant.role:MANAGER,CASHIER');
     Route::get('/staff', [WebController::class, 'staff'])->name('dashboard.staff')
@@ -74,6 +82,8 @@ Route::prefix('dashboard')->middleware(['jwt.auth'])->group(function () {
         Route::get('/folio/{bookingId}', [WebController::class, 'hotelFolio'])->name('hotel.folio')
             ->middleware('tenant.role:HOTEL_VENUE,MANAGER,FRONT_DESK');
         Route::get('/services', [WebController::class, 'hotelServices'])->name('hotel.services')
+            ->middleware('tenant.role:HOTEL_VENUE,MANAGER,FRONT_DESK,HOUSEKEEPING');
+        Route::get('/housekeeping', [WebController::class, 'hotelHousekeeping'])->name('hotel.housekeeping')
             ->middleware('tenant.role:HOTEL_VENUE,MANAGER,FRONT_DESK,HOUSEKEEPING');
         Route::get('/partner', [WebController::class, 'hotelPartner'])->name('hotel.partner')
             ->middleware('tenant.role:HOTEL_VENUE,MANAGER,FRONT_DESK');
