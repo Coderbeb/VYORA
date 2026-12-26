@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\FloorPlanController;
 use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\StaffHrController;
 use App\Http\Controllers\Api\FeedbackAndCrmController;
+use App\Http\Controllers\Api\EnterpriseController;
 
 // Public Auth Endpoints
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1,auth_login');
@@ -141,6 +142,16 @@ Route::middleware(['jwt.auth'])->group(function () {
     // Reports & Analytics
     Route::get('/reports', [ReportController::class, 'index'])
         ->middleware('tenant.role:MANAGER,CASHIER');
+    Route::get('/reports/advanced', [EnterpriseController::class, 'advancedReports'])
+        ->middleware('tenant.role:MANAGER,CASHIER,ACCOUNTANT');
+    Route::get('/reports/export', [EnterpriseController::class, 'exportOrdersCsv'])
+        ->middleware('tenant.role:MANAGER,CASHIER,ACCOUNTANT');
+
+    // Support Tickets & Announcements
+    Route::get('/announcements', [EnterpriseController::class, 'announcements']);
+    Route::get('/support-tickets', [EnterpriseController::class, 'listTickets']);
+    Route::post('/support-tickets', [EnterpriseController::class, 'createTicket']);
+    Route::post('/support-tickets/{id}/reply', [EnterpriseController::class, 'replyTicket']);
 
     // Menu, Categories, Tables Write, Uploads, Staff, Venue Settings & Plan Upgrades (Owner / Manager only)
     Route::middleware(['tenant.role:MANAGER'])->group(function () {
@@ -280,5 +291,11 @@ Route::middleware(['jwt.auth'])->group(function () {
         Route::get('/plans', [SuperAdminController::class, 'getPlans']);
         Route::post('/plans', [SuperAdminController::class, 'savePlan']);
         Route::delete('/plans/{id}', [SuperAdminController::class, 'deletePlan']);
+
+        // Enterprise Super Admin: Impersonation, Audit Logs, Announcements, Tickets
+        Route::post('/impersonate/{ownerId}', [EnterpriseController::class, 'impersonateOwner']);
+        Route::get('/audit-logs', [EnterpriseController::class, 'superadminAuditLogs']);
+        Route::get('/support-tickets', [EnterpriseController::class, 'listTickets']);
+        Route::post('/announcements', [EnterpriseController::class, 'createAnnouncement']);
     });
 });

@@ -1401,4 +1401,5 @@
     });
   });
 </script>
+<script src="/js/vyora-offline.js" defer></script>
 @endsection

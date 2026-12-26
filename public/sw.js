@@ -1,8 +1,9 @@
 /* Vyora PWA Service Worker — v1.0.3 */
-const CACHE_NAME = 'vyora-pwa-v4';
+const CACHE_NAME = 'vyora-pwa-v5';
 const PRECACHE_URLS = [
   '/offline.html',
   '/manifest.webmanifest',
+  '/js/vyora-offline.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/badge-96.png',

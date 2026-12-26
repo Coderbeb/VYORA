@@ -15,6 +15,7 @@
       <button onclick="setPreset('today')" id="preset-today" class="px-3.5 py-1.5 rounded-[var(--radius-sm)] text-xs font-bold transition bg-[var(--accent)] text-white shadow-sm">Today</button>
       <button onclick="setPreset('7days')" id="preset-7days" class="px-3.5 py-1.5 rounded-[var(--radius-sm)] text-xs font-semibold transition border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">7 Days</button>
       <button onclick="setPreset('30days')" id="preset-30days" class="px-3.5 py-1.5 rounded-[var(--radius-sm)] text-xs font-semibold transition border border-[var(--border)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]">30 Days</button>
+      <a href="/api/reports/export" class="px-3.5 py-1.5 rounded-[var(--radius-sm)] text-xs font-bold border border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent-glow)] transition">Export CSV</a>
     </div>
   </div>
 
