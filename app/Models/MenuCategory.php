@@ -31,10 +31,12 @@ class MenuCategory extends Model
         'name',
         'description',
         'sort_order',
+        'tax_rate',
     ];
 
     protected $casts = [
         'sort_order' => 'integer',
+        'tax_rate' => 'decimal:2',
     ];
 
     public function owner()

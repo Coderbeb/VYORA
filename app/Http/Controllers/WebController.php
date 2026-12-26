@@ -657,4 +657,19 @@ class WebController extends Controller
         }
         return view('dashboard.audit-logs');
     }
+
+    public function bills(Request $request)
+    {
+        return view('dashboard.bills');
+    }
+
+    public function coupons(Request $request)
+    {
+        return view('dashboard.coupons');
+    }
+
+    public function cashReconciliation(Request $request)
+    {
+        return view('dashboard.cash-reconciliation');
+    }
 }

@@ -30,6 +30,9 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\QrCodeController;
 use App\Http\Controllers\Api\PropertyAreaController;
+use App\Http\Controllers\Api\CouponController;
+use App\Http\Controllers\Api\BillController;
+use App\Http\Controllers\Api\CashReconciliationController;
 
 // Public Auth Endpoints
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:120,1,auth_login');
@@ -43,6 +46,8 @@ Route::get('/public/menu', [PublicMenuController::class, 'index'])->middleware('
 Route::get('/public/orders', [PublicOrderController::class, 'index'])->middleware('throttle:120,1,public_orders_get');
 Route::post('/public/orders', [PublicOrderController::class, 'store'])->middleware('throttle:60,1,public_orders_post');
 Route::post('/public/orders/verify-payment', [PublicOrderController::class, 'verifyPayment'])->middleware('throttle:30,1,public_orders_verify');
+Route::post('/public/orders/request-bill', [PublicOrderController::class, 'requestBill'])->middleware('throttle:20,1,public_orders_bill');
+Route::post('/public/coupons/validate', [CouponController::class, 'validateCode'])->middleware('throttle:30,1,public_coupons_val');
 Route::post('/service-request', [ServiceRequestController::class, 'store'])->middleware('throttle:60,1,service_request');
 
 // Public Takeaway / Self-Pickup Endpoints
@@ -102,6 +107,15 @@ Route::middleware(['jwt.auth'])->group(function () {
     Route::middleware(['tenant.role:MANAGER,WAITER,CASHIER,FRONT_DESK'])->group(function () {
         Route::get('/billing', [BillingController::class, 'index']);
         Route::put('/billing', [BillingController::class, 'settle']);
+        Route::get('/bills', [BillController::class, 'index']);
+        Route::get('/bills/{id}', [BillController::class, 'show']);
+        Route::post('/bills/preview', [BillController::class, 'preview']);
+        Route::post('/bills/{id}/payment', [BillController::class, 'addPayment']);
+        Route::put('/bills/{id}/discount', [BillController::class, 'applyDiscount']);
+        Route::post('/bills/{id}/email', [BillController::class, 'emailReceipt']);
+        Route::post('/bills/{id}/mark-printed', [BillController::class, 'markPrinted']);
+        Route::get('/cash-reconciliation', [CashReconciliationController::class, 'show']);
+        Route::post('/cash-reconciliation', [CashReconciliationController::class, 'store']);
         Route::get('/service-requests', [ServiceRequestController::class, 'index']);
         Route::put('/service-requests/{id}', [ServiceRequestController::class, 'update']);
     });
@@ -141,6 +155,11 @@ Route::middleware(['jwt.auth'])->group(function () {
         Route::get('/qr-codes', [QrCodeController::class, 'index']);
         Route::put('/qr-codes/{id}/toggle', [QrCodeController::class, 'toggle']);
         Route::post('/qr-codes/{id}/regenerate', [QrCodeController::class, 'regenerate']);
+
+        Route::get('/coupons', [CouponController::class, 'index']);
+        Route::post('/coupons', [CouponController::class, 'store']);
+        Route::put('/coupons/{id}', [CouponController::class, 'update']);
+        Route::delete('/coupons/{id}', [CouponController::class, 'destroy']);
 
         Route::get('/plans/available', [PlanUpgradeController::class, 'available']);
         Route::post('/plans/create-order', [PlanUpgradeController::class, 'createOrder']);

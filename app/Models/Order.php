@@ -38,6 +38,13 @@ class Order extends Model
         'cancellation_reason',
         'pickup_ready_at',
         'completed_at',
+        'discount_amount',
+        'discount_reason',
+        'coupon_code',
+        'tax_amount',
+        'service_charge_amount',
+        'tip_amount',
+        'bill_requested_at',
     ];
 
     protected $casts = [
@@ -46,6 +53,11 @@ class Order extends Model
         'table_number' => 'integer',
         'pickup_ready_at' => 'datetime',
         'completed_at' => 'datetime',
+        'discount_amount' => 'decimal:2',
+        'tax_amount' => 'decimal:2',
+        'service_charge_amount' => 'decimal:2',
+        'tip_amount' => 'decimal:2',
+        'bill_requested_at' => 'datetime',
     ];
 
     public function owner()

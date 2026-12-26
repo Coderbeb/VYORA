@@ -94,6 +94,30 @@
       </div>
     </div>
 
+    <!-- Optional Cashier Adjustments & Cash Change Calculator -->
+    <details class="mt-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-base)] p-3 text-xs">
+      <summary class="cursor-pointer font-bold text-[var(--text-secondary)]">Discount, Coupon, Tip &amp; Cash Calculator (optional)</summary>
+      <div class="grid grid-cols-2 gap-2 mt-3">
+        <select id="settle-disc-type" oninput="updateCashChange()" class="px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg-surface)]">
+          <option value="">No Discount</option>
+          <option value="percent">Discount %</option>
+          <option value="flat">Discount ₹</option>
+        </select>
+        <input type="number" step="0.01" min="0" id="settle-disc-val" oninput="updateCashChange()" placeholder="Value" class="px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg-surface)]">
+        <input type="text" id="settle-disc-reason" placeholder="Discount reason" class="col-span-2 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg-surface)]">
+        <input type="text" id="settle-coupon" placeholder="Coupon code" class="px-2 py-1.5 uppercase rounded border border-[var(--border)] bg-[var(--bg-surface)]">
+        <input type="number" step="0.01" min="0" id="settle-tip" oninput="updateCashChange()" placeholder="Tip (₹)" class="px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg-surface)]">
+        <select id="settle-method" class="px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg-surface)]">
+          <option value="cash">Cash</option>
+          <option value="upi">UPI</option>
+          <option value="card">Card</option>
+          <option value="razorpay">Razorpay</option>
+        </select>
+        <input type="number" step="0.01" min="0" id="settle-received" oninput="updateCashChange()" placeholder="Cash Received (₹)" class="px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--bg-surface)]">
+      </div>
+      <div id="settle-change-preview" class="hidden mt-2 text-[11px] font-bold text-emerald-700"></div>
+    </details>
+
     <!-- Settlement Actions -->
     <div class="pt-4 border-t border-[var(--border)] space-y-2">
       <div class="flex items-center gap-2">
@@ -477,21 +501,56 @@
     document.getElementById('receipt-modal').classList.add('hidden');
   }
 
+  function updateCashChange() {
+    if (!activeSelectedTable || !activeSelectedTable.session) return;
+    const base = computeBillBreakdown(activeSelectedTable.session).balanceDue;
+    const discType = document.getElementById('settle-disc-type')?.value || '';
+    const discVal = parseFloat(document.getElementById('settle-disc-val')?.value || '0') || 0;
+    const tip = parseFloat(document.getElementById('settle-tip')?.value || '0') || 0;
+    const received = parseFloat(document.getElementById('settle-received')?.value || '0') || 0;
+    const discAmt = discType === 'percent' ? base * Math.min(100, discVal) / 100 : (discType === 'flat' ? Math.min(base, discVal) : 0);
+    const estDue = Math.max(0, base - discAmt + tip);
+    const preview = document.getElementById('settle-change-preview');
+    if (preview) {
+      if (received > 0) {
+        preview.textContent = `Est. Due: ₹${estDue.toFixed(2)} • Change to Return: ₹${Math.max(0, received - estDue).toFixed(2)}`;
+        preview.classList.remove('hidden');
+      } else if (discAmt > 0 || tip > 0) {
+        preview.textContent = `Est. Payable (incl. adjustment/tip): ₹${estDue.toFixed(2)}`;
+        preview.classList.remove('hidden');
+      } else {
+        preview.classList.add('hidden');
+      }
+    }
+  }
+
   async function settleTableBill() {
     if (!activeSelectedTable) return;
     const btn = document.getElementById('settle-btn');
     btn.disabled = true;
     btn.textContent = 'Settling...';
 
+    const payload = {
+      tableNumber: activeSelectedTable.tableNumber,
+      discountType: document.getElementById('settle-disc-type')?.value || undefined,
+      discountValue: parseFloat(document.getElementById('settle-disc-val')?.value || '0') || 0,
+      discountReason: document.getElementById('settle-disc-reason')?.value.trim() || undefined,
+      couponCode: document.getElementById('settle-coupon')?.value.trim() || undefined,
+      tipAmount: parseFloat(document.getElementById('settle-tip')?.value || '0') || 0,
+      paymentMethod: document.getElementById('settle-method')?.value || undefined,
+      amountReceived: parseFloat(document.getElementById('settle-received')?.value || '0') || 0,
+    };
+
     try {
       const res = await fetch('/api/billing', {
         method: 'PUT',
-        headers: window.getAuthHeader(),
-        body: JSON.stringify({ tableNumber: activeSelectedTable.tableNumber }),
+        headers: { ...window.getAuthHeader(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (data.success) {
-        window.showToast(`Table #${activeSelectedTable.tableNumber} bill settled and session reset!`);
+        const changeMsg = (data.data && data.data.changeReturned > 0) ? ` Change: ₹${Number(data.data.changeReturned).toFixed(2)}.` : '';
+        window.showToast(`Table #${activeSelectedTable.tableNumber} bill settled!${changeMsg}`);
         closeReceiptModal();
         loadBillingData();
         window.syncSidebarDots?.();

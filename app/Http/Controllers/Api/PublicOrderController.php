@@ -481,4 +481,66 @@ class PublicOrderController extends Controller
             ]);
         });
     }
+
+    /**
+     * POST /api/public/orders/request-bill
+     * Allows a table guest with a valid session token to request the final bill.
+     */
+    public function requestBill(Request $request)
+    {
+        $ownerId = (string) $request->input('ownerId', '');
+        $tableNumber = (int) $request->input('tableNumber', 0);
+        $sessionToken = (string) $request->input('sessionToken', '');
+
+        if ($ownerId === '' || $tableNumber < 1 || $sessionToken === '') {
+            return response()->json([
+                'success' => false,
+                'error' => ['code' => 'MISSING_FIELDS', 'message' => 'ownerId, tableNumber and sessionToken are required'],
+            ], 400);
+        }
+
+        $owner = Owner::where('id', $ownerId)->orWhere('username', $ownerId)->first();
+        if (!$owner) {
+            return response()->json(['success' => false, 'error' => ['code' => 'NOT_FOUND', 'message' => 'Venue not found']], 404);
+        }
+
+        $table = Table::where('owner_id', $owner->id)
+            ->where('table_number', $tableNumber)
+            ->where('is_active', true)
+            ->first();
+
+        if (!$table || !SecurityService::verifySessionToken($sessionToken, $table->updated_at, $table->session_version, $table->id)) {
+            return response()->json(['success' => false, 'error' => ['code' => 'SESSION_EXPIRED', 'message' => 'Session expired. Please scan the table QR again.']], 403);
+        }
+
+        Order::where('owner_id', $owner->id)
+            ->where('table_number', $tableNumber)
+            ->where('created_at', '>', $table->updated_at)
+            ->whereNotIn('status', ['cancelled', 'pending_payment'])
+            ->update(['bill_requested_at' => now()]);
+
+        \App\Services\NotificationService::create(
+            $owner->id,
+            'bill_requested',
+            "Bill Requested • Table #{$tableNumber}",
+            "Guest at Table #{$tableNumber} has requested the final bill.",
+            'owner',
+            null,
+            ['tableNumber' => $tableNumber],
+            'high'
+        );
+
+        BroadcastService::emitToRestaurant($owner->id, 'service:request', [
+            'id' => 'bill-' . $table->id . '-' . time(),
+            'tableNumber' => $tableNumber,
+            'type' => 'bill',
+            'serviceName' => 'Bill Requested',
+            'timestamp' => now()->toISOString(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bill requested! Our staff will bring your bill shortly.',
+        ]);
+    }
 }

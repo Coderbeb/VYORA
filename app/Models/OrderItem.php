@@ -21,12 +21,17 @@ class OrderItem extends Model
         'selected_variant',
         'selected_addons',
         'notes',
+        'is_complimentary',
+        'complimentary_reason',
+        'discount_amount',
     ];
 
     protected $casts = [
         'quantity' => 'integer',
         'price' => 'decimal:2',
         'selected_addons' => 'array',
+        'is_complimentary' => 'boolean',
+        'discount_amount' => 'decimal:2',
     ];
 
     public function order()

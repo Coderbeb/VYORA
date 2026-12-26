@@ -39,6 +39,12 @@ Route::prefix('dashboard')->middleware(['jwt.auth'])->group(function () {
         ->middleware('tenant.role:MANAGER,CHEF');
     Route::get('/billing', [WebController::class, 'billing'])->name('dashboard.billing')
         ->middleware('tenant.role:MANAGER,WAITER,CASHIER,FRONT_DESK');
+    Route::get('/bills', [WebController::class, 'bills'])->name('dashboard.bills')
+        ->middleware('tenant.role:MANAGER,CASHIER,FRONT_DESK,ACCOUNTANT');
+    Route::get('/coupons', [WebController::class, 'coupons'])->name('dashboard.coupons')
+        ->middleware('tenant.role:MANAGER');
+    Route::get('/cash-reconciliation', [WebController::class, 'cashReconciliation'])->name('dashboard.cash_reconciliation')
+        ->middleware('tenant.role:MANAGER,CASHIER,ACCOUNTANT');
     Route::get('/menu', [WebController::class, 'menu'])->name('dashboard.menu')
         ->middleware('tenant.role:MANAGER,WAITER');
     Route::get('/tables', [WebController::class, 'tables'])->name('dashboard.tables')
